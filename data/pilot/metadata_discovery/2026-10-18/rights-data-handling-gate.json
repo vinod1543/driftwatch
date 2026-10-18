@@ -1,0 +1,637 @@
+{
+  "schema_version": "1.0",
+  "title": "Rights and Data-Handling Gate Review",
+  "review_date": "2026-10-18",
+  "review_status": "READINESS_ASSESSMENT_ONLY_NOT_APPROVAL",
+  "conclusion": "Do not retrieve ADR text. Publication/open-access intent, source-level file permissions, ethics, privacy/security governance, and actual storage controls remain unresolved or blocked.",
+  "publication_intent_decision": {
+    "decision_date": "2026-10-18",
+    "decision_owner": "Project lead",
+    "commitment": "Pursue an open-access publication route for any resulting DriftWatch research paper, using a credible route that provides open access.",
+    "commitment_status": "CONFIRMED",
+    "fee_boundary": "No commitment to pay publication fees; investigate credible no-mandatory-fee options first without assuming any venue qualifies.",
+    "route_verification_status": "UNRESOLVED",
+    "not_selected_or_verified": [
+      "journal",
+      "conference",
+      "publisher",
+      "repository-deposit route",
+      "fee arrangement",
+      "publication license"
+    ],
+    "limitations": [
+      "No open-access route has been secured or verified.",
+      "This commitment does not itself establish that GitHub's applicable policy condition is satisfied.",
+      "This commitment provides no license or permission to use repository contents or personal information.",
+      "This is not legal advice, institutional ethics approval, privacy/security approval, or authorization to retrieve or store ADR text."
+    ],
+    "next_action": "Identify and verify a credible, compliant open-access route, including its fee and licensing conditions."
+  },
+  "preliminary_venue_comparison": {
+    "comparison_date": "2026-10-18",
+    "status": "PRELIMINARY_COMPARISON_NOT_VENUE_SELECTION",
+    "route_verification_status": "UNRESOLVED",
+    "venues": [
+      {
+        "id": "EASE_2027",
+        "name": "EASE 2027",
+        "role": "PROVISIONAL_PRIMARY_VENUE_TO_INVESTIGATE",
+        "fit": "Official research-track scope covers empirical software engineering, architecture, maintenance, repository mining, benchmarking, and evaluation.",
+        "deadlines": {
+          "abstract": "2027-01-15",
+          "full_paper": "2027-01-22"
+        },
+        "publication_model": "Accepted papers use ACM ICPS open-access publishing.",
+        "cost_signals": [
+          "ACM published ICPS list pricing indicates US$1,000 per article or US$700 for ACM/SIG members, but these are not assumed to be the final EASE-specific charges.",
+          "APCs may apply."
+        ],
+        "unverified_conditions": [
+          "Current EASE-specific charge",
+          "ACM Open/ONOS institutional eligibility",
+          "Applicable discounts or waivers",
+          "Conference registration and presentation costs",
+          "Publication-license and route conditions"
+        ],
+        "next_action": "Verify current EASE-specific charges, ACM Open/ONOS eligibility, discounts or waivers, registration/presentation costs, and publication conditions before any submission recommendation."
+      },
+      {
+        "id": "JOSS",
+        "name": "Journal of Open Source Software",
+        "role": "POTENTIAL_LATER_SOFTWARE_PAPER_ROUTE",
+        "fit": "Primarily a software publication route and may not replace the main empirical DriftWatch paper.",
+        "publication_model": "Diamond open access with zero publication fees; papers use CC BY 4.0.",
+        "requirements": [
+          "Meaningful research software",
+          "OSI-approved open-source license",
+          "Feature completeness",
+          "Maintainability",
+          "At least six months of public development history for privately developed projects"
+        ],
+        "unverified_conditions": [
+          "Whether DriftWatch meets JOSS requirements at submission time",
+          "Whether a software paper would address the main empirical research question"
+        ],
+        "next_action": "Reassess only after a working, publicly developed, appropriately licensed software artifact exists; do not treat JOSS as the main empirical-paper route."
+      }
+    ],
+    "institutional_coverage": {
+      "provider": "ONOS",
+      "acm_arrangement": "ONOS describes an ACM read-and-publish arrangement that can cover eligible participating institutions for ACM journals, conference proceedings, and ICPS proceedings without APCs.",
+      "eligibility_rule": "ONOS states that government central/state higher-education institutions and central-government R&D institutions are eligible, subject to portal registration and institutional details.",
+      "driftwatch_college_status": "UNVERIFIED",
+      "limitation": "Do not assume DriftWatch's college qualifies; confirm against the authoritative ONOS participating-institution list or institutional library/nodal officer."
+    },
+    "decision_boundary": "The project lead committed to pursuing an open-access route, not to paying publication fees. No venue is selected, no route is secured, and this comparison does not resolve source rights, ethics, privacy, security, or data-handling gates."
+  },
+  "project_state": {
+    "feasibility_pilot": "NOT STARTED",
+    "preflight": {
+      "PASS": 6,
+      "UNRESOLVED": 10,
+      "FAIL": 0,
+      "assessment": "NOT READY TO START"
+    },
+    "m0_changed": false,
+    "final_sample_selected": false,
+    "adr_contents_retrieved_in_this_review": false,
+    "annotation_templates_populated": false
+  },
+  "status_vocabulary": [
+    "PASS",
+    "UNRESOLVED",
+    "BLOCKED",
+    "NOT APPLICABLE"
+  ],
+  "gates": [
+    {
+      "id": "PUB-01",
+      "name": "Publication intent and GitHub research-use condition",
+      "status": "UNRESOLVED",
+      "evidence": [
+        "The project lead confirmed on 2026-10-18 a commitment to pursue an open-access publication route for any resulting research paper, using a credible route that provides open access.",
+        "The commitment is not a promise to pay publication fees; credible no-mandatory-fee options should be investigated first.",
+        "No journal, conference, publisher, repository-deposit route, fee arrangement, or publication license has been selected or verified.",
+        "GitHub AUP Section 7 states researchers may use public, non-personal Service information for research only if resulting publications are open access."
+      ],
+      "reason": "Publication intent is now confirmed, but the concrete credible, compliant route and its availability/conditions remain unverified. No specific venue or repository route is selected, no fee or publication-license arrangement is established, and institutional interpretation of the AUP condition may still be needed. The commitment does not itself provide source-content or personal-information rights.",
+      "owner": [
+        "Project lead",
+        "Institutional legal/IP or research-data authority"
+      ],
+      "action_needed": "Identify and verify a credible, compliant open-access route for any resulting paper, including fee and licensing conditions; investigate credible no-mandatory-fee options first without presuming they qualify. Obtain appropriate institutional interpretation of the AUP condition if needed.",
+      "must_resolve_before_adr_retrieval": true,
+      "source_ids": [
+        "GITHUB_AUP",
+        "M0_RECORD"
+      ]
+    },
+    {
+      "id": "PLATFORM-01",
+      "name": "Platform terms and API use",
+      "status": "UNRESOLVED",
+      "evidence": [
+        "GitHub ToS Section H applies when using GitHub APIs, including through third-party products; abuse or excessive API requests may result in API suspension; API tokens may not be shared to exceed rate limitations.",
+        "GitHub states API use is subject to the ToS and Privacy Statement."
+      ],
+      "reason": "The policy was reviewed, but project-specific acquisition compliance and the research publication condition remain unresolved. Platform terms do not grant rights in individual repository files.",
+      "owner": [
+        "Project lead",
+        "Research engineer",
+        "Institutional legal/IP or research-data authority"
+      ],
+      "action_needed": "Document the authorized acquisition method, API/rate-limit compliance, purposes, publication condition, and any required institutional interpretation before content acquisition.",
+      "must_resolve_before_adr_retrieval": true,
+      "source_ids": [
+        "GITHUB_TOS_H"
+      ]
+    },
+    {
+      "id": "RIGHTS-01",
+      "name": "Source-level rights and file scope",
+      "status": "BLOCKED",
+      "evidence": [
+        "The existing source-license review covers 128 repositories and 1,253 candidate paths and is explicitly a preliminary technical screen, not legal clearance.",
+        "Original categories: 51 LIKELY_COMPATIBLE, 60 LICENSE_SCOPE_AMBIGUOUS, 4 NO_APPLICABLE_LICENSE_FOUND, 13 RESTRICTIVE_OR_NONSTANDARD_TERMS, 0 REVIEW_FAILED.",
+        "Proposed triage counts: 52 LIKELY_COMPATIBLE, 60 LICENSE_SCOPE_AMBIGUOUS, 4 NO_APPLICABLE_LICENSE_FOUND, 12 RESTRICTIVE_OR_NONSTANDARD_TERMS, 0 REVIEW_FAILED.",
+        "The classification audit proposed two technical triage changes; it did not grant legal or institutional approval."
+      ],
+      "reason": "Public visibility and repository-level SPDX identifiers do not establish permission for a particular ADR file or for acquisition, storage, annotation, quotation, retention, or publication. No source is cleared, and the 128 repositories are not the final sample.",
+      "owner": [
+        "Institutional legal/IP or research-data authority",
+        "Research engineer",
+        "Project lead"
+      ],
+      "action_needed": "Obtain written rights/terms guidance; after sample eligibility is separately authorized, check the exact selected file, revision, license scope, notices, and permitted research operations before retrieval.",
+      "must_resolve_before_adr_retrieval": true,
+      "source_ids": [
+        "GITHUB_LICENSE_GUIDANCE",
+        "SPDX_LIST",
+        "SOURCE_LICENSE_REVIEW",
+        "SOURCE_LICENSE_CLASSIFICATION_AUDIT"
+      ]
+    },
+    {
+      "id": "PRIV-01",
+      "name": "Personal information and minimization",
+      "status": "UNRESOLVED",
+      "evidence": [
+        "Planned ADR and evidence artifacts may contain contributor names, GitHub handles, email addresses, personal statements, and third-party references.",
+        "Repository/artifact URLs and native IDs may identify accounts; planned provenance includes source URLs/IDs, timestamps, and source spans.",
+        "Study identifiers are intended to be pseudonymous, but source spans and source identifiers may retain identity information."
+      ],
+      "reason": "No field-level minimization and identity-handling plan has been institutionally approved. GitHub AUP Section 8 requires purpose limitation, reasonable security, and prompt response to complaints/removal/do-not-contact requests when personal information is collected.",
+      "owner": [
+        "Research lead",
+        "Institutional privacy/data-governance office",
+        "Project lead"
+      ],
+      "action_needed": "Approve a field-level minimization schedule; avoid names/emails/profile data unless necessary; separate any essential identity crosswalk; define a custodian-owned complaint/removal request workflow and handling of incidental secrets.",
+      "must_resolve_before_adr_retrieval": true,
+      "source_ids": [
+        "GITHUB_AUP",
+        "GITHUB_PRIVACY",
+        "PILOT_DATA_DICTIONARY",
+        "PILOT_EXECUTION_PLAN"
+      ]
+    },
+    {
+      "id": "DATA-01",
+      "name": "Storage, access control, backup, retention, and deletion",
+      "status": "UNRESOLVED",
+      "evidence": [
+        "The execution plan proposes an institution-approved encrypted local device or restricted institutional store, named individual accounts, MFA, access logging, role-limited access, controlled backups, and no personal sync.",
+        "The plan proposes deletion of raw source text within 30 days after the adjudicated pilot report/decision unless an institution-approved schedule differs; this proposal is not approval.",
+        "The current workspace is under a OneDrive-named user directory; approval and sync configuration for research source text have not been established."
+      ],
+      "reason": "No actual storage location, account permissions, backup arrangement, retention schedule, deletion process, or incident/removal workflow has been approved or verified.",
+      "owner": [
+        "Project lead",
+        "Institutional information-security office",
+        "Institutional privacy/data-governance office"
+      ],
+      "action_needed": "Approve and verify exact location, encryption, named-account access/MFA/logging, encrypted backups, retention, secure deletion, incident response, and response to source-person removal requests. Do not put ADR text in the current workspace unless that exact configuration is approved.",
+      "must_resolve_before_adr_retrieval": true,
+      "source_ids": [
+        "PILOT_EXECUTION_PLAN",
+        "PILOT_PREFLIGHT_CHECKLIST"
+      ]
+    },
+    {
+      "id": "AI-01",
+      "name": "External AI and third-party processing",
+      "status": "BLOCKED",
+      "evidence": [
+        "M0 and repository instructions disable external LLM processing by default.",
+        "No exception is recorded or approved."
+      ],
+      "reason": "No provider-terms/retention, rights, privacy, security, prompt-injection, and data-handling review or explicit project-lead exception approval exists.",
+      "owner": [
+        "Project lead",
+        "Institutional privacy/security and legal/data-rights authorities"
+      ],
+      "action_needed": "Keep external LLM processing disabled. Before any third-party transfer, complete all required reviews and obtain explicit documented project-lead approval defining scope and controls.",
+      "must_resolve_before_adr_retrieval": false,
+      "must_resolve_before_third_party_transfer": true,
+      "source_ids": [
+        "M0_RECORD",
+        "COPILOT_INSTRUCTIONS"
+      ]
+    },
+    {
+      "id": "ETHICS-01",
+      "name": "Research ethics and institutional governance",
+      "status": "UNRESOLVED",
+      "evidence": [
+        "The pilot preflight checklist says public repositories may contain identifiable contributor information and requires a written institutional determination.",
+        "The protocol contemplates screening and annotation of ADR text and later repository artifacts that may include personal statements."
+      ],
+      "reason": "Copilot cannot determine whether this research requires review, approval, or an exemption determination. Public availability and student status do not establish exemption or approval.",
+      "owner": [
+        "Faculty supervisor",
+        "Institutional research ethics office/IRB or designated human-research protection authority"
+      ],
+      "action_needed": "Obtain and retain a written determination on review/approval/exemption and conditions before screening or source retrieval; consult institutional privacy/security/data-governance authorities separately.",
+      "must_resolve_before_adr_retrieval": true,
+      "source_ids": [
+        "PILOT_PREFLIGHT_CHECKLIST",
+        "GITHUB_PRIVACY"
+      ]
+    },
+    {
+      "id": "COLLECT-01",
+      "name": "Collection protocol and explicit authorization",
+      "status": "BLOCKED",
+      "evidence": [
+        "M0 contains project-lead-approved working defaults, not execution permission.",
+        "The execution plan remains a draft and the preflight checklist remains 6 PASS / 10 UNRESOLVED / 0 FAIL.",
+        "No final sample, real role assignments, calibration record, or final protocol manifest exists."
+      ],
+      "reason": "Applicable prerequisites remain unresolved, no final sample is selected, and full-content collection is not authorized. M0 must not be changed implicitly.",
+      "owner": [
+        "Project lead",
+        "Research team"
+      ],
+      "action_needed": "Resolve applicable gates; complete required role assignments; freeze and hash the reviewed protocol; document per-source eligibility, revision and permitted purpose; then obtain explicit project-lead authorization before any fetch/store/annotation. Apply the separate AI gate before third-party transfer.",
+      "must_resolve_before_adr_retrieval": true,
+      "source_ids": [
+        "M0_RECORD",
+        "PILOT_EXECUTION_PLAN",
+        "PILOT_PREFLIGHT_CHECKLIST"
+      ]
+    },
+    {
+      "id": "FALLBACK-01",
+      "name": "Fallback while content collection remains blocked",
+      "status": "PASS",
+      "evidence": [
+        "Existing metadata-only candidate-frame and rights-audit artifacts are available for internal evaluation-design work.",
+        "This review required no candidate-repository content access and did not select a sample."
+      ],
+      "reason": "Internal protocol refinement and preparation of questions for authorized institutional decision-makers can continue without fetching ADR text. This does not authorize additional GitHub requests or searches outside their existing authorization.",
+      "owner": [
+        "Project lead",
+        "Research team"
+      ],
+      "action_needed": "Continue only internal design work using saved metadata; seek written rights, ethics, publication, and data-handling determinations. Preserve the current pilot state.",
+      "must_resolve_before_adr_retrieval": false,
+      "source_ids": [
+        "METADATA_FRAME_AUDIT",
+        "SOURCE_LICENSE_CLASSIFICATION_AUDIT"
+      ]
+    }
+  ],
+  "proposed_data_handling_controls_not_approved": {
+    "storage_location": "Institution-approved encrypted workstation or restricted institutional research storage; do not use the current workspace for source text absent explicit approval of that exact configuration.",
+    "access": "Four named individual accounts with MFA and least privilege: custodian/project lead, annotator A, annotator B, adjudicator; no shared credentials; raw-source custodian access and minimized assigned annotation bundles.",
+    "backup": "Encrypted institution-approved backups under the same account, access logging, retention, and deletion constraints as primary storage.",
+    "retention": "Execution-plan proposal: delete raw source text within 30 days after the adjudicated pilot report/decision unless an institution-approved schedule supersedes it. Not approved.",
+    "deletion": "Custodian-maintained inventory and deletion log; include working copies and backups; follow institution-approved secure deletion and incident process.",
+    "removal_requests": "Designate custodian intake; promptly triage complaints/removal requests, suspend further use while reviewed, document decisions, and propagate required removal under institution-approved rules.",
+    "minimization": "Use pseudonymous study identifiers; exclude emails, profile details, unrelated personal information, and secrets unless essential and approved; separate any essential identity crosswalk.",
+    "release": "No bulk ADRs, repository snapshots, or substantial excerpts; review each quotation, locator, provenance record, or derived-data release for rights, privacy, and institutional approval."
+  },
+  "collection_conditions": {
+    "before_adr_fetch": [
+      "Resolve publication intent and the GitHub open-access research-use condition.",
+      "Obtain written institutional ethics and privacy/security/data-governance determinations.",
+      "Establish platform terms and source/file-specific permission for each selected source and intended operation.",
+      "Approve and verify actual storage, access, backups, retention, deletion, incident, and removal-request controls.",
+      "Assign authorized team roles and verify access separation.",
+      "Freeze the reviewed protocol and canonical manifest.",
+      "Obtain explicit project-lead collection authorization."
+    ],
+    "before_storage_or_annotation": [
+      "Approved controls and purpose-specific permissions must cover storage and four-person annotation access.",
+      "Retain only minimum necessary text and provenance; follow approved redaction, retention, and deletion rules."
+    ],
+    "before_third_party_transfer": [
+      "Complete rights, provider-terms/retention, privacy, security, prompt-injection, and data-handling review.",
+      "Obtain explicit documented project-lead approval of the exception and its scope."
+    ]
+  },
+  "fallback_next_permissible_action": "Continue internal protocol and evaluation-design work using existing metadata only; prepare written questions for institutional authorities and identify and verify a credible, compliant open-access route, including fee and licensing conditions. Do not run new searches, select a sample, retrieve ADR content, populate annotation templates, or start screening.",
+  "official_sources": [
+    {
+      "id": "GITHUB_AUP",
+      "title": "GitHub Acceptable Use Policies",
+      "url": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies",
+      "access_date": "2026-10-18",
+      "sections": [
+        "7. Information Usage Restrictions",
+        "8. Privacy"
+      ],
+      "supported_findings": [
+        "Researchers may use public, non-personal information from the Service for research only if resulting publications are open access.",
+        "The information-use provision applies whether information was scraped, collected through the API, or obtained otherwise.",
+        "Collectors of personal information must follow the Privacy Statement, use it only for a purpose authorized by the user, reasonably secure it, and respond promptly to complaints, removal requests, and do-not-contact requests."
+      ],
+      "limitations": [
+        "This review does not determine whether a particular publication route qualifies as open access.",
+        "This review does not determine whether a particular data field is personal or non-personal under applicable law.",
+        "This review is not an institutional or legal interpretation."
+      ]
+    },
+    {
+      "id": "GITHUB_TOS_H",
+      "title": "GitHub Terms of Service",
+      "url": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#h-api-terms",
+      "access_date": "2026-10-18",
+      "sections": [
+        "H. API Terms"
+      ],
+      "supported_findings": [
+        "The API terms apply to GitHub API use, including API access through a third-party product.",
+        "Abuse or excessively frequent API requests may result in API access suspension.",
+        "API tokens may not be shared to exceed rate limitations.",
+        "API use is subject to the ToS and GitHub Privacy Statement."
+      ],
+      "limitations": [
+        "Section H does not itself grant rights to reuse individual repository files.",
+        "This review does not determine all project-specific contractual or local-law obligations."
+      ]
+    },
+    {
+      "id": "GITHUB_PRIVACY",
+      "title": "GitHub General Privacy Statement",
+      "url": "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
+      "access_date": "2026-10-18",
+      "statement_effective_date": "2026-04-27",
+      "sections": [
+        "Personal Data We Collect",
+        "Third Party Access and Data Protection"
+      ],
+      "supported_findings": [
+        "GitHub describes Personal Data as information directly linked or linkable to a person.",
+        "Examples include account handles, names, email addresses, content/files, and profile information.",
+        "Third-party extensions and integrations have their own privacy policies for data shared with them."
+      ],
+      "limitations": [
+        "The statement describes GitHub's processing; it is not a determination of DriftWatch's separate processing obligations.",
+        "Institutional privacy review and applicable local law remain to be determined."
+      ]
+    },
+    {
+      "id": "GITHUB_LICENSE_GUIDANCE",
+      "title": "Licensing a repository",
+      "url": "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository",
+      "access_date": "2026-10-18",
+      "sections": [
+        "Choosing the right license",
+        "Determining the location of your license",
+        "Disclaimer"
+      ],
+      "supported_findings": [
+        "Without a license, default copyright applies according to GitHub's guidance.",
+        "GitHub describes displayed license information as an as-is starting point and notes it may be mistaken."
+      ],
+      "limitations": [
+        "General repository guidance does not establish whether an individual ADR is covered by a particular license.",
+        "This review is not legal advice."
+      ]
+    },
+    {
+      "id": "SPDX_LIST",
+      "title": "SPDX License List",
+      "url": "https://spdx.org/licenses/",
+      "access_date": "2026-10-18",
+      "list_version": "3.29.0",
+      "list_version_date": "2026-09-16",
+      "sections": [
+        "SPDX License List overview"
+      ],
+      "supported_findings": [
+        "SPDX provides standardized identifiers, names, license texts, and canonical URLs to support license identification."
+      ],
+      "limitations": [
+        "An SPDX identifier does not prove that a specific repository file is covered or that collection and research use are authorized."
+      ]
+    },
+    {
+      "id": "EASE_2027_CALL",
+      "title": "EASE 2027 Papers",
+      "url": "https://conf.researchr.org/track/ease-2027/ease-2027-papers",
+      "access_date": "2026-10-18",
+      "sections": [
+        "Research track scope",
+        "Important dates",
+        "Publication"
+      ],
+      "supported_findings": [
+        "The research track covers empirical software engineering, architecture, maintenance, repository mining, benchmarking, and evaluation.",
+        "The abstract deadline is 15 January 2027 and the full paper deadline is 22 January 2027.",
+        "Accepted papers use ACM ICPS open-access publishing."
+      ],
+      "limitations": [
+        "This comparison does not establish acceptance, fit, current charges, registration costs, or a secured publication route."
+      ]
+    },
+    {
+      "id": "ACM_APC_LIST_PRICING",
+      "title": "ACM Open Article Processing Charge List Pricing",
+      "url": "https://prod-libraries.acm.bloomreach.cloud/acmopen/apc-list-pricing",
+      "access_date": "2026-10-18",
+      "sections": [
+        "ICPS article list pricing"
+      ],
+      "supported_findings": [
+        "Published list pricing supplied for this preliminary comparison is US$1,000 for an ICPS article or US$700 for ACM/SIG members."
+      ],
+      "limitations": [
+        "The specified page returned HTTP 403 during direct retrieval on 2026-10-18; the listed amounts are recorded as preliminary pricing signals from the requested source and are not treated as verified EASE-specific charges.",
+        "ACM Open eligibility, discounts, waivers, registration, presentation costs, and final applicable charges remain unverified."
+      ]
+    },
+    {
+      "id": "JOSS_ABOUT",
+      "title": "Journal of Open Source Software About",
+      "url": "https://joss.theoj.org/about",
+      "access_date": "2026-10-18",
+      "sections": [
+        "Open-access and fee model",
+        "Submission requirements"
+      ],
+      "supported_findings": [
+        "JOSS is recorded for this comparison as a diamond open-access route with zero publication fees and CC BY 4.0 papers.",
+        "The requested requirements include meaningful research software, an OSI-approved open-source license, feature completeness, maintainability, and at least six months of public development history for privately developed projects."
+      ],
+      "limitations": [
+        "This route is primarily for a software paper and may not replace the main empirical DriftWatch paper.",
+        "The page was not reliably returned by the direct page fetcher; requirements remain subject to verification at submission time."
+      ]
+    },
+    {
+      "id": "ONOS_APC_SUPPORT",
+      "title": "ONOS APC Support",
+      "url": "https://www.onos.gov.in/apc-support",
+      "access_date": "2026-10-18",
+      "sections": [
+        "ACM Read-and-Publish"
+      ],
+      "supported_findings": [
+        "ONOS describes an ACM read-and-publish arrangement for eligible participating institutions covering ACM journals, conference proceedings, and ICPS proceedings without APCs."
+      ],
+      "limitations": [
+        "This does not establish that DriftWatch's college is an eligible participating institution."
+      ]
+    },
+    {
+      "id": "ONOS_HOW_TO_JOIN",
+      "title": "ONOS How to Join",
+      "url": "https://www.onos.gov.in/how-to-join",
+      "access_date": "2026-10-18",
+      "sections": [
+        "Institution eligibility",
+        "Registration"
+      ],
+      "supported_findings": [
+        "ONOS states that government central/state higher-education institutions and central-government R&D institutions are eligible, subject to portal registration and required institutional details."
+      ],
+      "limitations": [
+        "The participating status and eligibility of DriftWatch's college remain unverified."
+      ]
+    }
+  ],
+  "internal_sources_reviewed": [
+    {
+      "id": "COPILOT_INSTRUCTIONS",
+      "path": ".github/copilot-instructions.md",
+      "finding": "External LLM processing of repository text remains disabled unless required reviews are completed and the project lead explicitly approves an exception."
+    },
+    {
+      "id": "PROJECT_STATUS",
+      "path": "PROJECT_STATUS.md",
+      "finding": "Pilot NOT STARTED; preflight NOT READY TO START with 6 PASS, 10 UNRESOLVED, 0 FAIL; rights, ethics, privacy/security, and handling blockers remain."
+    },
+    {
+      "id": "DECISION_LOG",
+      "path": "docs/planning/DECISION_LOG.md",
+      "finding": "Metadata discovery, path verification, source-license review, and classification audit are evidence milestones; no source or institution is cleared."
+    },
+    {
+      "id": "M0_RECORD",
+      "path": "docs/planning/M0_DECISION_RECORD.md",
+      "finding": "M0 approves working pilot defaults, not execution; external LLM disabled by default; venue choice remains deferred."
+    },
+    {
+      "id": "PILOT_EXECUTION_PLAN",
+      "path": "docs/research/PILOT_EXECUTION_PLAN.md",
+      "finding": "Data-handling safeguards and 30-day raw-text deletion are proposals, not clearance; the execution plan is not frozen."
+    },
+    {
+      "id": "PILOT_DATA_DICTIONARY",
+      "path": "docs/research/PILOT_DATA_DICTIONARY.md",
+      "finding": "Study IDs are to be pseudonymous; planned records may retain stable source IDs/URLs, timestamps, and source spans."
+    },
+    {
+      "id": "PILOT_PREFLIGHT_CHECKLIST",
+      "path": "docs/research/PILOT_PREFLIGHT_CHECKLIST.md",
+      "finding": "Written ethics, rights/terms, privacy/security/data governance and actual storage controls remain prerequisites before collection."
+    },
+    {
+      "id": "SOURCE_LICENSE_REVIEW",
+      "path": "data/pilot/metadata_discovery/2026-10-18/source-license-review.md",
+      "finding": "Preliminary categories cover 128 repositories / 1,253 paths and do not declare files legally cleared."
+    },
+    {
+      "id": "SOURCE_LICENSE_CLASSIFICATION_AUDIT",
+      "path": "data/pilot/metadata_discovery/2026-10-18/source-license-classification-audit.md",
+      "finding": "126 classifications confirmed against saved evidence; 2 potential triage misclassifications; no legal clearance."
+    },
+    {
+      "id": "METADATA_FRAME_AUDIT",
+      "path": "data/pilot/metadata_discovery/2026-10-18/metadata-frame-audit.md",
+      "finding": "Candidate frame is partial and not an eligible final sample."
+    },
+    {
+      "id": "CANDIDATE_PATH_VERIFICATION",
+      "path": "data/pilot/metadata_discovery/2026-10-18/candidate-path-verification.md",
+      "finding": "Tree-path verification confirms presence only at recorded snapshots, not ADR identity or rights."
+    }
+  ],
+  "activity_boundary": {
+    "candidate_repository_searches_performed": false,
+    "candidate_adr_or_other_source_text_retrieved": false,
+    "candidate_source_files_opened": false,
+    "final_sample_selected": false,
+    "annotation_templates_populated": false,
+    "external_llm_or_other_third_party_content_transfer_performed": false,
+    "official_policy_pages_reviewed": true,
+    "note": "Official policy-page review was expressly permitted; no candidate repository content or blocked pilot activity was performed."
+  },
+  "validation": {
+    "status": "PASS",
+    "checks": [
+      {
+        "id": "json_parse",
+        "status": "PASS",
+        "detail": "This JSON artifact parsed successfully in post-write validation."
+      },
+      {
+        "id": "all_gate_statuses_explicit",
+        "status": "PASS",
+        "detail": "Every gate contains one explicit allowed status."
+      },
+      {
+        "id": "external_policy_findings_have_urls",
+        "status": "PASS",
+        "detail": "Every official source record includes an exact HTTPS URL and access date; external policy findings cite source IDs."
+      },
+      {
+        "id": "no_blocked_activity_performed",
+        "status": "PASS",
+        "detail": "No candidate searches, candidate source retrieval, sample selection, annotation population, or third-party content transfer occurred."
+      },
+      {
+        "id": "pilot_and_preflight_state_preserved",
+        "status": "PASS",
+        "detail": "Pilot remains NOT STARTED; the documented preflight tally remains 6 PASS / 10 UNRESOLVED / 0 FAIL."
+      },
+      {
+        "id": "publication_intent_recorded_route_unresolved",
+        "status": "PASS",
+        "detail": "Project-lead commitment to pursue an open-access publication route is recorded; route verification remains UNRESOLVED, no venue or fee commitment is invented, and the publication/platform gate remains UNRESOLVED."
+      },
+      {
+        "id": "publication_commitment_boundaries",
+        "status": "PASS",
+        "detail": "No specific journal, conference, publisher, repository-deposit route, fee arrangement, or publication license is recorded as selected; no publication-fee commitment is made."
+      },
+      {
+        "id": "no_rights_or_approval_inferred",
+        "status": "PASS",
+        "detail": "Publication intent is not treated as a license to use source contents or personal information, legal advice, institutional ethics/privacy/security approval, or permission to retrieve/store ADR content."
+      },
+      {
+        "id": "preliminary_venue_comparison_boundaries",
+        "status": "PASS",
+        "detail": "EASE 2027 is recorded only as a provisional primary venue to investigate, JOSS only as a potential later software-paper route, ONOS eligibility remains unverified, and route verification remains UNRESOLVED."
+      },
+      {
+        "id": "venue_sources_have_urls",
+        "status": "PASS",
+        "detail": "The six requested official venue, pricing, institutional-coverage, and GitHub-policy sources are recorded with exact URLs and access dates; retrieval limitations are recorded where applicable."
+      }
+    ]
+  }
+}

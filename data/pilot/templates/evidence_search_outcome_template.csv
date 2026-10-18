@@ -1,0 +1,1 @@
+search_id,case_id,assumption_id,evidence_bundle_id,cutoff_time,cutoff_basis,snapshot_sha,artifact_classes,search_query_or_path,tool_version,search_started_utc,search_completed_utc,retrieval_outcome,returned_count,failure_or_exclusion_reason

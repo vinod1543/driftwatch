@@ -1,0 +1,1 @@
+case_id,repository_id,adr_id,assumption_id,original_adr_span,normalized_assumption,explicit_or_inferred,atomicity,checkability,observable_implication,plausible_evidence_source,screening_reason,reviewer_id,guideline_version
