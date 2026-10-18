@@ -714,6 +714,161 @@ class DomainContractTests(unittest.TestCase):
                 provenance="TEST FIXTURE: provenance",
             )
 
+    def test_csv_rows_adapt_into_valid_integrity_checked_records(self) -> None:
+        search_record = search(RetrievalOutcome.COMPLETED_WITH_RESULTS, 1)
+        search_record = search_outcome_from_row(search_outcome_to_row(search_record))
+        record = assumption()
+        artifact = evidence()
+        relations = []
+        for suffix, label in (
+            ("one", EvidenceRelationLabel.SUPPORTS),
+            ("two", EvidenceRelationLabel.INSUFFICIENT),
+        ):
+            relation = EvidenceRelation(
+                annotation_id=f"annotation-integration-{suffix}",
+                annotation_unit_id=f"unit-integration-{suffix}",
+                case_id=record.case_id,
+                assumption_id=record.assumption_id,
+                evidence_id=artifact.evidence_id,
+                search_id=search_record.search_id,
+                evidence_bundle_id=search_record.evidence_bundle_id,
+                temporal_eligibility=TemporalEligibility.ELIGIBLE,
+                relation_label=label,
+                rationale="TEST FIXTURE: integration relation",
+                annotator_id=f"annotator-{suffix}",
+                guideline_version="test-guidelines-1",
+            )
+            relations.append(
+                evidence_relation_from_row(evidence_relation_to_row(relation))
+            )
+        self.assertEqual(
+            validate_referential_integrity((search_record,), tuple(relations)),
+            (),
+        )
+
+    def test_csv_integration_reports_missing_and_mismatched_search_joins(self) -> None:
+        search_record = search_outcome_from_row(
+            search_outcome_to_row(search(RetrievalOutcome.COMPLETED_WITH_RESULTS, 1))
+        )
+        record = assumption()
+        artifact = evidence()
+        relation = EvidenceRelation(
+            annotation_id="annotation-integration-broken",
+            annotation_unit_id="unit-integration-broken",
+            case_id="wrong-case",
+            assumption_id="wrong-assumption",
+            evidence_id=artifact.evidence_id,
+            search_id="missing-search",
+            evidence_bundle_id="wrong-bundle",
+            temporal_eligibility=TemporalEligibility.ELIGIBLE,
+            relation_label=EvidenceRelationLabel.SUPPORTS,
+            rationale="TEST FIXTURE: broken integration reference",
+            annotator_id="annotator-integration",
+            guideline_version="test-guidelines-1",
+        )
+        relation_row = evidence_relation_to_row(relation)
+        adapted_relation = evidence_relation_from_row(relation_row)
+        missing_issues = validate_referential_integrity(
+            (search_record,),
+            (adapted_relation,),
+        )
+        self.assertEqual(len(missing_issues), 1)
+        self.assertIn("does not reference a search outcome", missing_issues[0])
+
+        relation_row["search_id"] = search_record.search_id
+        adapted_relation = evidence_relation_from_row(relation_row)
+        mismatch_issues = validate_referential_integrity(
+            (search_record,),
+            (adapted_relation,),
+        )
+        self.assertEqual(len(mismatch_issues), 3)
+        self.assertTrue(all("annotation-integration-broken" in issue for issue in mismatch_issues))
+
+    def test_csv_integration_rejects_malformed_rows_before_integrity(self) -> None:
+        row = search_outcome_to_row(search(RetrievalOutcome.COMPLETED_WITH_RESULTS, 1))
+        row["snapshot_sha"] = "not-a-sha"
+        with self.assertRaises(CsvContractError):
+            search_outcome_from_row(row)
+
+        relation = EvidenceRelation(
+            annotation_id="annotation-integration-malformed",
+            annotation_unit_id="unit-integration-malformed",
+            case_id="case-test-001",
+            assumption_id="assumption-test-001",
+            evidence_id="evidence-test-001",
+            search_id="search-test-001",
+            evidence_bundle_id="bundle-test-001",
+            temporal_eligibility=TemporalEligibility.ELIGIBLE,
+            relation_label=EvidenceRelationLabel.SUPPORTS,
+            rationale="TEST FIXTURE: malformed row check",
+            annotator_id="annotator-integration",
+            guideline_version="test-guidelines-1",
+        )
+        relation_row = evidence_relation_to_row(relation)
+        del relation_row["search_id"]
+        with self.assertRaises(CsvContractError):
+            evidence_relation_from_row(relation_row)
+
+    def test_csv_integration_preserves_optional_blanks_and_order_independent_issues(self) -> None:
+        partial = search_outcome_from_row(
+            search_outcome_to_row(search(RetrievalOutcome.PARTIAL, None))
+        )
+        self.assertIsNone(partial.returned_count)
+        self.assertEqual(partial.artifact_classes, (SourceType.COMMIT, SourceType.DOCUMENTATION))
+
+        record = assumption()
+        artifact = evidence()
+        relations = []
+        for suffix in ("first", "second"):
+            relation = EvidenceRelation(
+                annotation_id=f"annotation-order-{suffix}",
+                annotation_unit_id=f"unit-order-{suffix}",
+                case_id="wrong-case",
+                assumption_id=record.assumption_id,
+                evidence_id=artifact.evidence_id,
+                search_id=partial.search_id,
+                evidence_bundle_id=partial.evidence_bundle_id,
+                temporal_eligibility=TemporalEligibility.ELIGIBLE,
+                relation_label=EvidenceRelationLabel.SUPPORTS,
+                rationale="TEST FIXTURE: order-independent issue",
+                annotator_id=f"annotator-{suffix}",
+                guideline_version="test-guidelines-1",
+            )
+            relations.append(evidence_relation_from_row(evidence_relation_to_row(relation)))
+        self.assertEqual(
+            validate_referential_integrity((partial,), tuple(relations)),
+            validate_referential_integrity((partial,), tuple(reversed(relations))),
+        )
+
+    def test_csv_integration_keeps_no_evidence_and_failure_separate_from_contradiction(self) -> None:
+        for outcome in (
+            RetrievalOutcome.NO_EVIDENCE_FOUND,
+            RetrievalOutcome.RETRIEVAL_FAILED,
+        ):
+            count = 0 if outcome is RetrievalOutcome.NO_EVIDENCE_FOUND else None
+            search_record = search_outcome_from_row(
+                search_outcome_to_row(search(outcome, count))
+            )
+            self.assertEqual(search_record.retrieval_outcome, outcome)
+            self.assertNotEqual(search_record.retrieval_outcome.value, "CONTRADICTS")
+
+        relation = EvidenceRelation(
+            annotation_id="annotation-integration-contradiction",
+            annotation_unit_id="unit-integration-contradiction",
+            case_id="case-test-001",
+            assumption_id="assumption-test-001",
+            evidence_id="evidence-test-001",
+            search_id="search-test-001",
+            evidence_bundle_id="bundle-test-001",
+            temporal_eligibility=TemporalEligibility.ELIGIBLE,
+            relation_label=EvidenceRelationLabel.CONTRADICTS,
+            rationale="TEST FIXTURE: explicit relation label",
+            annotator_id="annotator-integration",
+            guideline_version="test-guidelines-1",
+        )
+        adapted_relation = evidence_relation_from_row(evidence_relation_to_row(relation))
+        self.assertEqual(adapted_relation.relation_label, EvidenceRelationLabel.CONTRADICTS)
+
 
 if __name__ == "__main__":
     unittest.main()
