@@ -93,3 +93,11 @@ This file distinguishes proposed work from work supported by implementation, ver
 - **Evaluated:** No pilot, benchmark, or experiment has been conducted. No empirical result or novelty claim is established.
 
 Update this status only when the corresponding implementation, verification, or evaluation evidence exists and is recorded.
+
+## Local version-control baseline (2026-10-18)
+
+Local Git version control was initialized on branch `main` for the existing project. The initial baseline commit `c59aece` (`chore: establish DriftWatch baseline`) includes 65 audited project files, including source, tests, planning/research documents, CSV templates, and metadata-discovery provenance artifacts. No remote was configured and nothing was pushed.
+
+The audit found no staged credentials, private keys, virtual environments, caches, or unrelated personal files. Python caches remain excluded by [.gitignore](.gitignore). Existing Markdown files contain intentional trailing spaces used for hard line breaks; consequently `git diff --cached --check` returned exit status 2 before the initial commit. No content was rewritten to remove those unrelated formatting markers. The workspace remains under OneDrive; synchronization/locking is a potential repository concern.
+
+The initial commit succeeded, but this status update is recorded after that commit and must be included in the next local commit. The pilot remains `NOT STARTED`, preflight remains **6 PASS / 10 UNRESOLVED / 0 FAIL**, and M0 was not modified.

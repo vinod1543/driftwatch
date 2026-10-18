@@ -255,6 +255,18 @@ This comparison does not resolve source rights, ethics, privacy, security, data 
 
 Evidence: [rights-data-handling-gate.md](../../data/pilot/metadata_discovery/2026-10-18/rights-data-handling-gate.md), [rights-data-handling-gate.json](../../data/pilot/metadata_discovery/2026-10-18/rights-data-handling-gate.json), [EASE 2027](https://conf.researchr.org/track/ease-2027/ease-2027-papers), [ACM APC list pricing](https://prod-libraries.acm.bloomreach.cloud/acmopen/apc-list-pricing), [JOSS](https://joss.theoj.org/about), [ONOS APC support](https://www.onos.gov.in/apc-support), [ONOS how to join](https://www.onos.gov.in/how-to-join), and [GitHub AUP](https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies). Direct ACM pricing retrieval returned HTTP 403; this limitation is recorded in the gate artifact. SHA-256: JSON `117bbfcfe68f20387a779ba027dcc9db52ad90cce6a07195ff08cf094ee42ed8`; Markdown `888a10274b4b6f0779707202ea0886d8e7b90ce5cb899943cd4bcf998a6f83a9`.
 
+## Local Git baseline (2026-10-18)
+
+The existing DriftWatch workspace was initialized as a local Git repository on branch `main`; no remote was configured and no network operation or push occurred. The initial commit succeeded:
+
+- Commit: `c59aece` — `chore: establish DriftWatch baseline`
+- Included paths: 65
+- Git identity was already configured; no identity was fabricated.
+- Staged review found no credentials, private keys, virtual environments, caches, or unrelated personal files.
+- `.gitignore` excludes Python bytecode/caches, virtual environments, local environment/credential files, temporary files, and editor/OS noise while preserving approved `data/` templates and provenance artifacts.
+
+`git diff --cached --check` returned exit status 2 because existing Markdown records contain intentional trailing spaces for hard line breaks. Those unrelated formatting markers were preserved rather than rewritten. The workspace is inside OneDrive, which may introduce synchronization or file-locking concerns; it was not moved. The initial baseline commit predates this record entry, so this entry is pending a follow-up local documentation commit. Pilot status remains `NOT STARTED`, preflight remains 6 PASS / 10 UNRESOLVED / 0 FAIL, and M0 is unchanged.
+
 ## Core domain contracts implemented (2026-10-18)
 
 **Decision owner:** Project lead authorized the first tested engineering component within the existing protocol scope.  
