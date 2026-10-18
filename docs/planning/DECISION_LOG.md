@@ -109,6 +109,12 @@ Enforced rules:
 
 The validator intentionally does not enforce uniqueness for `search_id`, `annotation_unit_id`, `evidence_id`, or composite row keys because the approved documents do not define those constraints for this physical interchange layer. It also does not validate evidence references without evidence records as inputs, and it does not infer repository/snapshot relationships absent from these two schemas. All five templates remain unchanged and header-only. The complete suite passed **23/23**, compilation passed, and the public import check passed. Pilot status remains **NOT STARTED**, preflight remains **6 PASS / 10 UNRESOLVED / 0 FAIL**, and M0 was not modified.
 
+## End-to-end contract integration tests (2026-10-18)
+
+On branch `test/contract-integration`, the test suite was extended with synthetic, offline integration cases that pass CSV-style row dictionaries through the existing adapters and then through `validate_referential_integrity`. The tests cover a valid search with multiple permitted annotations, missing search references, mismatched case/assumption/bundle identifiers, optional blank fields, malformed rows rejected before integrity validation, deterministic issues under input reordering, and the separation of `NO_EVIDENCE_FOUND`/`RETRIEVAL_FAILED` from `CONTRADICTS`.
+
+No production code, templates, M0 decisions, sampling rules, or research-data files were changed. The tests are software fixtures only and do not establish real-world research feasibility. The full suite passed **28/28**, compilation and public import checks passed, and all five template hashes plus the M0 hash remained unchanged. Pilot status remains **NOT STARTED**, preflight remains **6 PASS / 10 UNRESOLVED / 0 FAIL**.
+
 ## Rejected / deferred alternatives
 
 | Alternative | Disposition | Reason |
