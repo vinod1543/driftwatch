@@ -49,6 +49,9 @@ class Run:
     def __init__(self, run_dir: Path) -> None:
         self.dir = run_dir
         self.manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+        codes = self.manifest.get("k6_exit_codes") or {}
+        if not codes or any(code != 0 for code in codes.values()):
+            raise ValueError(f"{run_dir.name}: load generator did not complete ({codes}); not scorable")
         self.actions = json.loads((run_dir / "actions.json").read_text(encoding="utf-8"))
         self.spec = self.manifest["scenario"]
         # Per-second request counts by request START time (= load actually sent), from

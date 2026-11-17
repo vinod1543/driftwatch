@@ -34,7 +34,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TARGETS_DIR = ROOT / "testbed" / "sockshop" / "prometheus" / "targets"
 LOAD_SCRIPT = ROOT / "testbed" / "load" / "phases.js"
-RUNS_DIR = Path(os.environ.get("DW_RUNS_DIR") or ROOT / "testbed" / "runs")  # e.g. testbed/runs/official
+RUNS_DIR = Path(os.environ.get("DW_RUNS_DIR") or ROOT / "testbed" / "runs").resolve()  # absolute: Docker treats relative -v paths as volume names
 K6_IMAGE = "grafana/k6:1.3.0"
 NETWORK_PREFIX = "dwtestbed_"
 COMPOSE_PROJECT = "dwtestbed"
@@ -169,6 +169,9 @@ def run(spec_path: Path) -> Path:
         (run_dir / "actions.json").write_text(json.dumps(actions_log, indent=2), encoding="utf-8")
         (run_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
+    failed = {n: c for n, c in manifest.get("k6_exit_codes", {}).items() if c != 0}
+    if failed or "k6_exit_codes" not in manifest:
+        raise SystemExit(f"k6 failed in {run_dir.name}: {failed or 'no exit codes'}; see k6-*-stdout.log")
     derive_truth(run_dir)
     return run_dir
 

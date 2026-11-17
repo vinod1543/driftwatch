@@ -44,7 +44,7 @@ def make_run(root: Path, rate: int) -> Run:
             "loads": [{"name": "fe", "scopes": [{"service": "front-end", "env": "prod"}], "phases": []}]}
     (run_dir / "manifest.json").write_text(json.dumps({
         "run_id": f"run-{rate}", "scenario": spec, "load_started_unix": START,
-        "load_finished_unix": START + 600}))
+        "load_finished_unix": START + 600, "k6_exit_codes": {"fe": 0}}))
     (run_dir / "actions.json").write_text("[]")
     lines = [f"{(START + i) * 1000 + 10 + k},5.0,200" for i in range(600) for k in range(rate)]
     with gzip.open(run_dir / "ledger-fe.csv.gz", "wt") as handle:
