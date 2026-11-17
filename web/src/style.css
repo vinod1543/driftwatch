@@ -621,3 +621,23 @@ select { max-width: 100%; min-width: 0; padding: 12px; border: 1px solid var(--b
 .review-panel input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; }
 .review-panel summary { cursor: pointer; padding: 10px 0; }
 .review-panel select { width: 100%; }
+
+/* runtime assumption monitoring */
+.rt-scroll { overflow-x: auto; margin-bottom: 20px; }
+.rt-table { width: 100%; border-collapse: collapse; font-size: 12px; background: #fff; }
+.rt-table th, .rt-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e6eadf; vertical-align: top; overflow-wrap: anywhere; }
+.rt-table thead th { font-size: 10px; letter-spacing: 0.6px; color: #65785e; text-transform: uppercase; }
+.rt-table tbody th { width: 28%; font-weight: 600; }
+.rt-alerts { border: 1px solid #e7ddbc; background: #f5f0df; border-radius: 5px; padding: 14px 17px; margin-bottom: 20px; font-size: 12px; }
+.rt-alerts ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.rt-alerts li { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 6px 0; }
+.rt-form { display: grid; gap: 8px; max-width: 640px; margin: 16px 0; }
+.rt-form label { font-size: 12px; font-weight: 600; margin-top: 6px; }
+.rt-form input, .rt-form textarea { font: inherit; padding: 9px 10px; border: 1px solid #cfd8c8; border-radius: 6px; width: 100%; }
+.rt-form button { justify-self: start; }
+.rt-json { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.rt-pre { white-space: pre-wrap; margin: 0; font: inherit; }
+.rt-actions { margin: 14px 0; flex-wrap: wrap; }
+.rt-specs { list-style: none; padding: 0; margin: 0 0 8px; }
+.rt-title { overflow-wrap: anywhere; }
+button.link { background: none; border: 0; color: #235d4d; padding: 0; text-align: left; text-decoration: underline; font-weight: 500; }

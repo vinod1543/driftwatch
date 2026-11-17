@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import type { FormEvent } from "react";
 import "./style.css";
 import { ReviewPanel } from "./ReviewPanel";
+import { RuntimePanel } from "./RuntimePanel";
 import { SourceLineagePanel } from "./SourceLineagePanel";
 
 type Repository = { id: string; head_sha: string | null; state: string };
@@ -21,6 +22,7 @@ function App() {
   const [documentPath, setDocumentPath] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [view, setView] = useState<"repositories" | "runtime">("repositories");
   async function api<T>(path: string, token = key, init: RequestInit = {}): Promise<T> {
     const response = await fetch(`/api/v1${path}`, { ...init, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...init.headers } });
     if (!response.ok) {
@@ -93,14 +95,14 @@ function App() {
     <aside>
       <a className="brand" href="/" aria-label="DriftWatch home"><span className="brand-mark">D</span> DriftWatch</a>
       <div className="workspace"><span className="small-label">WORKSPACE</span><strong>Local workspace</strong><span className="workspace-note">Architecture evidence, in context.</span></div>
-      <nav aria-label="Main navigation"><a href="#repositories" aria-current="page">Repositories</a></nav>
+      <nav aria-label="Main navigation"><a href="#repositories" aria-current={view === "repositories" ? "page" : undefined} onClick={() => setView("repositories")}>Repositories</a><a href="#runtime" aria-current={view === "runtime" ? "page" : undefined} onClick={() => setView("runtime")}>Runtime assumptions</a></nav>
       <div className="sidebar-bottom"><span className="small-label">LOCAL GIT</span><p>Committed source evidence</p><span className="version">v0.1.0</span></div>
     </aside>
     <main id="repositories">
       <header><div><div className="eyebrow">WORKSPACE / REPOSITORIES</div><h1>Follow the evidence.</h1><p>Inspect actual committed decisions and their source history.</p></div><span className={`connection ${key ? "online" : ""}`}>{key ? "Connected locally" : "Not connected"}</span></header>
       <div className="notice"><span className="notice-label">REAL REPOSITORY DATA</span><p>Imports read a fixed Git commit from an approved local repository. Uncommitted files are excluded. Source imports do not establish an assumption status or measure application traffic.</p></div>
       {error && <div className="error" role="alert">{error}</div>}
-      {!key ? <section className="connect-panel"><div><div className="eyebrow">LOCAL ACCESS</div><h2>Open your workspace</h2><p>Enter <code>DRIFTWATCH_API_KEY</code> from your local <code>.env</code>. The key stays in this tab's memory and clears on disconnect.</p></div><form onSubmit={connect}><label htmlFor="api-key">Local API key</label><input id="api-key" type="password" autoComplete="off" value={draft} onChange={e => setDraft(e.target.value)} required/><button disabled={busy}>{busy ? "Connecting..." : "Connect workspace"}</button></form></section> : <>
+      {!key ? <section className="connect-panel"><div><div className="eyebrow">LOCAL ACCESS</div><h2>Open your workspace</h2><p>Enter <code>DRIFTWATCH_API_KEY</code> from your local <code>.env</code>. The key stays in this tab's memory and clears on disconnect.</p></div><form onSubmit={connect}><label htmlFor="api-key">Local API key</label><input id="api-key" type="password" autoComplete="off" value={draft} onChange={e => setDraft(e.target.value)} required/><button disabled={busy}>{busy ? "Connecting..." : "Connect workspace"}</button></form></section> : view === "runtime" ? <RuntimePanel apiKey={key}/> : <>
         <div className="toolbar"><div><h2>Repository activity</h2><p>Real imports only. Each completed import retains its exact commit and source fingerprints.</p></div><div className="actions"><button className="secondary" onClick={() => { setKey(""); setDraft(""); setJobs([]); setRepositories([]); setSelected(null); setError(""); }}>Disconnect</button></div></div>
         <section className="repository-source"><label htmlFor="repository">Approved repository</label><select id="repository" value={repositoryId} onChange={e => setRepositoryId(e.target.value)}>{repositories.map(r => <option key={r.id} value={r.id}>{r.id} ({r.state.toLowerCase()})</option>)}</select><button onClick={importRepository} disabled={busy || !repositories.some(r => r.id === repositoryId && r.state === "AVAILABLE")}>{busy ? "Queuing..." : "Import committed repository"}</button>{repositories.length === 0 && <p>No repository has been allowlisted on this server.</p>}</section>
         <div className="stats"><div><span>REAL IMPORTS</span><strong>{jobs.length}</strong></div><div><span>COMPLETED</span><strong>{jobs.filter(j => j.status === "SUCCEEDED").length}</strong></div><div><span>PENDING / RETRY</span><strong>{pending}</strong></div></div>

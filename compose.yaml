@@ -7,6 +7,13 @@ x-application: &application
     DRIFTWATCH_WORKSPACE_ID: ${DRIFTWATCH_WORKSPACE_ID:-local}
     DRIFTWATCH_WEB_DIR: /app/web/dist
     DRIFTWATCH_LOCAL_REPOSITORIES: '{"driftwatch":"/sources/driftwatch"}'
+    # Runtime monitoring: Prometheus via the Docker host gateway (testbed binds 127.0.0.1:9090).
+    DRIFTWATCH_PROMETHEUS_URL: ${DRIFTWATCH_COMPOSE_PROMETHEUS_URL:-http://host.docker.internal:9090}
+    DRIFTWATCH_LLM_PROVIDER: ${DRIFTWATCH_LLM_PROVIDER:-}
+    DRIFTWATCH_LLM_MODEL: ${DRIFTWATCH_LLM_MODEL:-}
+    DRIFTWATCH_LLM_API_KEY: ${DRIFTWATCH_LLM_API_KEY:-}
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
   volumes:
     - type: bind
       source: ./.git
@@ -87,6 +94,14 @@ services:
       interval: 5s
       timeout: 4s
       retries: 12
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  monitor:
+    <<: *application
+    command: ["python", "-m", "driftwatch.application.cli", "monitor", "--interval", "60"]
     depends_on:
       migrate:
         condition: service_completed_successfully

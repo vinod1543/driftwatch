@@ -37,6 +37,7 @@ LOAD_SCRIPT = ROOT / "testbed" / "load" / "phases.js"
 RUNS_DIR = ROOT / "testbed" / "runs"
 K6_IMAGE = "grafana/k6:1.3.0"
 NETWORK_PREFIX = "dwtestbed_"
+COMPOSE_PROJECT = "dwtestbed"
 
 
 def utc_now() -> str:
@@ -122,11 +123,20 @@ def run(spec_path: Path) -> Path:
                 targets.withdraw(action["file"], action["target"])
             elif action["action"] == "restore":
                 targets.restore()
+            elif action["action"] in ("stop", "start"):
+                # Fault injection: stop/start a testbed container (e.g. a database).
+                name = f"{COMPOSE_PROJECT}-{action['service']}-1"
+                subprocess.run(["docker", action["action"], name], check=True, capture_output=True)
+                if action["action"] == "stop":
+                    stopped.add(name)
+                else:
+                    stopped.discard(name)
             else:
                 raise ValueError(f"unknown action {action['action']}")
             actions_log.append({**action, "applied_at": utc_now(), "applied_unix": time.time()})
 
     processes: dict[str, subprocess.Popen] = {}
+    stopped: set[str] = set()
     try:
         manifest["load_started_unix"] = time.time()
         manifest["load_started_at"] = utc_now()
@@ -150,6 +160,9 @@ def run(spec_path: Path) -> Path:
             if proc.poll() is None:
                 proc.kill()
         targets.restore()
+        for name in sorted(stopped):  # never leave the testbed broken
+            subprocess.run(["docker", "start", name], capture_output=True)
+        manifest["containers_restarted"] = sorted(stopped)
         manifest["targets_restored_at"] = utc_now()
         manifest["load_finished_unix"] = time.time()
         manifest["load_finished_at"] = utc_now()

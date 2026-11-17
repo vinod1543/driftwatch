@@ -1,0 +1,170 @@
+import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
+
+type Verdict = { id: string; spec_id: string; assumption_id: string; evaluated_at: string; status: string; reason: string; previous_status: string | null; changed: boolean; acknowledged: boolean; detail: { observed_max?: number | null; observed_min?: number | null; coverage?: number; sample_count?: number; expected_samples?: number; detail?: string; query?: string } | null };
+type Spec = { id: string; assumption_id: string; version: number; status: string; origin: string; spec: Record<string, unknown> | null; note: string | null; created_at: string; approved_at: string | null; approved_by: string | null };
+type Summary = { id: string; text: string; source_title: string; source_url: string | null; service: string; environment: string; context: string; created_at: string; spec_count: number; approved_spec_id: string | null; monitoring: boolean; latest_verdict: Verdict | null };
+type Detail = Summary & { specs: Spec[] };
+type Api = <T>(path: string, init?: RequestInit) => Promise<T>;
+
+const REASONS: Record<string, string> = { WITHIN_BOUND: "within bound", TRANSIENT_EXCURSIONS_ONLY: "only brief excursions", VIOLATION_PERSISTED: "violation persisted", STALE: "evidence stale", NO_DATA: "no data in window", INSUFFICIENT_COVERAGE: "too few measurements", SCOPE_NOT_OBSERVED: "service/environment never observed", QUERY_FAILED: "query failed" };
+const MARKS: Record<string, string> = { SUPPORTED: "✓", CONTRADICTED: "✗", UNCERTAIN: "?" };
+const reason = (r: string) => REASONS[r] || r;
+const when = (t: string | null | undefined) => (t ? new Date(t).toLocaleString() : "never");
+const safeUrl = (u: string | null) => (u && /^https?:\/\//i.test(u) ? u : null);
+function msg(c: unknown) { return c instanceof Error ? c.message : "Request failed."; }
+
+function Badge({ verdict, monitored }: { verdict: Verdict | null; monitored?: boolean }) {
+  if (!verdict) return <span className="status">{monitored ? "AWAITING FIRST CHECK" : "NOT MONITORED"}</span>;
+  return <span className={`status status-${verdict.status.toLowerCase()}`}>{MARKS[verdict.status] || ""} {verdict.status}</span>;
+}
+
+function ErrorBox({ text }: { text: string }) {
+  return text ? <div className="error" role="alert"><pre className="rt-pre">{text}</pre></div> : null;
+}
+
+export function RuntimePanel({ apiKey }: { apiKey: string }) {
+  const [items, setItems] = useState<Summary[] | null>(null);
+  const [alerts, setAlerts] = useState<Verdict[]>([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [error, setError] = useState("");
+  const [showForm, setShowForm] = useState(false);
+
+  const api = useCallback(async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
+    const response = await fetch(`/api/v1/runtime${path}`, { ...init, headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", ...init.headers } });
+    if (!response.ok) {
+      if (response.status === 401) throw new Error("The local API key was not accepted.");
+      const body = await response.json().catch(() => ({}));
+      const d = body.detail;
+      throw new Error(typeof d === "string" ? d : d ? JSON.stringify(d, null, 2) : `Request failed (${response.status}).`);
+    }
+    return response.json();
+  }, [apiKey]);
+
+  const load = useCallback(async () => {
+    try {
+      const [list, al] = await Promise.all([api<{ items: Summary[] }>("/assumptions"), api<{ items: Verdict[] }>("/alerts")]);
+      setItems(list.items); setAlerts(al.items); setError("");
+    } catch (c) { setError(msg(c)); setItems(prev => prev || []); }
+  }, [api]);
+  useEffect(() => { void load(); const t = window.setInterval(() => void load(), 30000); return () => clearInterval(t); }, [load]);
+
+  async function ack(id: string) {
+    try { await api(`/alerts/${id}/acknowledge`, { method: "POST" }); await load(); } catch (c) { setError(msg(c)); }
+  }
+  const byId = (id: string) => items?.find(i => i.id === id);
+
+  if (selectedId) return <AssumptionDetail api={api} id={selectedId} onBack={() => { setSelectedId(""); void load(); }}/>;
+  return <section className="runtime" aria-label="Runtime assumptions">
+    <div className="toolbar"><div><h2>Runtime assumptions</h2><p>Each assumption is checked against measured metrics. AI may only draft a check; a human must approve it before anything is monitored.</p></div><div className="actions"><button className="secondary" onClick={() => void load()}>Refresh</button><button onClick={() => setShowForm(s => !s)} aria-expanded={showForm}>{showForm ? "Close form" : "Add assumption"}</button></div></div>
+    <ErrorBox text={error}/>
+    {alerts.length > 0 && <div className="rt-alerts" role="region" aria-label="Unacknowledged alerts"><strong>{alerts.length} unacknowledged status change{alerts.length > 1 ? "s" : ""}</strong><ul>{alerts.map(a => { const as = byId(a.assumption_id); return <li key={a.id}><span>{as ? <button className="link" onClick={() => setSelectedId(a.assumption_id)}>{as.source_title}</button> : "Assumption"} ({as ? `${as.service}/${as.environment}` : a.assumption_id.slice(0, 8)}): {a.previous_status || "none"} {"→"} <strong>{a.status}</strong> ({reason(a.reason)}) at {when(a.evaluated_at)}</span><button className="secondary" onClick={() => ack(a.id)}>Acknowledge</button></li>; })}</ul></div>}
+    {showForm && <AddForm api={api} onDone={async id => { setShowForm(false); await load(); setSelectedId(id); }}/>}
+    {items === null ? <p role="status">Loading assumptions...</p> : items.length === 0 ? <div className="empty"><h3>No runtime assumptions yet.</h3><p>Add an assumption from an architecture decision to start. Nothing is monitored until you approve a check.</p></div> :
+      <div className="rt-scroll"><table className="rt-table"><thead><tr><th>Status</th><th>Assumption</th><th>Reason</th><th>Service / env</th><th>Source ADR</th><th>Last evaluated</th></tr></thead><tbody>{items.map(i => <tr key={i.id}><td><Badge verdict={i.latest_verdict} monitored={i.monitoring}/></td><td><button className="link" onClick={() => setSelectedId(i.id)}>{i.text.length > 120 ? i.text.slice(0, 120) + "..." : i.text}</button></td><td>{i.latest_verdict ? reason(i.latest_verdict.reason) : i.monitoring ? "not yet evaluated" : "no approved check"}</td><td>{i.service} / {i.environment}</td><td>{i.source_title}</td><td>{when(i.latest_verdict?.evaluated_at)}</td></tr>)}</tbody></table></div>}
+  </section>;
+}
+
+function AddForm({ api, onDone }: { api: Api; onDone: (id: string) => void }) {
+  const [f, setF] = useState({ text: "", source_title: "", source_url: "", service: "", environment: "", context: "" });
+  const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setBusy(true); setErr("");
+    try {
+      const body: Record<string, string> = { ...f };
+      if (!body.source_url.trim()) delete body.source_url;
+      const created = await api<Summary>("/assumptions", { method: "POST", body: JSON.stringify(body) });
+      onDone(created.id);
+    } catch (c) { setErr(msg(c)); } finally { setBusy(false); }
+  }
+  return <form className="rt-form" onSubmit={submit}>
+    <h3>Add assumption</h3>
+    <label htmlFor="rt-text">Assumption text (verbatim from the decision)</label><textarea id="rt-text" rows={3} minLength={5} maxLength={4000} required value={f.text} onChange={set("text")}/>
+    <label htmlFor="rt-title">ADR title</label><input id="rt-title" required maxLength={300} value={f.source_title} onChange={set("source_title")}/>
+    <label htmlFor="rt-url">ADR URL (optional)</label><input id="rt-url" type="url" maxLength={1000} value={f.source_url} onChange={set("source_url")}/>
+    <label htmlFor="rt-service">Service</label><input id="rt-service" required pattern="[A-Za-z0-9_.:\-]+" title="Letters, digits, _ . : - only" value={f.service} onChange={set("service")}/>
+    <label htmlFor="rt-env">Environment</label><input id="rt-env" required pattern="[A-Za-z0-9_.:\-]+" title="Letters, digits, _ . : - only" value={f.environment} onChange={set("environment")}/>
+    <label htmlFor="rt-ctx">Operator context (optional, given to the AI drafter)</label><textarea id="rt-ctx" rows={2} maxLength={4000} value={f.context} onChange={set("context")}/>
+    <ErrorBox text={err}/>
+    <button disabled={busy}>{busy ? "Saving..." : "Save assumption"}</button>
+  </form>;
+}
+
+function acsRows(s: Record<string, unknown>): [string, string][] {
+  const v = (k: string) => (s[k] === undefined || s[k] === null ? "-" : String(s[k]));
+  const scope = s.scope && typeof s.scope === "object" ? Object.entries(s.scope as Record<string, string>).map(([k, x]) => `${k}="${x}"`).join(", ") : "";
+  return [
+    ["Metric", v("metric")],
+    ["Aggregation", v("aggregation") + (s.quantile != null ? ` (quantile ${s.quantile})` : "") + (s.error_label ? ` (label ${s.error_label} ~ ${s.error_regex})` : "")],
+    ["Must hold", `value ${v("comparator")} ${v("threshold")} ${v("unit")}`],
+    ["Scope", scope || (s.global_scope ? "global (system-wide)" : "-")],
+    ["Persistence", `${v("persistence_seconds")} s of continuous violation before it counts`],
+    ["Look-back / step", `${v("lookback_seconds")} s / ${v("step_seconds")} s (rate window ${v("rate_window_seconds")} s)`],
+    ["Staleness limit", `${v("max_staleness_seconds")} s`],
+    ["Minimum coverage", v("min_coverage")],
+    ["Interpretation notes", v("interpretation_notes")],
+    ["Spec origin", v("origin")],
+  ];
+}
+
+function AssumptionDetail({ api, id, onBack }: { api: Api; id: string; onBack: () => void }) {
+  const [a, setA] = useState<Detail | null>(null);
+  const [verdicts, setVerdicts] = useState<Verdict[]>([]);
+  const [specId, setSpecId] = useState("");
+  const [err, setErr] = useState(""); const [info, setInfo] = useState(""); const [busy, setBusy] = useState("");
+  const [editing, setEditing] = useState(false); const [json, setJson] = useState(""); const [note, setNote] = useState("");
+  const [approver, setApprover] = useState(""); const [approving, setApproving] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const [d, v] = await Promise.all([api<Detail>(`/assumptions/${id}`), api<{ items: Verdict[] }>(`/assumptions/${id}/verdicts`)]);
+      setA(d); setVerdicts(v.items); setSpecId(p => (p && d.specs.some(s => s.id === p) ? p : d.specs[d.specs.length - 1]?.id || ""));
+    } catch (c) { setErr(msg(c)); }
+  }, [api, id]);
+  useEffect(() => { void load(); }, [load]);
+
+  async function run(label: string, fn: () => Promise<void>) {
+    setBusy(label); setErr(""); setInfo("");
+    try { await fn(); await load(); } catch (c) { setErr(msg(c)); } finally { setBusy(""); }
+  }
+  if (!a) return <section className="runtime"><ErrorBox text={err}/>{!err && <p role="status">Loading assumption...</p>}<button className="secondary" onClick={onBack}>Back to list</button></section>;
+  const spec = a.specs.find(s => s.id === specId);
+  const link = safeUrl(a.source_url);
+  const hasSpec = !!spec?.spec && Object.keys(spec.spec).length > 0;
+  return <section className="runtime" aria-label="Assumption detail">
+    <button className="secondary" onClick={onBack}>{"←"} Back to list</button>
+    <h2 className="rt-title">{a.source_title}</h2>
+    <p><Badge verdict={a.latest_verdict} monitored={a.monitoring}/> {a.service} / {a.environment}{link && <> | <a href={link} target="_blank" rel="noreferrer noopener">source link</a></>}</p>
+    <blockquote className="source-text">{a.text}</blockquote>
+    {a.context && <p><strong>Operator context:</strong> {a.context}</p>}
+    <div className="notice"><span className="notice-label">HUMAN APPROVAL REQUIRED</span><p>AI only drafts a machine-checkable spec. It is never monitored until a person reviews and approves it.</p></div>
+    <ErrorBox text={err}/>
+    {info && <p role="status">{info}</p>}
+    <div className="section-heading"><h3>Check spec versions</h3><span>{a.specs.length} versions</span></div>
+    {a.specs.length === 0 ? <div className="empty"><p>No spec yet. Draft one with AI or write one by hand (Edit as new version).</p></div> :
+      <ul className="rt-specs">{a.specs.map(s => <li key={s.id}><button className={`run-row ${s.id === specId ? "selected" : ""}`} onClick={() => { setSpecId(s.id); setEditing(false); setApproving(false); }} aria-pressed={s.id === specId}><div className="run-main"><strong>v{s.version} {"·"} {s.origin}</strong><span>{when(s.created_at)}{s.note ? ` — ${s.note}` : ""}</span></div><span className="status">{s.status}</span></button></li>)}</ul>}
+    <div className="actions rt-actions">
+      <button disabled={!!busy} onClick={() => run("draft", async () => { const s = await api<Spec>(`/assumptions/${id}/draft`, { method: "POST" }); setSpecId(s.id); setInfo(s.status === "DRAFT" ? "AI draft created. Review it carefully, then approve." : `AI could not produce a usable check (${s.status}). See the note below.`); })}>{busy === "draft" ? "Drafting..." : "Draft with AI"}</button>
+      <button className="secondary" disabled={!!busy} onClick={() => { setEditing(e => !e); setJson(JSON.stringify(spec?.spec || {}, null, 2)); setNote(""); }}>Edit as new version</button>
+      {spec?.status === "DRAFT" && <button className="secondary" disabled={!!busy} onClick={() => setApproving(x => !x)}>Approve</button>}
+      {spec?.status === "APPROVED" && <button disabled={!!busy} onClick={() => run("eval", async () => { await api(`/specs/${spec.id}/evaluate`, { method: "POST" }); setInfo("Evaluation recorded."); })}>{busy === "eval" ? "Evaluating..." : "Evaluate now"}</button>}
+    </div>
+    {approving && spec && <form className="rt-form" onSubmit={e => { e.preventDefault(); void run("approve", async () => { await api(`/specs/${spec.id}/approve`, { method: "POST", body: JSON.stringify({ approved_by: approver }) }); setApproving(false); setInfo("Approved. This check is now monitored."); }); }}>
+      <label htmlFor="rt-approver">Your name (recorded as approver)</label><input id="rt-approver" required maxLength={100} value={approver} onChange={e => setApprover(e.target.value)}/>
+      <p>By approving you confirm you have read the check below and that it faithfully tests the assumption.</p><button disabled={!!busy}>Confirm approval</button></form>}
+    {editing && <form className="rt-form" onSubmit={e => { e.preventDefault(); void run("save", async () => { let parsed: unknown; try { parsed = JSON.parse(json); } catch { throw new Error("The spec is not valid JSON."); } const s = await api<Spec>(`/assumptions/${id}/specs`, { method: "POST", body: JSON.stringify({ spec: parsed, note }) }); setSpecId(s.id); setEditing(false); setInfo("New DRAFT version saved. It still needs approval."); }); }}>
+      <label htmlFor="rt-json">Spec JSON</label><textarea id="rt-json" className="rt-json" rows={16} spellCheck={false} value={json} onChange={e => setJson(e.target.value)} required/>
+      <label htmlFor="rt-note">Note (optional)</label><input id="rt-note" maxLength={2000} value={note} onChange={e => setNote(e.target.value)}/>
+      <button disabled={!!busy}>{busy === "save" ? "Saving..." : "Save as new version"}</button></form>}
+    {spec && <>
+      {spec.status !== "DRAFT" && spec.status !== "APPROVED" && <div className={spec.status === "SUPERSEDED" ? "notice" : "error"} role="status"><strong>{spec.status}</strong><p>{spec.note || "No further explanation was recorded."}</p></div>}
+      {(spec.status === "DRAFT" || spec.status === "APPROVED") && spec.note && <p><strong>Note:</strong> {spec.note}</p>}
+      {spec.approved_by && <p>Approved by <strong>{spec.approved_by}</strong> at {when(spec.approved_at)}.</p>}
+      {hasSpec ? <div className="rt-scroll"><table className="rt-table"><tbody>{acsRows(spec.spec!).map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table></div> : <p>This version has no check spec to display.</p>}
+    </>}
+    <div className="section-heading"><h3>Verdict history</h3><span>{verdicts.length} evaluations</span></div>
+    {verdicts.length === 0 ? <div className="empty"><p>No evaluations yet. Approve a spec, then evaluate it (or wait for the monitor).</p></div> :
+      <div className="rt-scroll"><table className="rt-table"><thead><tr><th>Time</th><th>Status</th><th>Reason</th><th>Observed max</th><th>Coverage</th><th>Changed</th></tr></thead><tbody>{verdicts.map(v => <tr key={v.id}><td>{when(v.evaluated_at)}</td><td><Badge verdict={v}/></td><td>{reason(v.reason)}</td><td>{v.detail?.observed_max != null ? Number(v.detail.observed_max.toPrecision(4)) : "-"}</td><td>{v.detail?.coverage != null ? `${Math.round(v.detail.coverage * 100)}%` : "-"}</td><td>{v.changed ? `yes (${v.previous_status || "none"} → ${v.status})` : "no"}</td></tr>)}</tbody></table></div>}
+  </section>;
+}

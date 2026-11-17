@@ -1,0 +1,38 @@
+{
+  "scenario_id": "smoke-errors",
+  "purpose": "ENGINEERING_SMOKE - stopping catalogue-db with load sent directly to catalogue (front-end masks 500 as 200); not research data",
+  "loads": [
+    {
+      "name": "prod-catalogue",
+      "network": "prod",
+      "target": "http://catalogue",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "catalogue",
+          "env": "prod"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 50,
+          "seconds": 150
+        }
+      ]
+    }
+  ],
+  "telemetry_actions": [
+    {
+      "at_seconds": 30,
+      "action": "stop",
+      "service": "catalogue-db"
+    },
+    {
+      "at_seconds": 90,
+      "action": "start",
+      "service": "catalogue-db"
+    }
+  ]
+}
