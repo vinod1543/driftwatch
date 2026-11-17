@@ -28,6 +28,7 @@ from .policy import REFERENCE, policy_text
 from .truth import derive, derive_ratio
 
 TARGET_FILES = ("prod", "staging")
+MAX_LOAD_GAP_SECONDS = 5  # every scenario sends load continuously
 
 
 def load_items(path: Path) -> list[dict[str, Any]]:
@@ -101,6 +102,9 @@ class Run:
         start = min(active)
         width = int(self.spec["window_seconds"])
         counts = [sum(self.truth[name].get(start + i, 0.0) for name in loads) for i in range(width)]
+        longest_gap = max((len(g) for g in "".join("0" if c == 0 else "1" for c in counts).split("1")), default=0)
+        if longest_gap > MAX_LOAD_GAP_SECONDS:
+            raise ValueError(f"{self.run_id}: {longest_gap}s without sent requests (host sleep?); not scorable")
         scope = {"service": item["service"], "env": item["env"]}
         # Targets are restored only after the load ends, so a withdrawal lasts to the
         # end of the window (robust to the ~1 s Docker VM / host clock offset).
