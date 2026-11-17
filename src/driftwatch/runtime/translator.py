@@ -134,6 +134,8 @@ def build_messages(
 
 
 def extract_json(text: str) -> Any:
+    # Some open models emit their reasoning in <think> blocks before the answer.
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
     fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
     candidate = fenced.group(1) if fenced else text
     start, end = candidate.find("{"), candidate.rfind("}")

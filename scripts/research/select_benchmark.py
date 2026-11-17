@@ -14,8 +14,9 @@ Outputs (data/benchmark/):
   selection.csv             funnel decision per candidate
   audit_sheet.csv           items for the author audit (disagreements + random 30)
 
-Models: A = DRIFTWATCH_LLM_* (e.g. Gemini); B = Groq (GROQ_API_KEY,
-GROQ_MODEL default openai/gpt-oss-120b).
+Models (both via Groq, GROQ_API_KEY; vendors differ from each other and from the
+screening model): A = SELECT_MODEL_A (default openai/gpt-oss-120b),
+B = SELECT_MODEL_B (default qwen/qwen3.8-27b).
 Usage: python scripts/research/select_benchmark.py [--min-interval 4]
 """
 
@@ -79,14 +80,11 @@ def candidates() -> list[dict]:
     return rows
 
 
-def groq_client(recordings: Path) -> OpenAICompatibleClient:
+def groq_client(recordings: Path, model: str = "openai/gpt-oss-120b") -> OpenAICompatibleClient:
     key = os.environ.get("GROQ_API_KEY")
     if not key:
         raise SystemExit("GROQ_API_KEY is not set (free key: console.groq.com)")
-    return OpenAICompatibleClient(
-        os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b"),
-        base_url=PRESETS["groq"], api_key=key, recording_path=recordings,
-    )
+    return OpenAICompatibleClient(model, base_url=PRESETS["groq"], api_key=key, recording_path=recordings)
 
 
 def judge(client, candidate: dict) -> dict:
@@ -120,8 +118,8 @@ def main() -> int:
     if judged_path.exists():
         judged = {j["candidate_id"]: j for j in map(json.loads, judged_path.open(encoding="utf-8"))}
     clients = {
-        "A": OpenAICompatibleClient.from_env(recording_path=OUT / "llm-recordings-A.jsonl"),
-        "B": groq_client(OUT / "llm-recordings-B.jsonl"),
+        "A": groq_client(OUT / "llm-recordings-A.jsonl", os.environ.get("SELECT_MODEL_A", "openai/gpt-oss-120b")),
+        "B": groq_client(OUT / "llm-recordings-B.jsonl", os.environ.get("SELECT_MODEL_B", "qwen/qwen3.8-27b")),
     }
     pool = candidates()
     print(f"{len(pool)} candidates; {len(judged)} already judged")

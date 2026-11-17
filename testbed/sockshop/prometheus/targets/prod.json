@@ -1,34 +1,6 @@
 [
-  {
-    "targets": [],
-    "labels": {
-      "env": "prod",
-      "service": "front-end"
-    }
-  },
-  {
-    "targets": [],
-    "labels": {
-      "env": "prod",
-      "service": "catalogue"
-    }
-  },
-  {
-    "targets": [
-      "user:80"
-    ],
-    "labels": {
-      "env": "prod",
-      "service": "user"
-    }
-  },
-  {
-    "targets": [
-      "payment:80"
-    ],
-    "labels": {
-      "env": "prod",
-      "service": "payment"
-    }
-  }
+  {"targets": ["front-end:8079"], "labels": {"env": "prod", "service": "front-end"}},
+  {"targets": ["catalogue-prod:80"], "labels": {"env": "prod", "service": "catalogue"}},
+  {"targets": ["user:80"], "labels": {"env": "prod", "service": "user"}},
+  {"targets": ["payment:80"], "labels": {"env": "prod", "service": "payment"}}
 ]
