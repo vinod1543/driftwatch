@@ -1,0 +1,297 @@
+"""Engineering tests for the runtime ACS pipeline.
+
+All series below are hand-built test inputs for checking evaluator semantics.
+They are not research observations and are never reported as results.
+"""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from driftwatch.domain import AggregateStatus
+from driftwatch.runtime import (
+    Aggregation,
+    AssumptionCheckSpec,
+    Comparator,
+    QueryError,
+    ReasonCode,
+    SpecError,
+    build_query,
+    evaluate,
+)
+from driftwatch.runtime.llm import Completion, Message, ReplayClient, _append_recording
+from driftwatch.runtime.template_baseline import parse_claim, translate_template
+from driftwatch.runtime.translator import TranslationStatus, extract_json, translate
+
+T = 1_000_000.0
+CATALOG = [
+    {"name": "http_requests_total", "type": "counter", "help": "HTTP requests", "labels": ["service", "env", "route"]},
+    {"name": "http_request_duration_seconds", "type": "histogram", "help": "latency", "labels": ["service", "env", "le"]},
+    {"name": "db_connections_active", "type": "gauge", "help": "open connections", "labels": ["service", "env"]},
+]
+
+
+def spec(**overrides):
+    fields = dict(
+        spec_id="s1",
+        assumption_id="a1",
+        assumption_text="Orders service peak load stays below 100 requests per second.",
+        metric="http_requests_total",
+        aggregation=Aggregation.RATE_SUM,
+        comparator=Comparator.LE,
+        threshold=100,
+        unit="requests/s",
+        scope={"service": "orders", "env": "prod"},
+        lookback_seconds=600,
+        step_seconds=15,
+        persistence_seconds=120,
+        min_coverage=0.8,
+        max_staleness_seconds=60,
+    )
+    fields.update(overrides)
+    return AssumptionCheckSpec(**fields)
+
+
+class FakeSource:
+    """Test double implementing MetricsSource."""
+
+    def __init__(self, samples, *, exists=True, fail=False):
+        self.samples, self.exists, self.fail = samples, exists, fail
+        self.queries = []
+
+    def describe(self):
+        return "fake"
+
+    def series_exists(self, match, start, end):
+        if self.fail:
+            raise QueryError("backend down")
+        return self.exists
+
+    def query_range(self, query, start, end, step):
+        self.queries.append(query)
+        return self.samples
+
+
+def series(value_fn, *, start=T - 600, end=T, step=15):
+    out, ts = [], start
+    while ts <= end:
+        value = value_fn(ts)
+        if value is not None:
+            out.append((ts, value))
+        ts += step
+    return out
+
+
+class SpecTests(unittest.TestCase):
+    def test_round_trip(self):
+        original = spec()
+        again = AssumptionCheckSpec.from_dict(json.loads(original.to_json()))
+        self.assertEqual(original, again)
+
+    def test_rejects_unsafe_or_incomplete_specs(self):
+        with self.assertRaises(SpecError):
+            spec(metric='x"} or vector(1)')
+        with self.assertRaises(SpecError):
+            spec(scope={})
+        with self.assertRaises(SpecError):
+            spec(scope={"__name__": "x"})
+        with self.assertRaises(SpecError):
+            spec(aggregation="HISTOGRAM_QUANTILE", metric="http_request_duration_seconds")
+        with self.assertRaises(SpecError):
+            spec(persistence_seconds=10_000)
+        with self.assertRaises(SpecError):
+            AssumptionCheckSpec.from_dict({**spec().to_dict(), "surprise": 1})
+
+    def test_query_escapes_label_values(self):
+        query = build_query(spec(scope={"service": 'a"b'}))
+        self.assertEqual(query, 'sum(rate(http_requests_total{service="a\\"b"}[60s]))')
+        hq = build_query(
+            spec(
+                metric="http_request_duration_seconds",
+                aggregation=Aggregation.HISTOGRAM_QUANTILE,
+                quantile=0.99,
+            )
+        )
+        self.assertTrue(hq.startswith("histogram_quantile(0.99, sum by (le) (rate("))
+
+
+class EvaluatorTests(unittest.TestCase):
+    def check(self, samples, **kw):
+        source_kw = {k: kw.pop(k) for k in ("exists", "fail") if k in kw}
+        return evaluate(spec(**kw), FakeSource(samples, **source_kw), T)
+
+    def test_within_bound(self):
+        verdict = self.check(series(lambda ts: 80.0))
+        self.assertEqual((verdict.status, verdict.reason), (AggregateStatus.SUPPORTED, ReasonCode.WITHIN_BOUND))
+        self.assertEqual(verdict.coverage, 1.0)
+
+    def test_sustained_violation_contradicts(self):
+        verdict = self.check(series(lambda ts: 150.0 if ts >= T - 300 else 80.0))
+        self.assertEqual(verdict.status, AggregateStatus.CONTRADICTED)
+        self.assertEqual(verdict.reason, ReasonCode.VIOLATION_PERSISTED)
+        self.assertGreaterEqual(verdict.longest_violation_seconds, 120)
+
+    def test_brief_excursion_is_tolerated(self):
+        verdict = self.check(series(lambda ts: 150.0 if T - 300 <= ts < T - 255 else 80.0))
+        self.assertEqual(verdict.status, AggregateStatus.SUPPORTED)
+        self.assertEqual(verdict.reason, ReasonCode.TRANSIENT_EXCURSIONS_ONLY)
+
+    def test_gap_breaks_a_violation_run(self):
+        def value(ts):
+            if T - 300 <= ts < T - 225 or T - 195 <= ts < T - 120:
+                return 150.0
+            if T - 225 <= ts < T - 195:
+                return None  # missing scrapes split the run
+            return 80.0
+
+        verdict = self.check(series(value))
+        self.assertEqual(verdict.status, AggregateStatus.SUPPORTED)
+
+    def test_stale_data_abstains(self):
+        verdict = self.check(series(lambda ts: 80.0 if ts <= T - 200 else None))
+        self.assertEqual((verdict.status, verdict.reason), (AggregateStatus.UNCERTAIN, ReasonCode.STALE))
+
+    def test_stale_but_valid_counterexample_still_contradicts(self):
+        verdict = self.check(series(lambda ts: 150.0 if ts <= T - 200 else None))
+        self.assertEqual(verdict.status, AggregateStatus.CONTRADICTED)
+        self.assertTrue(verdict.stale)
+
+    def test_low_coverage_abstains(self):
+        verdict = self.check(series(lambda ts: 80.0 if int(ts) % 45 == 0 or ts >= T - 30 else None))
+        self.assertEqual(verdict.reason, ReasonCode.INSUFFICIENT_COVERAGE)
+
+    def test_missing_scope_and_no_data_and_failure(self):
+        self.assertEqual(self.check([], exists=False).reason, ReasonCode.SCOPE_NOT_OBSERVED)
+        self.assertEqual(self.check([]).reason, ReasonCode.NO_DATA)
+        self.assertEqual(self.check([], fail=True).reason, ReasonCode.QUERY_FAILED)
+
+    def test_nan_and_out_of_window_samples_ignored(self):
+        samples = [(T - 5000, 999.0)] + series(lambda ts: float("nan") if ts < T - 60 else 80.0)
+        verdict = self.check(samples)
+        self.assertEqual(verdict.reason, ReasonCode.INSUFFICIENT_COVERAGE)
+        self.assertEqual(verdict.observed_max, 80.0)
+
+    def test_lower_bound_comparator(self):
+        verdict = self.check(series(lambda ts: 5.0), comparator=Comparator.GE, threshold=10)
+        self.assertEqual(verdict.status, AggregateStatus.CONTRADICTED)
+
+    def test_zero_persistence_any_violation_contradicts(self):
+        verdict = self.check(series(lambda ts: 101.0 if ts == T - 300 else 80.0), persistence_seconds=0)
+        self.assertEqual(verdict.status, AggregateStatus.CONTRADICTED)
+
+
+class TemplateBaselineTests(unittest.TestCase):
+    def test_parses_units(self):
+        self.assertEqual(parse_claim("at most 6,000 requests per minute")[:2], (Comparator.LE, 100.0))
+        self.assertEqual(parse_claim("p99 latency under 250 ms")[1], 0.25)
+        self.assertEqual(parse_claim("payloads below 2 MB")[1], 2e6)
+        self.assertIsNone(parse_claim("the team knows Java well"))
+
+    def test_translates_with_operator_scope(self):
+        result = translate_template(
+            assumption_id="a1",
+            assumption_text="We expect fewer than 100 requests per second.",
+            catalog=CATALOG,
+            scope={"service": "orders", "env": "prod", "unknown": "x"},
+        )
+        self.assertEqual(result.metric, "http_requests_total")
+        self.assertEqual(result.scope, {"service": "orders", "env": "prod"})
+
+
+class ScriptedClient:
+    """Test double returning fixed replies in order; models no provider behaviour."""
+
+    model = "scripted"
+
+    def __init__(self, replies):
+        self.replies = list(replies)
+        self.calls = []
+
+    def complete(self, messages, *, temperature=0.0):
+        self.calls.append(messages)
+        return Completion(self.replies.pop(0), self.model, f"h{len(self.calls)}", 0.0, {})
+
+
+GOOD = {
+    "checkable": True,
+    "spec": {
+        "metric": "http_requests_total",
+        "aggregation": "RATE_SUM",
+        "quantile": None,
+        "comparator": "<=",
+        "threshold": 100,
+        "unit": "requests/s",
+        "scope": {"service": "orders", "env": "prod"},
+        "global_scope": False,
+        "rate_window_seconds": 60,
+        "lookback_seconds": 900,
+        "step_seconds": 15,
+        "persistence_seconds": 120,
+        "min_coverage": 0.8,
+        "max_staleness_seconds": 60,
+        "interpretation_notes": "peak read as 1-minute rate",
+    },
+}
+
+
+class TranslatorTests(unittest.TestCase):
+    def run_translate(self, replies, **kw):
+        client = ScriptedClient(replies)
+        result = translate(
+            client, assumption_id="a1", assumption_text="below 100 rps", catalog=CATALOG, **kw
+        )
+        return result, client
+
+    def test_valid_spec_in_code_fence(self):
+        result, _ = self.run_translate(["```json\n" + json.dumps(GOOD) + "\n```"])
+        self.assertEqual(result.status, TranslationStatus.SPEC)
+        self.assertEqual(result.spec.origin, "LLM:scripted")
+
+    def test_not_checkable(self):
+        result, _ = self.run_translate([json.dumps({"checkable": False, "reason": "cost"})])
+        self.assertEqual(result.status, TranslationStatus.NOT_CHECKABLE)
+
+    def test_repair_on_catalog_violation(self):
+        bad = json.loads(json.dumps(GOOD))
+        bad["spec"]["scope"] = {"region": "eu"}
+        result, client = self.run_translate([json.dumps(bad), json.dumps(GOOD)])
+        self.assertEqual(result.status, TranslationStatus.SPEC)
+        self.assertEqual(result.attempts, 2)
+        self.assertIn("region", client.calls[1][-1].content)
+
+    def test_no_repair_ablation_reports_invalid(self):
+        bad = json.loads(json.dumps(GOOD))
+        bad["spec"]["aggregation"] = "GAUGE_MAX"
+        result, _ = self.run_translate([json.dumps(bad)], max_repairs=0)
+        self.assertEqual(result.status, TranslationStatus.INVALID)
+        self.assertTrue(any("does not suit" in e for e in result.errors))
+
+    def test_garbage_reply(self):
+        result, _ = self.run_translate(["I cannot", "still no"])
+        self.assertEqual(result.status, TranslationStatus.INVALID)
+
+    def test_extract_json_ignores_prose(self):
+        self.assertEqual(extract_json('Sure! {"checkable": false} hope it helps'), {"checkable": False})
+
+
+class ReplayTests(unittest.TestCase):
+    def test_recording_round_trip_and_miss(self):
+        from driftwatch.runtime.llm import LLMError, request_hash
+
+        messages = [Message("user", "hi")]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rec.jsonl"
+            digest = request_hash("m", messages, 0.0)
+            _append_recording(path, "m", 0.0, messages, Completion("ok", "m-1", digest, 0.5, {}))
+            client = ReplayClient(path, "m")
+            self.assertEqual(client.complete(messages).text, "ok")
+            self.assertTrue(client.complete(messages).replayed)
+            with self.assertRaises(LLMError):
+                client.complete([Message("user", "other")])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -51,3 +51,24 @@ Source interpretations, original relation annotations and adjudications are appe
 ## D-2026-11-03-14 - Frozen reviewed assessments and file lineage
 
 Assessment jobs bind immutable source/review digests, sequence and actual information availability; later records create a new input rather than rewriting an earlier result. Missing human review/specification, unverified chronology or incomplete in-scope evidence produce BLOCKED with no aggregate status. A verified first-parent file-addition proxy is an explicitly qualified alternative to unknown adoption time; it never proves post-adoption applicability. Eligible finalized human relations use the unchanged conservative legacy rule, with local reviewer independence/research-reference validity still unverified. Compare real imported file versions without automatically transferring interpretations/labels or inferring decision identity. The actual live case is blocked; full positive finalized-human and source-mutation acceptance remain open in P2a.
+
+## D-2026-11-17-01 - Research pivot to execution-grounded runtime assumption checking
+
+Project lead review on 17 Nov 2026 (see [strategy review](RESEARCH_STRATEGY_REVIEW_2026-11-17.md)). Constraints confirmed: no second human annotator; coding-assistant access for about one more month; free tools and models only; a publication budget of about ₹10,000 (IEEE is likely, to be confirmed with the guide).
+
+1. **Primary paper:** check the runtime-dependent assumptions behind real ADRs using executable Assumption Check Specifications (ACS) with SUPPORTED/CONTRADICTED/UNCERTAIN abstention. Grade by **execution-based ground truth** from controlled testbed scenarios, not by human labels. The gap is anchored on Su et al. (arXiv:2602.07609, ICSA 2026). Their study is entirely static: infrastructure/deployment decisions caused 42% of the disagreement cases, and runtime behaviour "cannot be inferred from code snippets alone". Their replication data (CC BY 4.0) is the sampling frame; see `data/external/su2026/PROVENANCE.md`.
+2. **External LLM processing approved,** with these safeguards:
+   - Process only public ADR text from openly licensed sources and testbed metric catalogues.
+   - Use free providers (Gemini, Groq, OpenRouter free tiers) or a local Ollama model.
+   - Never send secrets.
+   - Treat ADR text as delimited untrusted data.
+   - Validate every model output against the ACS schema and live metric catalogue before use.
+   - Record every live exchange (JSONL) for replay.
+   - Do not republish raw ADR text except under its licence.
+
+   This supersedes the default prohibition in M0 and `.github/copilot-instructions.md`.
+3. **Scope cut:**
+   - Freeze job/outbox/recovery infrastructure.
+   - Defer the GitHub App, webhooks, PR/issue ingestion, pgvector, external notifications and recommendations to future work.
+   - The P2a–P7e gate structure no longer gates research. The two-paper checklist in the strategy review replaces it.
+4. **Single-coder steps** (e.g. the RQ1 prevalence coding) are reported as single-coder with blind test-retest, never as inter-rater agreement. LLM agreement is never presented as independent validation.

@@ -52,7 +52,32 @@ Items marked **[S]** come from search snippets only. Read the full text before c
 
 ### Anchor
 
-Su et al. (ICSA 2026, 980 ADRs from 109 repositories) evaluate LLMs that check *code* against ADRs. They report that models struggle with decisions that depend on **deployment configuration or organisational knowledge** **[S, confirm in full text]**. Repository-only methods cannot see that information.
+Su et al. (arXiv:2602.07609 v1; ICSA 2026 Distinguished Paper) evaluate LLMs that check *code* against ADRs. This summary was verified against the full text on 17 November 2026.
+
+**Their study:**
+- The corpus is 980 ADRs from 109 repositories, yielding 1,317 decisions.
+- One primary model (Marco-o1 7.6B) makes the judgements and three open models validate them.
+- Evidence is the top-5 retrieved code snippets, and the labels are Compliant / Not Compliant / Cannot Infer from Code (CIA).
+- Ground truth is three authors checking 305 sampled cases. They report no human inter-rater statistic.
+
+**Their stated limitations, quoted verbatim:**
+- "Accuracy falls short for implicit or deployment-oriented decisions that depend on deployment configuration or organizational knowledge" (Abstract).
+- Some ADRs "involve architectural concepts, runtime behaviour, resource consumption, or interactions with external services" (§IV-C2).
+- Such reasoning "cannot be inferred from code snippets alone" (§V).
+- Models have "difficulty distinguishing between 'no violation' and 'insufficient information'" (§V).
+
+**Their numbers on this gap:**
+- *Infrastructure and Deployment-Specific* is the largest error category: 39 of 92 disagreement cases (42%).
+- CIA is 24.7% of all labels.
+
+**Where their design leaves room:**
+- Their study is entirely static: nothing is executed or observed.
+- Their Not Compliant label merges "contradicted" with "no evidence".
+- They cite no runtime-verification or monitoring work.
+
+**Our gap statement:** whether the runtime assumptions behind ADRs actually hold under operating conditions has not been examined, and neither has whether such checks can be graded against execution-based ground truth. Our UNCERTAIN is different from their CIA. UNCERTAIN means observation was attempted and was inconclusive (stale, missing or wrongly scoped data). CIA means "out of scope for code".
+
+**Their data:** the replication data is CC BY 4.0. It is stored with provenance in `data/external/su2026/` and serves as our sampling frame.
 
 Gilda & Gilda (2026) argue that architectural decisions need temporal-validity tracking. They do not evaluate this against runtime evidence.
 
@@ -181,6 +206,7 @@ Write the paper once, to the 10–12 page standard of a strong venue. Shortening
 
 ## 7. Still to confirm
 
-- Read the full Su et al. paper and confirm the exact limitation sentence and the licence of their replication data.
+- ~~Read the full Su et al. paper~~ Done on 17 November 2026; see Section 3.
+- Testbed choice: Sock Shop (its services natively expose Prometheus `request_duration_seconds`) or TeaStore. Verify which one runs within 16 GB with Prometheus and k6 before freezing.
 - Check JOSS's 2026 scope rules.
 - Ask your guide which venue lists the college accepts (Scopus? UGC-CARE?).

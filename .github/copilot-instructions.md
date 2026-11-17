@@ -33,7 +33,8 @@ These are repository-scoped instructions for GitHub Copilot experiences and othe
 - The project lead's approved M0 decisions remain authoritative unless the project lead explicitly changes them. Consult `docs/planning/M0_DECISION_RECORD.md` and the current protocol documents; do not duplicate changeable protocol details here.
 - Keep actual decision-adoption time distinct from the first ADR-introducing commit. The latter is only a labelled proxy when adoption time is unknown; proxy-relative evidence does not prove evidence postdates actual adoption.
 - Missing evidence, empty searches, retrieval failures, partial retrieval, and temporal uncertainty do not imply contradiction. Keep artifact-level relation labels distinct from aggregate assumption statuses.
-- External LLM processing of repository text remains disabled unless the required data-rights, provider-terms, privacy, security, prompt-injection, and retention review is completed and the project lead explicitly approves an exception.
+- External LLM processing is approved only under the safeguards in `docs/planning/DECISION_LOG.md` D-2026-11-17-01: openly licensed public ADR text and testbed metric catalogues only, free providers or a local model, no secrets, schema and catalogue validation of all outputs, and recorded exchanges. Anything beyond that still needs explicit project-lead approval.
+- The current research and scope authority is `docs/planning/RESEARCH_STRATEGY_REVIEW_2026-11-17.md`. Infrastructure is frozen; prioritise the ACS method, testbed, baselines and experiment runner.
 - Do not request faculty approval for routine project decisions already approved by the project lead.
 
 ## Scope of these instructions

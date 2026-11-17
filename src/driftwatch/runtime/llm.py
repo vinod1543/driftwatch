@@ -1,0 +1,201 @@
+"""Provider-neutral LLM access through the OpenAI-compatible chat completions API.
+
+One adapter covers the free options used by this project: Google Gemini's
+OpenAI-compatible endpoint, Groq, OpenRouter and a local Ollama server.
+
+Every live exchange can be appended to a JSONL recording. ``ReplayClient`` serves
+recorded responses by request hash, so experiments are re-runnable offline. A
+replayed response is the recorded output of a real call; it is never invented.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Protocol, Sequence
+
+PRESETS = {
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "groq": "https://api.groq.com/openai/v1",
+    "openrouter": "https://openrouter.ai/api/v1",
+    "ollama": "http://127.0.0.1:11434/v1",
+}
+
+
+class LLMError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class Message:
+    role: str
+    content: str
+
+
+@dataclass(frozen=True)
+class Completion:
+    text: str
+    model: str
+    request_hash: str
+    latency_seconds: float
+    usage: dict[str, Any]
+    replayed: bool = False
+
+
+class ChatClient(Protocol):
+    model: str
+
+    def complete(self, messages: Sequence[Message], *, temperature: float = 0.0) -> Completion: ...
+
+
+def request_hash(model: str, messages: Sequence[Message], temperature: float) -> str:
+    canonical = json.dumps(
+        {
+            "model": model,
+            "temperature": temperature,
+            "messages": [[m.role, m.content] for m in messages],
+        },
+        sort_keys=True,
+        ensure_ascii=False,
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+class OpenAICompatibleClient:
+    """Live client. The API key is read from the environment, never logged."""
+
+    def __init__(
+        self,
+        model: str,
+        *,
+        base_url: str,
+        api_key: str | None = None,
+        timeout: float = 120.0,
+        recording_path: Path | None = None,
+        max_retries: int = 3,
+    ) -> None:
+        self.model = model
+        self.base_url = base_url.rstrip("/")
+        self._api_key = api_key
+        self.timeout = timeout
+        self.recording_path = recording_path
+        self.max_retries = max_retries
+
+    @classmethod
+    def from_env(cls, recording_path: Path | None = None) -> "OpenAICompatibleClient":
+        provider = os.environ.get("DRIFTWATCH_LLM_PROVIDER", "").lower()
+        base_url = os.environ.get("DRIFTWATCH_LLM_BASE_URL") or PRESETS.get(provider)
+        model = os.environ.get("DRIFTWATCH_LLM_MODEL")
+        if not base_url or not model:
+            raise LLMError(
+                "set DRIFTWATCH_LLM_PROVIDER (gemini|groq|openrouter|ollama) or "
+                "DRIFTWATCH_LLM_BASE_URL, and DRIFTWATCH_LLM_MODEL"
+            )
+        return cls(
+            model,
+            base_url=base_url,
+            api_key=os.environ.get("DRIFTWATCH_LLM_API_KEY"),
+            recording_path=recording_path,
+        )
+
+    def complete(self, messages: Sequence[Message], *, temperature: float = 0.0) -> Completion:
+        body = json.dumps(
+            {
+                "model": self.model,
+                "temperature": temperature,
+                "messages": [{"role": m.role, "content": m.content} for m in messages],
+            }
+        ).encode("utf-8")
+        headers = {"Content-Type": "application/json"}
+        if self._api_key:
+            headers["Authorization"] = f"Bearer {self._api_key}"
+        digest = request_hash(self.model, messages, temperature)
+        delay = 2.0
+        for attempt in range(self.max_retries + 1):
+            started = time.monotonic()
+            request = urllib.request.Request(
+                f"{self.base_url}/chat/completions", data=body, headers=headers, method="POST"
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=self.timeout) as response:  # noqa: S310
+                    payload = json.loads(response.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as exc:
+                retryable = exc.code in {429, 500, 502, 503, 504}
+                if not retryable or attempt == self.max_retries:
+                    raise LLMError(f"HTTP {exc.code} from provider") from exc
+            except (urllib.error.URLError, TimeoutError) as exc:
+                if attempt == self.max_retries:
+                    raise LLMError(f"provider unreachable: {exc}") from exc
+            time.sleep(delay)
+            delay *= 2
+        try:
+            text = payload["choices"][0]["message"]["content"] or ""
+        except (KeyError, IndexError, TypeError) as exc:
+            raise LLMError("unexpected provider response shape") from exc
+        completion = Completion(
+            text=text,
+            model=str(payload.get("model") or self.model),
+            request_hash=digest,
+            latency_seconds=round(time.monotonic() - started, 3),
+            usage=dict(payload.get("usage") or {}),
+        )
+        if self.recording_path is not None:
+            _append_recording(self.recording_path, self.model, temperature, messages, completion)
+        return completion
+
+
+class ReplayClient:
+    """Serves previously recorded real completions; fails loudly on a cache miss."""
+
+    def __init__(self, recording_path: Path, model: str) -> None:
+        self.model = model
+        self._records: dict[str, dict[str, Any]] = {}
+        with recording_path.open(encoding="utf-8") as handle:
+            for line in handle:
+                if line.strip():
+                    record = json.loads(line)
+                    self._records[record["request_hash"]] = record
+
+    def complete(self, messages: Sequence[Message], *, temperature: float = 0.0) -> Completion:
+        digest = request_hash(self.model, messages, temperature)
+        record = self._records.get(digest)
+        if record is None:
+            raise LLMError(f"no recorded completion for request {digest[:12]}")
+        return Completion(
+            text=record["response_text"],
+            model=record["response_model"],
+            request_hash=digest,
+            latency_seconds=record["latency_seconds"],
+            usage=record.get("usage", {}),
+            replayed=True,
+        )
+
+
+def _append_recording(
+    path: Path,
+    model: str,
+    temperature: float,
+    messages: Sequence[Message],
+    completion: Completion,
+) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    record = {
+        "request_hash": completion.request_hash,
+        "requested_model": model,
+        "response_model": completion.model,
+        "temperature": temperature,
+        "messages": [{"role": m.role, "content": m.content} for m in messages],
+        "response_text": completion.text,
+        "latency_seconds": completion.latency_seconds,
+        "usage": completion.usage,
+        "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(record, ensure_ascii=False) + "\n")

@@ -1,5 +1,37 @@
 # DriftWatch project status
 
+## Update, 17 November 2026: research pivot (current authority)
+
+Research direction and scope now follow [the strategy review](docs/planning/RESEARCH_STRATEGY_REVIEW_2026-11-17.md) and decision D-2026-11-17-01. The primary paper checks the runtime-dependent assumptions behind real ADRs with executable Assumption Check Specifications. Grading uses execution-based ground truth. The paper builds on the stated limitations of Su et al. (ICSA 2026).
+
+**Implemented and verified:** package `src/driftwatch/runtime/` (standard library only), covered by 23 new tests in `tests/test_runtime_acs.py`:
+- ACS schema `acs-v1`;
+- injection-safe PromQL builder;
+- abstaining evaluator `acs-eval-v1` with reason codes;
+- Prometheus client;
+- OpenAI-compatible LLM adapter (Gemini/Groq/OpenRouter/Ollama) with JSONL record/replay;
+- catalogue-validated translator `translate-v1` with a repair step;
+- deterministic template baseline `template-v1`.
+
+The full suite gives 133 tests OK on SQLite, and Ruff is clean.
+
+**Data:** the Su et al. replication package is stored with provenance in `data/external/su2026/` (CC BY 4.0).
+
+**Not yet done:**
+- No live LLM call has been made.
+- No testbed is running.
+- No assumption has been selected.
+- No experiment has run.
+- No result exists.
+
+**Next:**
+1. Testbed (Sock Shop or TeaStore) with Prometheus, k6 and a scenario controller.
+2. Selection of the runtime-checkable assumption sample from the Su et al. decisions.
+3. Direct-LLM and raw-PromQL baselines.
+4. Experiment runner.
+
+The text below describes the state on 3 November and remains for history.
+
 **Updated:** 3 November 2026. This file describes current evidence, not historical intermediate states.
 
 ## Current direction
