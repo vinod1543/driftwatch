@@ -1,6 +1,6 @@
 # Claude current work
 
-**Last updated:** 17 November 2026, late night (India time)
+**Last updated:** 18 November 2026, about 5:30 AM (India time)
 **Git branch:** `dev`. Everything up to here is committed and safe.
 
 ---
@@ -73,6 +73,9 @@
   - So far: 261 runtime assumptions from 189 ADRs (about 40%). Only about 15 contain an actual number.
 - [x] **Traffic scenarios S1–S7 recorded** as *pilot runs*. Quality check: all 7 give exactly the designed correct answer, after fixing 2 measurement problems (protocol v3). The 3 official repetitions will be re-recorded with the fixed load script.
 - [ ] **Two-model filter (OpenAI gpt-oss + Alibaba Qwen):** 135 of 136 judged so far. **74 accepted** (traffic 27, latency 30, errors 17); 36 disagreements go to your audit. Continues after screening finishes.
+- [x] **Error pilot runs verified (18 Nov):** all 7 give their designed answers; S5 really had 90% errors in staging and 0 in prod.
+- [ ] **OFFICIAL repetitions recording now:** 3 x 7 traffic + 3 x 7 error = 42 runs, about 8 h, finishing around 1:30 PM on 18 Nov. Output goes to `testbed/runs/official/`; progress log is `testbed/runs/official-batch.log`.
+  - The overnight attempt produced 21 empty runs (a path bug, plus Docker stopping when the laptop slept). Both are fixed, and the batch now stops immediately on any failure.
 - [x] **Error family (option B):** error injection verified (stop the database: 100% errors immediately, recovery about 8 s after restart). 7 error scenarios written (`er-s1..s7`). **Pilot recording running** (about 80 min).
   - Finding for the paper: Sock Shop's front-end hides the catalogue's HTTP 500 errors as HTTP 200, so a monitor watching only the front-end would miss the outage.
 
