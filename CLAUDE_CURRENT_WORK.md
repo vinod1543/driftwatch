@@ -1,6 +1,6 @@
 # Claude current work
 
-**Last updated:** 17 November 2026, about 9:45 PM (India time)
+**Last updated:** 17 November 2026, late night (India time)
 **Git branch:** `dev`. Everything up to here is committed and safe.
 
 ---
@@ -71,8 +71,8 @@
 
 - [ ] **Screening ADRs for assumptions:** 477 of 697 done. *Paused:* Gemini's free daily limit (500) is used up. It continues **tomorrow after about 1:30 PM**.
   - So far: 261 runtime assumptions from 189 ADRs (about 40%). Only about 15 contain an actual number.
-- [ ] **Recording the traffic scenarios:** S1–S6 done, S7 running now (about 10 more minutes).
-- [ ] **Two-model filter:** keeps only assumptions that really can be monitored. 47 of 136 judged; running now.
+- [x] **Traffic scenarios S1–S7 recorded** as *pilot runs*. Quality check: all 7 give exactly the designed correct answer, after fixing 2 measurement problems (protocol v3). The 3 official repetitions will be re-recorded with the fixed load script.
+- [ ] **Two-model filter (OpenAI gpt-oss + Alibaba Qwen):** 135 of 136 judged so far. **74 accepted** (traffic 27, latency 30, errors 17); 36 disagreements go to your audit. Continues after screening finishes.
 - [ ] **Error family (option B):** the code is ready. Still to do: test that stopping the database really causes errors, then write the 7 error scenarios.
 
 ---
@@ -111,12 +111,12 @@ There are two separate things:
 |---|---|
 | Backend: FastAPI server, PostgreSQL, background jobs, scheduler | ✅ Built earlier by Codex, works |
 | Frontend: React site that imports a Git repo and shows files and reviews | 🟡 Basic only; no assumption, check or status screens |
-| Backend API and database tables for ADRs, assumptions, checks, verdicts | ⬜ Not done |
+| Backend API and database tables for ADRs, assumptions, checks, verdicts | ✅ Done (17 Nov): `/api/v1/runtime/*`, migration 0004, tested |
 | Screen: add an ADR and see the extracted assumptions | ⬜ Not done |
 | Screen: review and edit the generated check (threshold, service, window) | ⬜ Not done |
-| Connect Prometheus; scheduler runs checks automatically | ⬜ Not done (scheduler exists, not wired) |
+| Connect Prometheus; monitor runs checks automatically | 🟡 `driftwatch monitor` command built and tested; not yet added to Docker Compose |
 | Dashboard: each assumption ✅/❌/❓ with reason and history | ⬜ Not done |
-| In-app alerts when an assumption breaks | ⬜ Not done |
+| In-app alerts when an assumption breaks | 🟡 Backend done (status change = alert, with acknowledge); UI not done |
 | GitHub App, vector search, email/Slack, recommendations | ✂️ Cut on purpose (future work in the FYP report) |
 
 **Plan:** about 3–4 sessions, in parallel with the experiment runs:
