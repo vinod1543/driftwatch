@@ -24,8 +24,10 @@ The full suite gives 133 tests OK on SQLite, and Ruff is clean.
 - No experiment has run.
 - No result exists.
 
+**Testbed (also 17 November):** a Sock Shop prod + staging testbed with Prometheus, k6 and a scenario controller (`testbed/`) is running and verified with engineering smoke runs only. A live Gemini call (`gemini-3.1-flash-lite`) produced a valid ACS. Tests: 134 OK.
+
 **Next:**
-1. Testbed (Sock Shop or TeaStore) with Prometheus, k6 and a scenario controller.
+1. ~~Testbed~~ Done.
 2. Selection of the runtime-checkable assumption sample from the Su et al. decisions.
 3. Direct-LLM and raw-PromQL baselines.
 4. Experiment runner.
