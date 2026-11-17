@@ -3,6 +3,7 @@
 The run directory and metric samples are constructed test inputs, not observations.
 """
 
+import gzip
 import json
 import tempfile
 import unittest
@@ -45,8 +46,9 @@ def make_run(root: Path, rate: int) -> Run:
         "run_id": f"run-{rate}", "scenario": spec, "load_started_unix": START,
         "load_finished_unix": START + 300}))
     (run_dir / "actions.json").write_text("[]")
-    rows = "\n".join(f"{START + i},{rate}" for i in range(300))
-    (run_dir / "truth-fe.csv").write_text("unix_second,completed_requests\n" + rows + "\n")
+    lines = [f"{(START + i) * 1000 + 10 + k},5.0,200" for i in range(300) for k in range(rate)]
+    with gzip.open(run_dir / "ledger-fe.csv.gz", "wt") as handle:
+        handle.write("unix_ms,duration_ms,status\n" + "\n".join(lines) + "\n")
     return Run(run_dir)
 
 

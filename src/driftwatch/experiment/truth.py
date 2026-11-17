@@ -4,7 +4,7 @@ Two references are derived per case (see the research strategy, section 3):
 
 ``scenario_truth``  what actually happened, from the load generator's own
     completed-request records. Computed under three readings of a rate bound
-    (1 s maximum, 60 s rolling mean, 300 s rolling mean). HOLDS or VIOLATED only
+    (10 s, 60 s and 300 s rolling means). HOLDS or VIOLATED only
     when all readings agree; otherwise AMBIGUOUS (reported, not scored).
 
 ``warranted_status``  what the evidence that existed justified, from the truth
@@ -12,7 +12,7 @@ Two references are derived per case (see the research strategy, section 3):
     tolerances (``REFERENCE``). Scenarios are designed so these tolerances are not
     close to deciding any case.
 
-Version ``truth-v1``.
+Version ``truth-v2`` (protocol-v3: counts by request start time; shortest reading 10 s).
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable, Mapping, Sequence
 
-TRUTH_VERSION = "truth-v1"
-READINGS = (1, 60, 300)  # seconds; 1 = per-second maximum
+TRUTH_VERSION = "truth-v2"
+READINGS = (10, 60, 300)  # rolling-mean widths in seconds (protocol-v3)
 from .policy import REFERENCE  # noqa: E402  (shared with every method)
 
 

@@ -17,6 +17,7 @@ Outputs (resumable): <out>/interpretations.jsonl, <out>/results.jsonl
 from __future__ import annotations
 
 import csv
+import gzip
 import json
 from dataclasses import asdict
 from pathlib import Path
@@ -50,12 +51,20 @@ class Run:
         self.manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
         self.actions = json.loads((run_dir / "actions.json").read_text(encoding="utf-8"))
         self.spec = self.manifest["scenario"]
+        # Per-second request counts by request START time (= load actually sent), from
+        # the per-request ledger (testbed/scenarios/ledger.py). Completion-time counts
+        # bunch after stalls and would create spurious peaks.
         self.truth = {}
         for load in self.spec["loads"]:
-            with (run_dir / f"truth-{load['name']}.csv").open(encoding="utf-8") as handle:
-                self.truth[load["name"]] = {
-                    int(r["unix_second"]): float(r["completed_requests"]) for r in csv.DictReader(handle)
-                }
+            ledger = run_dir / f"ledger-{load['name']}.csv.gz"
+            if not ledger.exists():
+                raise FileNotFoundError(f"{ledger} missing; run testbed/scenarios/ledger.py first")
+            counts: dict[int, float] = {}
+            with gzip.open(ledger, "rt", encoding="utf-8") as handle:
+                for row in csv.DictReader(handle):
+                    second = int((int(row["unix_ms"]) - float(row["duration_ms"])) // 1000)
+                    counts[second] = counts.get(second, 0.0) + 1.0
+            self.truth[load["name"]] = counts
 
     @property
     def run_id(self) -> str:
@@ -79,8 +88,10 @@ class Run:
         width = int(self.spec["window_seconds"])
         counts = [sum(self.truth[name].get(start + i, 0.0) for name in loads) for i in range(width)]
         scope = {"service": item["service"], "env": item["env"]}
+        # Targets are restored only after the load ends, so a withdrawal lasts to the
+        # end of the window (robust to the ~1 s Docker VM / host clock offset).
         unobserved = [
-            (a["applied_unix"], self.manifest["load_finished_unix"])
+            (a["applied_unix"], float(start + width + 1))
             for a in self.actions
             if a["action"] == "withdraw" and dict(scopes_by_target.get(a["target"], {})) == scope
         ]

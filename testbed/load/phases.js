@@ -21,8 +21,8 @@ phases.forEach((phase, index) => {
       timeUnit: "1s",
       duration: `${phase.seconds}s`,
       startTime: `${offset}s`,
-      preAllocatedVUs: Math.max(10, Math.ceil(phase.rate / 2)),
-      maxVUs: Math.max(50, phase.rate * 4),
+      preAllocatedVUs: Math.max(20, phase.rate * 2),  // avoid start-time bunching after stalls
+      maxVUs: Math.max(100, phase.rate * 8),
       gracefulStop: "0s",
     };
   }
