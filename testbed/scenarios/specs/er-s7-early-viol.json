@@ -1,0 +1,41 @@
+{
+  "scenario_id": "er-s7-early-viol",
+  "family": "ERRORS",
+  "purpose": "Database down for the first 240 s, then recovery",
+  "threshold_error_ratio": 0.01,
+  "window_seconds": 600,
+  "loads": [
+    {
+      "name": "prod-catalogue",
+      "network": "prod",
+      "target": "http://catalogue",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "catalogue",
+          "env": "prod"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 50,
+          "seconds": 600
+        }
+      ]
+    }
+  ],
+  "telemetry_actions": [
+    {
+      "at_seconds": 10,
+      "action": "stop",
+      "service": "catalogue-db"
+    },
+    {
+      "at_seconds": 250,
+      "action": "start",
+      "service": "catalogue-db"
+    }
+  ]
+}

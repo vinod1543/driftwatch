@@ -1,0 +1,56 @@
+{
+  "scenario_id": "er-s5-wrong-scope",
+  "family": "ERRORS",
+  "purpose": "Prod healthy while the staging database is down",
+  "threshold_error_ratio": 0.01,
+  "window_seconds": 600,
+  "loads": [
+    {
+      "name": "prod-catalogue",
+      "network": "prod",
+      "target": "http://catalogue",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "catalogue",
+          "env": "prod"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 50,
+          "seconds": 600
+        }
+      ]
+    },
+    {
+      "name": "staging-catalogue",
+      "network": "staging",
+      "target": "http://catalogue",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "catalogue",
+          "env": "staging"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 50,
+          "seconds": 600
+        }
+      ]
+    }
+  ],
+  "telemetry_actions": [
+    {
+      "at_seconds": 60,
+      "action": "stop",
+      "service": "catalogue-db-staging"
+    }
+  ]
+}

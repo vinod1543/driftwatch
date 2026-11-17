@@ -25,7 +25,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from .methods import Case, Item, dumps
 from .policy import REFERENCE, policy_text
-from .truth import derive
+from .truth import derive, derive_ratio
 
 TARGET_FILES = ("prod", "staging")
 
@@ -55,16 +55,27 @@ class Run:
         # the per-request ledger (testbed/scenarios/ledger.py). Completion-time counts
         # bunch after stalls and would create spurious peaks.
         self.truth = {}
+        self.server_errors: dict[str, dict[int, float]] = {}
+        self.failures: dict[str, dict[int, float]] = {}
         for load in self.spec["loads"]:
             ledger = run_dir / f"ledger-{load['name']}.csv.gz"
             if not ledger.exists():
                 raise FileNotFoundError(f"{ledger} missing; run testbed/scenarios/ledger.py first")
             counts: dict[int, float] = {}
+            server_errors: dict[int, float] = {}
+            failures: dict[int, float] = {}
             with gzip.open(ledger, "rt", encoding="utf-8") as handle:
                 for row in csv.DictReader(handle):
                     second = int((int(row["unix_ms"]) - float(row["duration_ms"])) // 1000)
+                    status = int(row["status"])
                     counts[second] = counts.get(second, 0.0) + 1.0
+                    if status >= 500:
+                        server_errors[second] = server_errors.get(second, 0.0) + 1.0
+                    if status >= 500 or status == 0:
+                        failures[second] = failures.get(second, 0.0) + 1.0
             self.truth[load["name"]] = counts
+            self.server_errors[load["name"]] = server_errors
+            self.failures[load["name"]] = failures
 
     @property
     def run_id(self) -> str:
@@ -95,14 +106,28 @@ class Run:
             for a in self.actions
             if a["action"] == "withdraw" and dict(scopes_by_target.get(a["target"], {})) == scope
         ]
-        truth = derive(
-            counts=counts,
-            window_start=start,
-            threshold=float(item["testbed_threshold"]),
-            upper=bool(item.get("upper", True)),
-            unobserved=unobserved,
-            reference=reference,
-        )
+        if item.get("family") == "ERRORS":
+            def per_second(table):
+                return [sum(table[n].get(start + i, 0.0) for n in loads) for i in range(width)]
+
+            truth = derive_ratio(
+                server_errors=per_second(self.server_errors),
+                all_failures=per_second(self.failures),
+                totals=counts,
+                window_start=start,
+                threshold=float(item["testbed_threshold"]),
+                unobserved=unobserved,
+                reference=reference,
+            )
+        else:
+            truth = derive(
+                counts=counts,
+                window_start=start,
+                threshold=float(item["testbed_threshold"]),
+                upper=bool(item.get("upper", True)),
+                unobserved=unobserved,
+                reference=reference,
+            )
         case = Case(self.run_id, self.spec["scenario_id"], float(start), float(start + width))
         return case, truth
 

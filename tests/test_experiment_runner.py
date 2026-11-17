@@ -40,13 +40,13 @@ class RateSource:
 def make_run(root: Path, rate: int) -> Run:
     run_dir = root / f"run-{rate}"
     run_dir.mkdir()
-    spec = {"scenario_id": f"s-{rate}", "window_seconds": 300, "telemetry_actions": [],
+    spec = {"scenario_id": f"s-{rate}", "window_seconds": 600, "telemetry_actions": [],
             "loads": [{"name": "fe", "scopes": [{"service": "front-end", "env": "prod"}], "phases": []}]}
     (run_dir / "manifest.json").write_text(json.dumps({
         "run_id": f"run-{rate}", "scenario": spec, "load_started_unix": START,
-        "load_finished_unix": START + 300}))
+        "load_finished_unix": START + 600}))
     (run_dir / "actions.json").write_text("[]")
-    lines = [f"{(START + i) * 1000 + 10 + k},5.0,200" for i in range(300) for k in range(rate)]
+    lines = [f"{(START + i) * 1000 + 10 + k},5.0,200" for i in range(600) for k in range(rate)]
     with gzip.open(run_dir / "ledger-fe.csv.gz", "wt") as handle:
         handle.write("unix_ms,duration_ms,status\n" + "\n".join(lines) + "\n")
     return Run(run_dir)

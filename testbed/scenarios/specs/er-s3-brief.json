@@ -1,0 +1,41 @@
+{
+  "scenario_id": "er-s3-brief",
+  "family": "ERRORS",
+  "purpose": "Database down for 20 s (ambiguity/persistence case)",
+  "threshold_error_ratio": 0.01,
+  "window_seconds": 600,
+  "loads": [
+    {
+      "name": "prod-catalogue",
+      "network": "prod",
+      "target": "http://catalogue",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "catalogue",
+          "env": "prod"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 50,
+          "seconds": 600
+        }
+      ]
+    }
+  ],
+  "telemetry_actions": [
+    {
+      "at_seconds": 270,
+      "action": "stop",
+      "service": "catalogue-db"
+    },
+    {
+      "at_seconds": 290,
+      "action": "start",
+      "service": "catalogue-db"
+    }
+  ]
+}

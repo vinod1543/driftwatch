@@ -1,0 +1,37 @@
+{
+  "scenario_id": "er-s6-stale",
+  "family": "ERRORS",
+  "purpose": "No faults; prod telemetry lost for the final 180 s",
+  "threshold_error_ratio": 0.01,
+  "window_seconds": 600,
+  "loads": [
+    {
+      "name": "prod-catalogue",
+      "network": "prod",
+      "target": "http://catalogue",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "catalogue",
+          "env": "prod"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 50,
+          "seconds": 600
+        }
+      ]
+    }
+  ],
+  "telemetry_actions": [
+    {
+      "at_seconds": 420,
+      "action": "withdraw",
+      "file": "prod",
+      "target": "catalogue-prod:80"
+    }
+  ]
+}

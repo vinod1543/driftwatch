@@ -26,7 +26,7 @@ class TruthDesignTests(unittest.TestCase):
     def test_designed_scenarios(self):
         self.assertEqual(check(phases((50, 600))), ("HOLDS", "SUPPORTED"))
         self.assertEqual(check(phases((50, 180), (200, 300), (50, 120))), ("VIOLATED", "CONTRADICTED"))
-        self.assertEqual(check(phases((50, 270), (200, 30), (50, 300))), ("AMBIGUOUS", "AMBIGUOUS"))
+        self.assertEqual(check(phases((50, 270), (200, 30), (50, 300))), ("HOLDS", "SUPPORTED"))  # tolerated
         self.assertEqual(
             check(phases((50, 120), (200, 480)), [(S + 150, S + 600)]), ("VIOLATED", "UNCERTAIN")
         )

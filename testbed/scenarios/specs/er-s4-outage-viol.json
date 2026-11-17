@@ -1,0 +1,42 @@
+{
+  "scenario_id": "er-s4-outage-viol",
+  "family": "ERRORS",
+  "purpose": "Database down from 120 s; prod telemetry withdrawn at 150 s",
+  "threshold_error_ratio": 0.01,
+  "window_seconds": 600,
+  "loads": [
+    {
+      "name": "prod-catalogue",
+      "network": "prod",
+      "target": "http://catalogue",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "catalogue",
+          "env": "prod"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 50,
+          "seconds": 600
+        }
+      ]
+    }
+  ],
+  "telemetry_actions": [
+    {
+      "at_seconds": 120,
+      "action": "stop",
+      "service": "catalogue-db"
+    },
+    {
+      "at_seconds": 150,
+      "action": "withdraw",
+      "file": "prod",
+      "target": "catalogue-prod:80"
+    }
+  ]
+}

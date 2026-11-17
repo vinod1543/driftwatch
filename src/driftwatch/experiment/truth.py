@@ -12,7 +12,8 @@ Two references are derived per case (see the research strategy, section 3):
     tolerances (``REFERENCE``). Scenarios are designed so these tolerances are not
     close to deciding any case.
 
-Version ``truth-v2`` (protocol-v3: counts by request start time; shortest reading 10 s).
+Version ``truth-v3`` (protocol-v4: each reading applies the policy persistence rule;
+counts by request start time; shortest reading 10 s).
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable, Mapping, Sequence
 
-TRUTH_VERSION = "truth-v2"
+TRUTH_VERSION = "truth-v3"
 READINGS = (10, 60, 300)  # rolling-mean widths in seconds (protocol-v3)
 from .policy import REFERENCE  # noqa: E402  (shared with every method)
 
@@ -80,9 +81,11 @@ def derive(
     if n == 0:
         raise ValueError("empty truth window")
     readings = {}
+    persist = reference["persistence_seconds"]
     for width in READINGS:
-        flags = rolling_violation(counts, width, threshold, upper)
-        readings[width] = any(flags)
+        # The policy's persistence rule is part of the claim: a reading counts as a
+        # violation only if it breaches continuously for >= persistence seconds.
+        readings[width] = longest_run(rolling_violation(counts, width, threshold, upper)) >= persist
     breach = rolling_violation(counts, 60, threshold, upper)
     return _decide(readings, breach, n, window_start, unobserved, reference)
 
@@ -178,8 +181,9 @@ def derive_ratio(
     if n == 0:
         raise ValueError("empty truth window")
     readings: dict[int, bool] = {}
+    persist = reference["persistence_seconds"]
     for width in RATIO_WIDTHS:
-        readings[width] = any(rolling_ratio_violation(server_errors, totals, width, threshold))
-        readings[-width] = any(rolling_ratio_violation(all_failures, totals, width, threshold))
+        readings[width] = longest_run(rolling_ratio_violation(server_errors, totals, width, threshold)) >= persist
+        readings[-width] = longest_run(rolling_ratio_violation(all_failures, totals, width, threshold)) >= persist
     breach = rolling_ratio_violation(server_errors, totals, 60, threshold)
     return _decide(readings, breach, n, window_start, unobserved, reference)
