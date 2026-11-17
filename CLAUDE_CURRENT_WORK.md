@@ -1,0 +1,136 @@
+# Claude current work
+
+**Last updated:** 17 November 2026, about 9:45 PM (India time)
+**Git branch:** `dev`. Everything up to here is committed and safe.
+
+---
+
+## 1. What are we building? (the big picture)
+
+**The project:** DriftWatch, your final-year project. It also produces the research paper.
+
+**The idea in one sentence:**
+> Software teams write down decisions in documents called ADRs (Architecture Decision Records). Those decisions rest on **assumptions**, for example *"our app will get under 100 requests per second"*. DriftWatch **watches the running system** and tells you whether each assumption still holds.
+
+**DriftWatch's three possible answers:**
+- ✅ **SUPPORTED:** the assumption still holds.
+- ❌ **CONTRADICTED:** the assumption is broken. Time to review the decision.
+- ❓ **UNCERTAIN:** the data is missing, stale or from the wrong place, so DriftWatch honestly says "I can't tell".
+
+**Why the paper is new:** a 2026 paper by Su et al. (ICSA 2026, which won an award) checked ADRs by reading **code only**. Its authors wrote that this fails for decisions about deployment and runtime behaviour. **We check those exact assumptions using live runtime data.** Nobody has done that combination with a properly graded test.
+
+**How we prove it works:**
+1. We take **real assumptions** from real ADRs on GitHub (Su et al.'s 105 projects).
+2. We run them on a **test application** (Sock Shop) on your laptop.
+3. We create situations on purpose: normal traffic, overload, missing data, wrong environment.
+4. We already know the correct answer for each situation, because we caused it.
+5. We compare DriftWatch against 3 simpler methods and score everyone the same way.
+
+---
+
+## 2. ✅ Done (complete)
+
+### Planning and research
+- [x] Read all of Codex's earlier work and found its weak points (the plan was too big, novelty was unclear, there was no research data).
+- [x] Searched the literature (34 searches) and found which ideas are already taken by other papers.
+- [x] Read the Su et al. paper in full, which gives us our "gap" with exact quotes.
+- [x] Wrote the new strategy: `docs/planning/RESEARCH_STRATEGY_REVIEW_2026-11-17.md`.
+- [x] Recorded the decision (free LLMs allowed, scope reduced): `docs/planning/DECISION_LOG.md`.
+- [x] Wrote the **experiment rules before seeing any results**, which makes the paper defensible: `docs/research/EVALUATION_PROTOCOL.md`.
+- [x] Had Fable (the strongest model) review the design, then fixed every problem it found (protocol version 2).
+
+### Data
+- [x] Downloaded Su et al.'s dataset legally (CC BY 4.0 licence): `data/external/su2026/`.
+- [x] Downloaded **840 real ADR files** from GitHub, pinned to exact versions.
+- [x] Kept only the **697 openly licensed** ADRs for AI processing.
+
+### Code (the DriftWatch method)
+- [x] **The check format (ACS):** a precise, machine-checkable form of an assumption (metric, service, environment, limit, time window).
+- [x] **The LLM translator:** turns an English assumption into a check. It rejects made-up metrics, and it can answer "not checkable".
+- [x] **The evaluator:** gives SUPPORTED / CONTRADICTED / UNCERTAIN with a reason ("stale data", "no data", "wrong scope"...).
+- [x] **Error-rate checks:** for assumptions like "errors stay under 1%".
+- [x] **Connections to free AI models:** Gemini, Groq (OpenAI's gpt-oss and Alibaba's Qwen), Ollama. Every AI call is recorded, so experiments can be replayed without the internet.
+
+### Testbed (the test app on your laptop)
+- [x] Sock Shop (a well-known research app) running in Docker, as a production copy plus a staging copy.
+- [x] Prometheus collecting the metrics.
+- [x] k6 generating exact amounts of traffic.
+- [x] A scenario controller that can cut off monitoring data while the app keeps running, which simulates real outages.
+- [x] Found and fixed 3 real bugs using live data (missing service names, a hidden request counter, rate smoothing that hid outages).
+
+### Experiment machinery
+- [x] **Correct-answer calculator:** works out the right answer from k6's own records, never from DriftWatch, so we never mark our own homework.
+- [x] **3 competitor methods:** a keyword template, an LLM writing Prometheus alert rules, and an LLM judging the data directly.
+- [x] **3 "remove one part" versions of DriftWatch (ablations)**, to show which parts matter.
+- [x] **Scoring:** error rate, coverage, a penalty for lazy "uncertain" answers, and statistical confidence intervals.
+- [x] **About 40 automated tests**, all passing.
+
+---
+
+## 3. 🟡 Partially done (in progress)
+
+- [ ] **Screening ADRs for assumptions:** 477 of 697 done. *Paused:* Gemini's free daily limit (500) is used up. It continues **tomorrow after about 1:30 PM**.
+  - So far: 261 runtime assumptions from 189 ADRs (about 40%). Only about 15 contain an actual number.
+- [ ] **Recording the traffic scenarios:** S1–S6 done, S7 running now (about 10 more minutes).
+- [ ] **Two-model filter:** keeps only assumptions that really can be monitored. 47 of 136 judged; running now.
+- [ ] **Error family (option B):** the code is ready. Still to do: test that stopping the database really causes errors, then write the 7 error scenarios.
+
+---
+
+## 4. ⬜ Not done yet (future work, in order)
+
+### Next 1–2 days
+- [ ] Finish screening (tomorrow after 1:30 PM).
+- [ ] Finish the two-model filter on all assumptions.
+- [ ] **You:** fill in the audit sheet (about 30–50 yes/no rows; I'll give you a simple guide).
+- [ ] Test error injection and record the 7 error scenarios.
+- [ ] Create the benchmark list: each chosen assumption, adapted to the test app, in a published table.
+
+### After that (about 1 week)
+- [ ] Latency family: only if slowdown injection works within about 3 days.
+- [ ] Repeat every scenario 3 times, for reliable statistics.
+- [ ] **Run the full experiment:** every method on every assumption in every scenario.
+- [ ] Run the extra tests: stricter and looser rules, and a version with no threshold given.
+- [ ] Score everything and make the tables and graphs.
+
+### Then (about 2–4 weeks)
+- [ ] Write the paper (Sonnet writes, you review).
+- [ ] Put a preprint on arXiv (free).
+- [ ] Submit to the IEEE venue your guide recommends.
+- [ ] FYP report and demo (dashboard showing assumptions and their status).
+
+---
+
+## 5. ⏳ Waiting on
+
+| What | Who | When |
+|---|---|---|
+| Gemini daily limit reset | Google | Tomorrow at about 1:30 PM India time |
+| Which IEEE venue, and whether Scopus or UGC-CARE indexing is needed | **Your guide** | Ask when you can (the message is in the chat) |
+| Audit sheet | **You** | After I send it (tomorrow) |
+| Claude weekly limit | Anthropic | Resets tomorrow at 4:30 PM (40% used, fine) |
+
+---
+
+## 6. Where things live (quick map)
+
+| Folder or file | What it is |
+|---|---|
+| `CLAUDE_CURRENT_WORK.md` | **This file:** where we are |
+| `docs/planning/RESEARCH_STRATEGY_REVIEW_2026-11-17.md` | The plan and why |
+| `docs/research/EVALUATION_PROTOCOL.md` | The experiment rules (frozen) |
+| `src/driftwatch/runtime/` | DriftWatch's method (check format, translator, evaluator) |
+| `src/driftwatch/experiment/` | Correct answers, competitor methods, scoring |
+| `testbed/` | The test app, traffic scenarios, controller |
+| `scripts/research/` | Scripts that download, screen, select and run everything |
+| `data/` | The datasets (the raw ADR text stays on your laptop, not in Git) |
+
+---
+
+## 7. Rules we follow (so the paper is honest)
+
+1. No invented data. Every number comes from a real run.
+2. DriftWatch never grades itself. Correct answers come from k6 and the controller's logs.
+3. The experiment rules are written down **before** we see results. Any change is logged with a date.
+4. AI agreement is never presented as human agreement.
+5. Everything is reproducible: pinned versions, recorded AI calls, one command per step.
