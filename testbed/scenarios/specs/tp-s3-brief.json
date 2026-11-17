@@ -1,0 +1,42 @@
+{
+  "scenario_id": "tp-s3-brief",
+  "family": "THROUGHPUT",
+  "purpose": "Brief 30 s excursion (ambiguity case)",
+  "threshold_rps": 100,
+  "window_seconds": 600,
+  "loads": [
+    {
+      "name": "prod-front-end",
+      "network": "prod",
+      "target": "http://front-end:8079",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "front-end",
+          "env": "prod"
+        },
+        {
+          "service": "catalogue",
+          "env": "prod"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 50,
+          "seconds": 270
+        },
+        {
+          "rate": 200,
+          "seconds": 30
+        },
+        {
+          "rate": 50,
+          "seconds": 300
+        }
+      ]
+    }
+  ],
+  "telemetry_actions": []
+}

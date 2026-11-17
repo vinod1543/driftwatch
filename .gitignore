@@ -59,3 +59,6 @@ desktop.ini
 # Testbed run outputs (archive frozen experiment runs separately, e.g. Zenodo)
 testbed/runs/
 prometheus/targets/*.tmp
+
+# ADR raw text: licences vary per repository; only the manifest is committed
+data/corpus/*/raw/

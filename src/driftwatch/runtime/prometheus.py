@@ -58,6 +58,22 @@ class PrometheusSource:
             return []
         return [(float(ts), float(value)) for ts, value in result[0].get("values", [])]
 
+    def query_range_by_series(
+        self, query: str, start: float, end: float, step: int
+    ) -> list[tuple[dict[str, str], list[tuple[float, float]]]]:
+        """All result series with their labels (for evidence tables)."""
+
+        data = self._get(
+            "/api/v1/query_range",
+            [("query", query), ("start", _ts(start)), ("end", _ts(end)), ("step", str(step))],
+        )
+        if not isinstance(data, dict) or data.get("resultType") != "matrix":
+            raise QueryError("query_range: expected a matrix result")
+        return [
+            (dict(item.get("metric", {})), [(float(t), float(v)) for t, v in item.get("values", [])])
+            for item in data.get("result") or []
+        ]
+
     def metric_catalog(self, *, exclude_prefixes: tuple[str, ...] = ()) -> list[dict[str, Any]]:
         """Metric names with type/help and observed label names, for translation prompts.
 

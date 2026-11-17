@@ -1,0 +1,66 @@
+"""Run the benchmark: python scripts/research/run_benchmark.py --items <jsonl> --out <dir>
+
+  --runs      glob of scenario run dirs (default testbed/runs/tp-*)
+  --methods   comma list (default: all); see driftwatch.experiment.methods
+  --replay    serve LLM calls only from <out>/llm-recordings.jsonl (offline rerun)
+Requires the testbed's Prometheus to be running (it holds the evidence).
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+
+from driftwatch.experiment.methods import ALL_METHODS, Template  # noqa: E402
+from driftwatch.experiment.runner import Run, load_items, run_benchmark, target_scopes  # noqa: E402
+from driftwatch.runtime.llm import OpenAICompatibleClient, ReplayClient  # noqa: E402
+from driftwatch.runtime.prometheus import PrometheusSource  # noqa: E402
+
+NOISE = ("go_", "process_", "nodejs_", "prometheus_", "scrape_", "net_conntrack", "promhttp", "up")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--items", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--runs", default="testbed/runs/tp-*")
+    parser.add_argument("--methods", default=",".join(ALL_METHODS))
+    parser.add_argument("--prometheus", default="http://127.0.0.1:9090")
+    parser.add_argument("--replay", action="store_true")
+    args = parser.parse_args()
+
+    source = PrometheusSource(args.prometheus)
+    catalog = source.metric_catalog(exclude_prefixes=NOISE)
+    recordings = args.out / "llm-recordings.jsonl"
+    client = None
+    names = [n.strip() for n in args.methods.split(",") if n.strip()]
+    if any(not issubclass(ALL_METHODS[n], Template) for n in names):
+        if args.replay:
+            import os
+
+            client = ReplayClient(recordings, os.environ["DRIFTWATCH_LLM_MODEL"])
+        else:
+            client = OpenAICompatibleClient.from_env(recording_path=recordings)
+    methods = []
+    for name in names:
+        cls = ALL_METHODS[name]
+        methods.append(cls(source, catalog) if cls is Template else cls(source, catalog, client))
+    runs = [Run(p) for p in sorted(ROOT.glob(args.runs)) if (p / "manifest.json").exists()]
+    items = load_items(args.items)
+    print(f"{len(items)} items x {len(runs)} runs x {len(methods)} methods")
+    run_benchmark(
+        items=items,
+        runs=runs,
+        methods=methods,
+        scopes_by_target=target_scopes(ROOT / "testbed/sockshop/prometheus/targets"),
+        out_dir=args.out,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

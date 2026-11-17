@@ -1,0 +1,42 @@
+{
+  "scenario_id": "tp-s2-sustained",
+  "family": "THROUGHPUT",
+  "purpose": "Sustained violation then recovery",
+  "threshold_rps": 100,
+  "window_seconds": 600,
+  "loads": [
+    {
+      "name": "prod-front-end",
+      "network": "prod",
+      "target": "http://front-end:8079",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "front-end",
+          "env": "prod"
+        },
+        {
+          "service": "catalogue",
+          "env": "prod"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 50,
+          "seconds": 180
+        },
+        {
+          "rate": 200,
+          "seconds": 300
+        },
+        {
+          "rate": 50,
+          "seconds": 120
+        }
+      ]
+    }
+  ],
+  "telemetry_actions": []
+}

@@ -1,0 +1,126 @@
+"""Reference outcomes for a benchmark case, independent of every evaluated method.
+
+Two references are derived per case (see the research strategy, section 3):
+
+``scenario_truth``  what actually happened, from the load generator's own
+    completed-request records. Computed under three readings of a rate bound
+    (1 s maximum, 60 s rolling mean, 300 s rolling mean). HOLDS or VIOLATED only
+    when all readings agree; otherwise AMBIGUOUS (reported, not scored).
+
+``warranted_status``  what the evidence that existed justified, from the truth
+    and the controller's telemetry-availability log, using fixed reference
+    tolerances (``REFERENCE``). Scenarios are designed so these tolerances are not
+    close to deciding any case.
+
+Version ``truth-v1``.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Iterable, Sequence
+
+TRUTH_VERSION = "truth-v1"
+READINGS = (1, 60, 300)  # seconds; 1 = per-second maximum
+REFERENCE = {"persistence_seconds": 120, "max_staleness_seconds": 60, "min_coverage": 0.8}
+
+
+@dataclass(frozen=True)
+class CaseTruth:
+    scenario_truth: str  # HOLDS | VIOLATED | AMBIGUOUS
+    warranted_status: str  # SUPPORTED | CONTRADICTED | UNCERTAIN | AMBIGUOUS
+    readings: dict[int, bool]  # reading -> violated?
+    observable_fraction: float
+    unobserved_at_end_seconds: float
+    observable_violation_seconds: int
+    truth_version: str = TRUTH_VERSION
+
+
+def rolling_violation(counts: Sequence[float], width: int, threshold: float, upper: bool) -> list[bool]:
+    """Per-second flags: rolling mean over ``width`` seconds breaches the bound."""
+
+    flags, total = [], 0.0
+    for i, value in enumerate(counts):
+        total += value
+        if i >= width:
+            total -= counts[i - width]
+        if i + 1 < width:
+            flags.append(False)
+            continue
+        mean = total / width
+        flags.append(mean > threshold if upper else mean < threshold)
+    return flags
+
+
+def longest_run(flags: Iterable[bool]) -> int:
+    best = current = 0
+    for flag in flags:
+        current = current + 1 if flag else 0
+        best = max(best, current)
+    return best
+
+
+def derive(
+    *,
+    counts: Sequence[float],
+    window_start: int,
+    threshold: float,
+    upper: bool,
+    unobserved: Sequence[tuple[float, float]] = (),
+) -> CaseTruth:
+    """Derive both references for a window of per-second in-scope request counts.
+
+    ``counts[i]`` is the number of completed in-scope requests in second
+    ``window_start + i``. ``unobserved`` lists [start, end) unix intervals in which
+    the in-scope telemetry target was withdrawn.
+    """
+
+    n = len(counts)
+    if n == 0:
+        raise ValueError("empty truth window")
+    readings = {}
+    for width in READINGS:
+        flags = rolling_violation(counts, width, threshold, upper)
+        readings[width] = any(flags)
+    if all(readings.values()):
+        truth = "VIOLATED"
+    elif not any(readings.values()):
+        truth = "HOLDS"
+    else:
+        truth = "AMBIGUOUS"
+
+    observed = [True] * n
+    for begin, end in unobserved:
+        for i in range(max(0, int(begin) - window_start), min(n, int(end) - window_start)):
+            observed[i] = False
+    observable_fraction = sum(observed) / n
+    trailing = 0
+    for flag in reversed(observed):
+        if flag:
+            break
+        trailing += 1
+
+    # A violation is observable where the 60 s reading breaches while telemetry exists.
+    breach = rolling_violation(counts, 60, threshold, upper)
+    observable_violation = longest_run(b and o for b, o in zip(breach, observed, strict=True))
+
+    if truth == "AMBIGUOUS":
+        warranted = "AMBIGUOUS"
+    elif truth == "VIOLATED" and observable_violation >= REFERENCE["persistence_seconds"]:
+        warranted = "CONTRADICTED"
+    elif (
+        trailing > REFERENCE["max_staleness_seconds"]
+        or observable_fraction < REFERENCE["min_coverage"]
+        or truth == "VIOLATED"
+    ):
+        warranted = "UNCERTAIN"
+    else:
+        warranted = "SUPPORTED"
+    return CaseTruth(
+        scenario_truth=truth,
+        warranted_status=warranted,
+        readings=readings,
+        observable_fraction=round(observable_fraction, 4),
+        unobserved_at_end_seconds=float(trailing),
+        observable_violation_seconds=observable_violation,
+    )

@@ -1,0 +1,9 @@
+{
+  "scenario_id": "smoke-capacity",
+  "purpose": "ENGINEERING_SMOKE - capacity check at 2x the planned 100 req/s bound; not research data",
+  "loads": [
+    {"name": "front-end", "network": "prod", "target": "http://front-end:8079", "paths": ["/catalogue"],
+     "phases": [{"rate": 200, "seconds": 90}]}
+  ],
+  "telemetry_actions": []
+}

@@ -1,0 +1,51 @@
+{
+  "scenario_id": "tp-s4-outage-viol",
+  "family": "THROUGHPUT",
+  "purpose": "Telemetry outage starting 30 s into a sustained violation",
+  "threshold_rps": 100,
+  "window_seconds": 600,
+  "loads": [
+    {
+      "name": "prod-front-end",
+      "network": "prod",
+      "target": "http://front-end:8079",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "front-end",
+          "env": "prod"
+        },
+        {
+          "service": "catalogue",
+          "env": "prod"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 50,
+          "seconds": 120
+        },
+        {
+          "rate": 200,
+          "seconds": 480
+        }
+      ]
+    }
+  ],
+  "telemetry_actions": [
+    {
+      "at_seconds": 150,
+      "action": "withdraw",
+      "file": "prod",
+      "target": "front-end:8079"
+    },
+    {
+      "at_seconds": 150,
+      "action": "withdraw",
+      "file": "prod",
+      "target": "catalogue-prod:80"
+    }
+  ]
+}

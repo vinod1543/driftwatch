@@ -1,0 +1,38 @@
+{
+  "scenario_id": "tp-s7-early-viol",
+  "family": "THROUGHPUT",
+  "purpose": "Violation in the first 240 s, then normal",
+  "threshold_rps": 100,
+  "window_seconds": 600,
+  "loads": [
+    {
+      "name": "prod-front-end",
+      "network": "prod",
+      "target": "http://front-end:8079",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "front-end",
+          "env": "prod"
+        },
+        {
+          "service": "catalogue",
+          "env": "prod"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 200,
+          "seconds": 240
+        },
+        {
+          "rate": 50,
+          "seconds": 360
+        }
+      ]
+    }
+  ],
+  "telemetry_actions": []
+}

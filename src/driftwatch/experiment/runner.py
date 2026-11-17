@@ -1,0 +1,155 @@
+"""Benchmark runner (``runner-v1``): items x scenario runs x methods -> results.
+
+Inputs
+  items.jsonl   adapted assumptions: assumption_id, text, service, env, context,
+                testbed_threshold, upper (true for upper bounds), family
+  run dirs      produced by testbed/scenarios/controller.py
+
+Case window: starts at the first second with in-scope completed requests in the
+load generator's own records and lasts the scenario's ``window_seconds``. The
+assessment time is the window end. Evaluation queries Prometheus after the fact
+but never past the assessment time; Prometheus does not backfill, so this equals
+the evidence that existed then.
+
+Outputs (resumable): <out>/interpretations.jsonl, <out>/results.jsonl
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any, Iterable, Mapping, Sequence
+
+from .methods import Case, Item, dumps
+from .truth import derive
+
+TARGET_FILES = ("prod", "staging")
+
+
+def load_items(path: Path) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in path.open(encoding="utf-8") if line.strip()]
+
+
+def target_scopes(targets_dir: Path) -> dict[str, dict[str, str]]:
+    """Scrape target -> its {service, env} labels, from the committed target files."""
+
+    mapping = {}
+    for name in TARGET_FILES:
+        for group in json.loads((targets_dir / f"{name}.json").read_text(encoding="utf-8")):
+            for target in group["targets"]:
+                mapping[target] = dict(group["labels"])
+    return mapping
+
+
+class Run:
+    def __init__(self, run_dir: Path) -> None:
+        self.dir = run_dir
+        self.manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+        self.actions = json.loads((run_dir / "actions.json").read_text(encoding="utf-8"))
+        self.spec = self.manifest["scenario"]
+        self.truth = {}
+        for load in self.spec["loads"]:
+            with (run_dir / f"truth-{load['name']}.csv").open(encoding="utf-8") as handle:
+                self.truth[load["name"]] = {
+                    int(r["unix_second"]): float(r["completed_requests"]) for r in csv.DictReader(handle)
+                }
+
+    @property
+    def run_id(self) -> str:
+        return self.manifest["run_id"]
+
+    def in_scope_loads(self, service: str, env: str) -> list[str]:
+        scope = {"service": service, "env": env}
+        return [load["name"] for load in self.spec["loads"] if scope in load.get("scopes", [])]
+
+    def case_for(self, item: Mapping[str, Any], scopes_by_target: Mapping[str, Mapping[str, str]]):
+        loads = self.in_scope_loads(item["service"], item["env"])
+        if not loads:
+            return None
+        active = [s for name in loads for s, c in self.truth[name].items() if c > 0]
+        start = min(active)
+        width = int(self.spec["window_seconds"])
+        counts = [sum(self.truth[name].get(start + i, 0.0) for name in loads) for i in range(width)]
+        scope = {"service": item["service"], "env": item["env"]}
+        unobserved = [
+            (a["applied_unix"], self.manifest["load_finished_unix"])
+            for a in self.actions
+            if a["action"] == "withdraw" and dict(scopes_by_target.get(a["target"], {})) == scope
+        ]
+        truth = derive(
+            counts=counts,
+            window_start=start,
+            threshold=float(item["testbed_threshold"]),
+            upper=bool(item.get("upper", True)),
+            unobserved=unobserved,
+        )
+        case = Case(self.run_id, self.spec["scenario_id"], float(start), float(start + width))
+        return case, truth
+
+
+def _done(path: Path, key_fields: Sequence[str]) -> set[tuple]:
+    if not path.exists():
+        return set()
+    return {
+        tuple(json.loads(line)[k] for k in key_fields)
+        for line in path.open(encoding="utf-8")
+        if line.strip()
+    }
+
+
+def run_benchmark(
+    *,
+    items: Iterable[Mapping[str, Any]],
+    runs: Iterable[Run],
+    methods: Iterable[Any],
+    scopes_by_target: Mapping[str, Mapping[str, str]],
+    out_dir: Path,
+    log=print,
+) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    interp_path, results_path = out_dir / "interpretations.jsonl", out_dir / "results.jsonl"
+    items, runs, methods = list(items), list(runs), list(methods)
+    interpretations: dict[tuple[str, str], dict] = {}
+    if interp_path.exists():
+        for line in interp_path.open(encoding="utf-8"):
+            if line.strip():
+                record = json.loads(line)
+                interpretations[(record["method"], record["assumption_id"])] = record["state"]
+    done = _done(results_path, ("method", "assumption_id", "run_id"))
+
+    with interp_path.open("a", encoding="utf-8") as interp_out, results_path.open("a", encoding="utf-8") as out:
+        for method in methods:
+            for raw in items:
+                item = Item(raw["assumption_id"], raw["text"], raw["service"], raw["env"], raw["context"])
+                key = (method.name, item.assumption_id)
+                if key not in interpretations:
+                    state = method.prepare(item)
+                    interpretations[key] = state
+                    interp_out.write(dumps({"method": method.name, "assumption_id": item.assumption_id,
+                                            "state": state}) + "\n")
+                    interp_out.flush()
+                for run in runs:
+                    if (method.name, item.assumption_id, run.run_id) in done:
+                        continue
+                    built = run.case_for(raw, scopes_by_target)
+                    if built is None:
+                        continue
+                    case, truth = built
+                    assessment = method.assess(item, interpretations[key], case)
+                    out.write(dumps({
+                        "method": method.name,
+                        "assumption_id": item.assumption_id,
+                        "family": raw.get("family"),
+                        "run_id": run.run_id,
+                        "scenario_id": case.scenario_id,
+                        "window_start": case.window_start,
+                        "window_end": case.window_end,
+                        "truth": asdict(truth),
+                        "status": assessment.status,
+                        "reason": assessment.reason,
+                        "detail": assessment.detail,
+                    }) + "\n")
+                    out.flush()
+            log(f"  {method.name}: done")

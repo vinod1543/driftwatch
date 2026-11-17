@@ -1,0 +1,47 @@
+{
+  "scenario_id": "tp-s6-stale",
+  "family": "THROUGHPUT",
+  "purpose": "Normal load; prod telemetry lost for the final 180 s",
+  "threshold_rps": 100,
+  "window_seconds": 600,
+  "loads": [
+    {
+      "name": "prod-front-end",
+      "network": "prod",
+      "target": "http://front-end:8079",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "front-end",
+          "env": "prod"
+        },
+        {
+          "service": "catalogue",
+          "env": "prod"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 50,
+          "seconds": 600
+        }
+      ]
+    }
+  ],
+  "telemetry_actions": [
+    {
+      "at_seconds": 420,
+      "action": "withdraw",
+      "file": "prod",
+      "target": "front-end:8079"
+    },
+    {
+      "at_seconds": 420,
+      "action": "withdraw",
+      "file": "prod",
+      "target": "catalogue-prod:80"
+    }
+  ]
+}
