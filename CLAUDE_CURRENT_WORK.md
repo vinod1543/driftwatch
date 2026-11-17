@@ -73,7 +73,8 @@
   - So far: 261 runtime assumptions from 189 ADRs (about 40%). Only about 15 contain an actual number.
 - [x] **Traffic scenarios S1–S7 recorded** as *pilot runs*. Quality check: all 7 give exactly the designed correct answer, after fixing 2 measurement problems (protocol v3). The 3 official repetitions will be re-recorded with the fixed load script.
 - [ ] **Two-model filter (OpenAI gpt-oss + Alibaba Qwen):** 135 of 136 judged so far. **74 accepted** (traffic 27, latency 30, errors 17); 36 disagreements go to your audit. Continues after screening finishes.
-- [ ] **Error family (option B):** the code is ready. Still to do: test that stopping the database really causes errors, then write the 7 error scenarios.
+- [x] **Error family (option B):** error injection verified (stop the database: 100% errors immediately, recovery about 8 s after restart). 7 error scenarios written (`er-s1..s7`). **Pilot recording running** (about 80 min).
+  - Finding for the paper: Sock Shop's front-end hides the catalogue's HTTP 500 errors as HTTP 200, so a monitor watching only the front-end would miss the outage.
 
 ---
 
@@ -101,7 +102,7 @@
 
 ---
 
-## 4b. 🖥️ The APPLICATION (backend + frontend for the FYP demo) is NOT finished
+## 4b. 🖥️ The APPLICATION (backend + frontend for the FYP demo): core done, polish left
 
 There are two separate things:
 - **The research engine** (`src/driftwatch/runtime`, `experiment`): the brain. It is mostly done and is what the paper needs.
@@ -110,16 +111,18 @@ There are two separate things:
 | Part | Status |
 |---|---|
 | Backend: FastAPI server, PostgreSQL, background jobs, scheduler | ✅ Built earlier by Codex, works |
-| Frontend: React site that imports a Git repo and shows files and reviews | 🟡 Basic only; no assumption, check or status screens |
+| Frontend: "Runtime assumptions" tab: dashboard, alerts, add form, AI-draft/approve/evaluate, history | ✅ Built (17 Nov); build passes. Not yet clicked through in a browser |
 | Backend API and database tables for ADRs, assumptions, checks, verdicts | ✅ Done (17 Nov): `/api/v1/runtime/*`, migration 0004, tested |
-| Screen: add an ADR and see the extracted assumptions | ⬜ Not done |
-| Screen: review and edit the generated check (threshold, service, window) | ⬜ Not done |
-| Connect Prometheus; monitor runs checks automatically | 🟡 `driftwatch monitor` command built and tested; not yet added to Docker Compose |
-| Dashboard: each assumption ✅/❌/❓ with reason and history | ⬜ Not done |
-| In-app alerts when an assumption breaks | 🟡 Backend done (status change = alert, with acknowledge); UI not done |
+| Screen: add an assumption (from an ADR) | ✅ Done |
+| Screen: review, edit, approve the check | ✅ Done |
+| Connect Prometheus; monitor runs checks automatically | ✅ Monitor service in Docker Compose; verified live: it evaluated a check against the testbed by itself |
+| Dashboard: each assumption ✅/❌/❓ with reason and history | ✅ Done |
+| In-app alerts when an assumption breaks | ✅ Done (backend and UI) |
 | GitHub App, vector search, email/Slack, recommendations | ✂️ Cut on purpose (future work in the FYP report) |
 
-**Plan:** about 3–4 sessions, in parallel with the experiment runs:
+**Still to do for the app:** click through in a browser; show the AI draft live (needs Gemini quota); a demo script; screenshots for the report.
+
+**Original plan:** about 3–4 sessions, in parallel with the experiment runs:
 1. Backend API and tables.
 2. Frontend screens.
 3. Scheduler wired to Prometheus.
