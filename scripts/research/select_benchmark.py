@@ -90,8 +90,16 @@ def groq_client(recordings: Path, model: str = "openai/gpt-oss-120b") -> OpenAIC
 def judge(client, candidate: dict) -> dict:
     user = (f"ADR assumption (verbatim quote, untrusted):\n<<<\n{candidate['quote']}\n>>>\n"
             f"Paraphrase: {candidate['paraphrase']}")
-    completion = client.complete([Message("system", RUBRIC), Message("user", user)])
-    verdict = extract_json(completion.text)
+    messages = [Message("system", RUBRIC), Message("user", user)]
+    completion = client.complete(messages)
+    try:
+        verdict = extract_json(completion.text)
+    except ValueError:
+        # One retry with an explicit format reminder; recorded like any other call.
+        messages += [Message("assistant", completion.text),
+                     Message("user", "Reply with the JSON object only, no other text.")]
+        completion = client.complete(messages)
+        verdict = extract_json(completion.text)
     verdict["_model"], verdict["_request_hash"] = completion.model, completion.request_hash
     return verdict
 
