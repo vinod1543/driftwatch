@@ -1,0 +1,96 @@
+x-application: &application
+  image: driftwatch-local:0.1.0
+  build: .
+  environment: &application-environment
+    DRIFTWATCH_DATABASE_URL: postgresql+psycopg://driftwatch:${DRIFTWATCH_DB_PASSWORD:?Run init-local first}@db:5432/driftwatch
+    DRIFTWATCH_API_KEY: ${DRIFTWATCH_API_KEY:?Run init-local first}
+    DRIFTWATCH_WORKSPACE_ID: ${DRIFTWATCH_WORKSPACE_ID:-local}
+    DRIFTWATCH_WEB_DIR: /app/web/dist
+    DRIFTWATCH_LOCAL_REPOSITORIES: '{"driftwatch":"/sources/driftwatch"}'
+  volumes:
+    - type: bind
+      source: ./.git
+      target: /sources/driftwatch/.git
+      read_only: true
+
+services:
+  db:
+    image: pgvector/pgvector:pg17@sha256:7d0a41464797aeb9862dfdc0bbf1526b82cfd324cdd8036df19e3545f4a9ccb8
+    environment:
+      POSTGRES_DB: driftwatch
+      POSTGRES_USER: driftwatch
+      POSTGRES_PASSWORD: ${DRIFTWATCH_DB_PASSWORD:?Run init-local first}
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - driftwatch-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U driftwatch -d driftwatch"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *application
+    command: ["python", "-m", "driftwatch.application.cli", "migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *application
+    command: ["python", "-m", "driftwatch.application.cli", "serve", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:8010:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  worker:
+    <<: *application
+    command: ["python", "-m", "driftwatch.application.cli", "worker"]
+    healthcheck:
+      test: ["CMD", "python", "-m", "driftwatch.application.cli", "health", "--role", "worker"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  scheduler:
+    <<: *application
+    command: ["python", "-m", "driftwatch.application.cli", "scheduler"]
+    healthcheck:
+      test: ["CMD", "python", "-m", "driftwatch.application.cli", "health", "--role", "scheduler"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  dispatcher:
+    <<: *application
+    command: ["python", "-m", "driftwatch.application.cli", "dispatcher"]
+    healthcheck:
+      test: ["CMD", "python", "-m", "driftwatch.application.cli", "health", "--role", "dispatcher"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  driftwatch-postgres:

@@ -1,0 +1,258 @@
+{
+  "date": "2026-11-03",
+  "purpose": "Remove competing historical plans from active folders without discarding research evidence",
+  "archive_count": 17,
+  "renamed_count": 1,
+  "snapshots_count": 2,
+  "records": [
+    {
+      "action": "archive",
+      "original": "docs/architecture/DATA_MODEL.md",
+      "current": "docs/archive/2026-11-03/architecture/DATA_MODEL.md",
+      "original_sha256": "cf5efb53df56c5a08ad9abc254c1e6e7c92e3704dbc4cfa65896eea154a192d3",
+      "relocated_sha256": "9686a93018dcb1e1279e1db57df14934648203b606dc07304747b0d8f35184b9",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "archive",
+      "original": "docs/architecture/SYSTEM_ARCHITECTURE.md",
+      "current": "docs/archive/2026-11-03/architecture/SYSTEM_ARCHITECTURE.md",
+      "original_sha256": "93c5778be99788fc469621e8cf62a247bf9efca065581c834d5d36838eb94d6e",
+      "relocated_sha256": "528f803cf6f060a6ea74797f282a3f3135345ea8a9677032ed67798519c80042",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "archive",
+      "original": "docs/planning/IMPLEMENTATION_PLAN.md",
+      "current": "docs/archive/2026-11-03/planning/IMPLEMENTATION_PLAN.md",
+      "original_sha256": "66123dd44c1a22d0f213aa125d9dea4618b4f41c3c81cec463249d532dda00bf",
+      "relocated_sha256": "f988bb4cbd1006601d4034a3b465eb1edef7502ab635132b7b930e0ba4e68cd6",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "archive",
+      "original": "docs/planning/RISKS_AND_MITIGATIONS.md",
+      "current": "docs/archive/2026-11-03/planning/RISKS_AND_MITIGATIONS.md",
+      "original_sha256": "3555b24226d2dbd34b2b006f7267635f750d1b160fd29106b8caa3503a49d616",
+      "relocated_sha256": "e6eb755b94ea826a45e2814f2eb55c6c82d858ed97330f4344359eb3077c436d",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "archive",
+      "original": "docs/project/PRD.md",
+      "current": "docs/archive/2026-11-03/project/PRD.md",
+      "original_sha256": "c27974d36b5c5f64c8f8394b276f0536139ea384de96686fd8f8e50a41eefda0",
+      "relocated_sha256": "bac784c7263043229c77fc01526ca8fad394fceb0a0a0fd6e01c37a2a71ea7ce",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "archive",
+      "original": "docs/project/PROJECT_OVERVIEW.md",
+      "current": "docs/archive/2026-11-03/project/PROJECT_OVERVIEW.md",
+      "original_sha256": "afd733ce56c02aeb69a42e5fcf10022c699934fe78c515511e3844843b8a2c87",
+      "relocated_sha256": "c4ebe3ac0c351da508b3e884a646141ea28f47b845da1f2089e08261e603fef2",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "archive",
+      "original": "docs/research/DRIFTWATCH_INDEPENDENT_CLOSE_MATCH_AUDIT_2026-10-18.md",
+      "current": "docs/archive/2026-11-03/research/DRIFTWATCH_INDEPENDENT_CLOSE_MATCH_AUDIT_2026-10-18.md",
+      "original_sha256": "d73f4671799967d1cb8896bdbd011ba8b381dd2dc47efe01bd887af0298bfd72",
+      "relocated_sha256": "d73f4671799967d1cb8896bdbd011ba8b381dd2dc47efe01bd887af0298bfd72",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "archive",
+      "original": "docs/research/DRIFTWATCH_INTERNAL_METHODOLOGY_DECISIONS_2026-10-18.md",
+      "current": "docs/archive/2026-11-03/research/DRIFTWATCH_INTERNAL_METHODOLOGY_DECISIONS_2026-10-18.md",
+      "original_sha256": "61813e913875eb33fd82dbb5dcfc3d4034f8f34d6ad5914817ef67d01a896b6e",
+      "relocated_sha256": "420dbc23d939ce90f2b91498f819d2697d5151d5153fbd1a61f1c921a929af00",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "archive",
+      "original": "docs/research/DRIFTWATCH_LITERATURE_AUDIT_ADDENDUM_2026-10-18.md",
+      "current": "docs/archive/2026-11-03/research/DRIFTWATCH_LITERATURE_AUDIT_ADDENDUM_2026-10-18.md",
+      "original_sha256": "e53b1df0f60e21ff8d7639751dea85e573e2c881249e1806a438aef63ec525d6",
+      "relocated_sha256": "0f27941bdc7817f9140bc2f21a84703aa774ac604f8dbd78dfbbb5deca617992",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "archive",
+      "original": "docs/research/DRIFTWATCH_LITERATURE_AUDIT_ADDENDUM_2026-10-18_v2.md",
+      "current": "docs/archive/2026-11-03/research/DRIFTWATCH_LITERATURE_AUDIT_ADDENDUM_2026-10-18_v2.md",
+      "original_sha256": "37249850efbdca02e7e50da51d2f56886a74a58570c3095f8ca01fec22b64a59",
+      "relocated_sha256": "aa2d7d1fe25af3072d1e39491a8ce1191682824509283d58ea30ef19dd3075e0",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "archive",
+      "original": "docs/research/DRIFTWATCH_POST_INTEGRATION_REVIEW_2026-10-18.md",
+      "current": "docs/archive/2026-11-03/research/DRIFTWATCH_POST_INTEGRATION_REVIEW_2026-10-18.md",
+      "original_sha256": "1e763834c1ff200e337ffb93abbf895be1d7fd3787b62d87de526ca3765cbf71",
+      "relocated_sha256": "f9aa3e169422f247577792f140cb2db07f654aec658193a00a58396872627743",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "archive",
+      "original": "docs/research/DRIFTWATCH_PRIMARY_SOURCE_COMPARISON_2026-10-18.md",
+      "current": "docs/archive/2026-11-03/research/DRIFTWATCH_PRIMARY_SOURCE_COMPARISON_2026-10-18.md",
+      "original_sha256": "434f248f2f2f3a3d55ab742c96d745d96d6da0848e1ad52a59b450598ed79853",
+      "relocated_sha256": "434f248f2f2f3a3d55ab742c96d745d96d6da0848e1ad52a59b450598ed79853",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "archive",
+      "original": "docs/research/DRIFTWATCH_RESEARCH_PREFLIGHT_APPROVAL_REQUEST_PACKAGE_2026-10-18.md",
+      "current": "docs/archive/2026-11-03/research/DRIFTWATCH_RESEARCH_PREFLIGHT_APPROVAL_REQUEST_PACKAGE_2026-10-18.md",
+      "original_sha256": "46f0d78b554bba977085ee3c88c29ff165e7b85a6dee76149a4ec73effbb4ea0",
+      "relocated_sha256": "47ed3731e965115766f76a589de2a6aa769709d9a830dcb60df5954f2657af55",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "archive",
+      "original": "docs/research/DRIFTWATCH_RESEARCH_PREFLIGHT_CLOSURE_AUDIT_2026-10-18.md",
+      "current": "docs/archive/2026-11-03/research/DRIFTWATCH_RESEARCH_PREFLIGHT_CLOSURE_AUDIT_2026-10-18.md",
+      "original_sha256": "841f7f5b0c85abab9c7a95e02da79da27ff08bc6ba30bfbd5f1dcd8bbdcfe2ce",
+      "relocated_sha256": "6232863adfcc1e6d652ce958a08bd95e6dd4d16d2c39a2a355d579e58fd75f99",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "archive",
+      "original": "docs/research/EXPERIMENT_PLAN.md",
+      "current": "docs/archive/2026-11-03/research/EXPERIMENT_PLAN.md",
+      "original_sha256": "c60e4fd9cd40798ad568ad7b6216f9435190c04f2106c270780a7db959f58691",
+      "relocated_sha256": "a6a011cc8db3e4022ec050d39cd3b78f5b715e25fe73e3f84e82e45a25fe76a2",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "archive",
+      "original": "docs/research/FEASIBILITY_DECISION_MEMO.md",
+      "current": "docs/archive/2026-11-03/research/FEASIBILITY_DECISION_MEMO.md",
+      "original_sha256": "b2c30d4a77438b6b1b32987b9b27f521c2b7a5caffe5a6ba80391e5a681d82ab",
+      "relocated_sha256": "149878b39ccad6ebcb8ab95900c119427f00ca895a956e0996bcb57e49afeda5",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "rename",
+      "original": "docs/research/RELATED_WORK_MATRIX (1).md",
+      "current": "docs/research/RELATED_WORK_MATRIX.md",
+      "original_sha256": "25dd0fd5949658be6bf2f7328eb85fb2733fcc299dff59eeaff45d464855e0f5",
+      "relocated_sha256": "7698c8c6a677481ba180be358e2e30e54feaccdbe240c6419efdf0a8d9c04dd7",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "archive",
+      "original": "docs/research/RESEARCH_SPECIFICATION.md",
+      "current": "docs/archive/2026-11-03/research/RESEARCH_SPECIFICATION.md",
+      "original_sha256": "2614e2bcd49043cdc730440a5d9a224e5f15b8e94264e788fe9f68163c419f80",
+      "relocated_sha256": "fbc774a289bcdfdf8762f974d1f4f1f474ac8f3ac42d3026d336ac93ffaab598",
+      "content_changes": "relative Markdown links rebased; matrix filename references normalized"
+    },
+    {
+      "action": "historical_snapshot",
+      "original": "PROJECT_STATUS.md",
+      "current": "docs/archive/2026-11-03/PROJECT_STATUS_HISTORY.md",
+      "original_sha256": "858bf681bd992f3e9603a748823da5a80419d3a2af046289cda220bfb461ccb3",
+      "relocated_sha256": "ac86ea3e0d881a945dd782ab40699599387a80e9613dcb01d6a734935b1c9a99",
+      "content_changes": "relative Markdown links rebased; current original will become concise"
+    },
+    {
+      "action": "historical_snapshot",
+      "original": "docs/planning/DECISION_LOG.md",
+      "current": "docs/archive/2026-11-03/planning/DECISION_LOG_HISTORY.md",
+      "original_sha256": "6e61f99436ae268cdf828aa96526ce56d1d9feb0221f34f5c9af29a744982025",
+      "relocated_sha256": "4f2b9ec2f27d9c49c1f69d000699f8a7ceef27e908f177b6323ba5b6559b9dbd",
+      "content_changes": "relative Markdown links rebased; current original will become concise"
+    }
+  ],
+  "protected_files_sha256": {
+    "src/driftwatch/annotation_ingestion.py": "a2731bc4712ffaafae2c98036ccd948aeaf446531b9e7472d13b98e166375ef9",
+    "src/driftwatch/assessment.py": "0483124ddcf2687e2bf7d4c48c5ab1a04cb95d0310dc76697afddda76311eb9e",
+    "src/driftwatch/candidate_bridge.py": "5776ff02887939df87f3016c06fca579ae86c6c0ff00aaadb83bdac4cb0f7a41",
+    "src/driftwatch/csv_adapters.py": "93c04ae660473c15dbfa0a9459ce29f008915b487c0ab1bf86898e571c3f188a",
+    "src/driftwatch/csv_contracts.py": "f9cb7f137297d313e2b06041969a84f9928663d4b3f75fc22448778e32a3d63b",
+    "src/driftwatch/discovery.py": "13d45c269d4734f3d898db45776461567e858d0cbcfbb6affd4ee40281b33aad",
+    "src/driftwatch/domain.py": "47a8735f80fed92519c55464a7a33b30498585bd201043afe4b2088649d43135",
+    "src/driftwatch/finalized_assessment.py": "e30e8fb0fb2eaea630b3addc7cbf6d7f589ef884a827de9227e15a99e6c65577",
+    "src/driftwatch/integrity.py": "6c9646cab6f656925a9d8f313adad616e240918825fcc632b8c2c34ba18351cd",
+    "src/driftwatch/materialization.py": "bf45f4aa25c3d9a2e9c9cbbd8430bde36f37eb658ac011936635c24ea201e4fa",
+    "src/driftwatch/workflow.py": "2999a0091cccda57ac8c141555045b4fc711664525c653eedae5624a579228eb",
+    "src/driftwatch/workload.py": "429a77871358dbe45a5b74c9ef496119c7d2f070debc8ffb32d0108fe65bf105",
+    "src/driftwatch/__init__.py": "ac2de5e613167c06fc80b0a40c736fb0e2078defbc7476230cb4bdbc0ff07721",
+    "tests/test_annotation_ingestion.py": "2730ab7d4efcd649be341d6fc7bc40fdcec3d4eced0d8afcbdf09cd126a7785b",
+    "tests/test_candidate_bridge.py": "9286720bf19f5d4b2b26af7247c7cad0c77cfecd5c35d7fb68dd6fd24d0d8b11",
+    "tests/test_demo.py": "1a4eef329f0a3cc726757fe2921640f848b690b4515bae3633cbdf293f90d939",
+    "tests/test_discovery.py": "2e952b04b65610c72865096aac387951ba4b0de3ac2226b955b28cac735b7a95",
+    "tests/test_domain.py": "cff2e415a8230dfa2b0c128492fb82e9796ac614aef142c8576ff8a69f4a94e1",
+    "tests/test_finalized_assessment.py": "60f62ee9a5ef4b66de7d56a9ff9d426500af46986cd9878ce2f3bb9a8dba55c5",
+    "tests/test_materialization.py": "7e70f4a66182cfb0395ade1a47cb99deb18ba60e91d3b869923f140cfd41ee34",
+    "tests/test_workload.py": "79dd33ed7fc7e01995f215a15def7bce23dcf7e5633d3ed5f2c61980eb437ea5",
+    "data/pilot/templates/adjudication_template.csv": "86676153ee1e51ecc6265d87fc1df0ea5505f3c42005e1a10ee311d08fa199a8",
+    "data/pilot/templates/adr_sampling_template.csv": "8153a6247dcdf7a4bd81dacea656256e2061e8de536481647c208707d0c87b47",
+    "data/pilot/templates/assumption_assessment_template.csv": "a6831cad306d8b5033531fce74c6c729bc4ec52b259cd419d1253a81c3e16c28",
+    "data/pilot/templates/assumption_screening_template.csv": "3f62c2117e164d776cbb544e51a3624b2e3945226b4140b99f2e16c28f52522c",
+    "data/pilot/templates/evidence_annotation_template.csv": "eed9024b31300a8c381c290d56b476aa7ceac8a45a6398db390172145b346614",
+    "data/pilot/templates/evidence_provenance_template.csv": "652dd314bc6bc89efacd334770b5b4c35c02007eb6cc37bf9bc11c4a4369bc31",
+    "data/pilot/templates/evidence_search_outcome_template.csv": "316fb2d84ac7a8752477a8da10fb9a3cc29b6dfa50bfd226253a446d03df1e65",
+    "data/pilot/templates/pilot_funnel_template.csv": "e7fcd0e200f4ae576ffdf93599b5be41320ecc5e7d989297dcb798d9cc70de56",
+    "data/pilot/templates/repository_frame_template.csv": "a6ff9724d165a044449f4a6bc798c3b945823290b1a122ab213b013124c78a8f",
+    "data/pilot/metadata_discovery/2026-10-18/candidate-path-verification.json": "270ee69a9bd374a8d974db099423bf7cc648c3eceb7165406a6a114717543342",
+    "data/pilot/metadata_discovery/2026-10-18/candidate-path-verification.md": "185e7909645e63b0da56af957a02e78ecc5a494f1439731e91394c944987d1c8",
+    "data/pilot/metadata_discovery/2026-10-18/candidates-initial.json": "80ed13165cd763162bd99cff62dcc570b71ab60df190072cc09e287cd1881a7b",
+    "data/pilot/metadata_discovery/2026-10-18/candidates.json": "44bc66a961ee3e5b34c6226b204c0b8794fd6a1c88d2cc1efa306964e3bbb64b",
+    "data/pilot/metadata_discovery/2026-10-18/manifest.json": "b427ce225e5de10ab09b3a622b94fdb7c30178388db5b2536f4ca3dc8d39c0bb",
+    "data/pilot/metadata_discovery/2026-10-18/metadata-frame-audit.json": "de3f403b5ae86de9fb4341351c1f32bf7620317aae38b632d2bc18eee73ef093",
+    "data/pilot/metadata_discovery/2026-10-18/metadata-frame-audit.md": "8a82c5ee0e436986262ef8b67aee0f546695c4115011fb3a35dc719faa4100d0",
+    "data/pilot/metadata_discovery/2026-10-18/q01-retry-01.json": "ecd4b834b9e59dd8ea026bbe02fbe8d806c0298fade93866abbb704962f5c84a",
+    "data/pilot/metadata_discovery/2026-10-18/q02-retry-01.json": "61922baeefb94b4ff12bc90e75027ddca3141105616b77f9252a793d15d25427",
+    "data/pilot/metadata_discovery/2026-10-18/q03-retry-01.json": "8fe1fe7a49a6b695aa31ae6ce81e5093fc758b3a8403579a0937ac1f72695df8",
+    "data/pilot/metadata_discovery/2026-10-18/q04-retry-01.json": "dcd0c80377827f2a9bdb4880a24f2a21e9433a747e92f07c2eb1917f8ab8e3a8",
+    "data/pilot/metadata_discovery/2026-10-18/q05-retry-01.json": "e23e4bca692fbde88141729b8926598ea6ed3a8fa535d05062e3dbef849806d8",
+    "data/pilot/metadata_discovery/2026-10-18/q07-retry-01.json": "c527738760cb64b2a4a9e5291a31522c466b9a436336dd12350855a46538fa2e",
+    "data/pilot/metadata_discovery/2026-10-18/query-06.json": "03d885549c8cfab84a7258e205ef7a246a0b182049f50f00b742bdb52543a1f9",
+    "data/pilot/metadata_discovery/2026-10-18/repositories-initial.json": "8204598eca043abe2215f19c08ba307ac037fb1068fd167f2cfe53019a2b17c3",
+    "data/pilot/metadata_discovery/2026-10-18/repositories.json": "7d44daf19522b0358a7df270703b9061b2c4cb58039ea2dd5068c1ee2142f50e",
+    "data/pilot/metadata_discovery/2026-10-18/rights-data-handling-gate.json": "117bbfcfe68f20387a779ba027dcc9db52ad90cce6a07195ff08cf094ee42ed8",
+    "data/pilot/metadata_discovery/2026-10-18/rights-data-handling-gate.md": "888a10274b4b6f0779707202ea0886d8e7b90ce5cb899943cd4bcf998a6f83a9",
+    "data/pilot/metadata_discovery/2026-10-18/source-license-classification-audit.json": "e49b05848daa8aa7b721198ec56f37a28b6996e5fc894c25f95b3ebb15b1f71c",
+    "data/pilot/metadata_discovery/2026-10-18/source-license-classification-audit.md": "0218372248790f56dadea1668a87875192136a197137160088cefe52189d0ada",
+    "data/pilot/metadata_discovery/2026-10-18/source-license-review.json": "fda32f7a14afe8981ef030113206cbb88050cf355b5dd008180205b3e49863b0",
+    "data/pilot/metadata_discovery/2026-10-18/source-license-review.md": "b5da99d845f05528768483fac131082c95f7ecdcb2819b39aa75a6c102a95c9c",
+    "examples/synthetic_offline_demo/assumption_screening.csv": "c8db0d711fd14a7559db6e0e76aad870bce4c534abf30f2ab75e07cf046ca192",
+    "examples/synthetic_offline_demo/evidence_annotation.csv": "1851413ce91dd4e665910e487ae91fc49d7eb1fe9676bd6209c6b9405e4326ed",
+    "examples/synthetic_offline_demo/evidence_provenance.csv": "88fbca21be17aadfefe63c1d606d079d7e58f8e872a9c3f156af3b83a908b82a",
+    "examples/synthetic_offline_demo/evidence_search_outcome.csv": "4d0b010fd65c87071acc56b8b1d64e57a0cddf2efd6aa68707d2d2b042486748",
+    "examples/synthetic_offline_demo/README.md": "98d52e8ed9d414b861560492af2e907c16500c19b3aa1fc34a837cb9decb416a",
+    "examples/synthetic_offline_demo/run_demo.py": "a1496111cd05bedf0c19e1c0fefd29eab3aafb74f3ee5cc9d05371b6c1d8457f",
+    "docs/planning/M0_DECISION_RECORD.md": "8fed185832e1e52b5d0ee4d5f034fa6403bf7c5bd0be2ef4508c516fa3aa9718"
+  },
+  "protected_file_count": 59,
+  "notes": [
+    "No source, test, example, pilot template, metadata artifact or M0 content changed.",
+    "Archived prose is historical, not current authority. Markdown link destinations were rebased.",
+    "No historical research data was deleted."
+  ],
+  "verification": {
+    "tests_before": {
+      "run": 67,
+      "failures": 0,
+      "errors": 0
+    },
+    "tests_after": {
+      "run": 67,
+      "failures": 0,
+      "errors": 0
+    },
+    "markdown_documents": 45,
+    "local_links_checked": 441,
+    "broken_links": [],
+    "protected_files_unchanged": true,
+    "relocated_record_hashes_match": true,
+    "generated_bytecode_files_removed": 22,
+    "empty_cache_directories_removed": 3,
+    "other_empty_directories_removed": [
+      "docs/project"
+    ]
+  }
+}

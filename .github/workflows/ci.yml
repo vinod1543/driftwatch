@@ -1,0 +1,41 @@
+name: checks
+on: [push, pull_request]
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: driftwatch
+          POSTGRES_PASSWORD: integration-test-only
+          POSTGRES_DB: driftwatch_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U driftwatch -d driftwatch_test" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-app.lock
+      - run: pip install -e ".[dev]"
+      - run: ruff check src/driftwatch/application tests/test_application.py scripts/browser_smoke.py scripts/verify_local.py scripts/check_foundation.py scripts/verify_recovery.py scripts/verify_review_recovery.py tests/test_operations.py tests/test_local_repository.py tests/test_source_reviews.py tests/test_reviewed_bridge.py scripts/browser_bridge_smoke.py
+      - run: python -m unittest discover -s tests -v
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          DRIFTWATCH_TEST_DATABASE_URL: postgresql+psycopg://driftwatch:integration-test-only@127.0.0.1:5432/driftwatch_test
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run build
+        working-directory: web

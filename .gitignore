@@ -11,6 +11,15 @@ htmlcov/
 coverage.xml
 *.cover
 
+# Application builds, local databases, and package metadata
+node_modules/
+dist/
+build/
+*.egg-info/
+*.db
+*.db-*
+artifacts/
+
 # Virtual environments
 .venv/
 venv/

@@ -1,0 +1,82 @@
+{
+  "schema_version": "offline-assessment-request-v1",
+  "input_kind": "SYNTHETIC_ENGINEERING_FIXTURE",
+  "assumption": {
+    "case_id": "TEST SYNTHETIC CASE",
+    "repository_id": "TEST SYNTHETIC REPOSITORY",
+    "adr_id": "TEST SYNTHETIC ADR",
+    "assumption_id": "TEST SYNTHETIC ASSUMPTION",
+    "original_adr_span": "TEST SYNTHETIC ADR span",
+    "normalized_assumption": "TEST SYNTHETIC service remains available",
+    "explicit_or_inferred": "EXPLICIT",
+    "atomicity": "ATOMIC",
+    "checkability": "CHECKABLE",
+    "observable_implication": "TEST SYNTHETIC service remains available",
+    "plausible_evidence_source": "TEST SYNTHETIC commit",
+    "screening_reason": "TEST SYNTHETIC demonstration fixture",
+    "reviewer_id": "TEST SYNTHETIC reviewer",
+    "guideline_version": "TEST SYNTHETIC guidelines-1"
+  },
+  "searches": [
+    {
+      "search_id": "TEST SYNTHETIC SEARCH",
+      "case_id": "TEST SYNTHETIC CASE",
+      "assumption_id": "TEST SYNTHETIC ASSUMPTION",
+      "evidence_bundle_id": "TEST SYNTHETIC BUNDLE",
+      "cutoff_time": "2026-01-01T03:00:00Z",
+      "cutoff_basis": "ADR_RECORD_TIME_PROXY",
+      "snapshot_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "artifact_classes": "COMMIT;DOCUMENTATION",
+      "search_query_or_path": "TEST SYNTHETIC declared search",
+      "tool_version": "TEST SYNTHETIC tool-1",
+      "search_started_utc": "2026-01-01T04:00:00Z",
+      "search_completed_utc": "2026-01-01T05:00:00Z",
+      "retrieval_outcome": "COMPLETED_WITH_RESULTS",
+      "returned_count": "1",
+      "failure_or_exclusion_reason": ""
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "TEST SYNTHETIC EVIDENCE",
+      "search_id": "TEST SYNTHETIC SEARCH",
+      "source_type": "COMMIT",
+      "source_id": "TEST SYNTHETIC COMMIT",
+      "url_or_path": "TEST SYNTHETIC offline fixture",
+      "revision_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "created_time": "2026-01-01T06:00:00Z",
+      "updated_time": "",
+      "event_time": "2026-01-01T06:00:00Z",
+      "author_time": "",
+      "committer_time": "2026-01-01T06:00:00Z",
+      "merged_time": "",
+      "retrieved_time": "2026-01-01T06:00:00Z",
+      "relevant_span": "TEST SYNTHETIC evidence span",
+      "temporal_basis": "COMMITTER_TIME",
+      "version_uncertainty": ""
+    }
+  ],
+  "annotations": [
+    {
+      "annotation_id": "TEST SYNTHETIC ANNOTATION",
+      "annotation_unit_id": "TEST SYNTHETIC UNIT",
+      "case_id": "TEST SYNTHETIC CASE",
+      "assumption_id": "TEST SYNTHETIC ASSUMPTION",
+      "evidence_id": "TEST SYNTHETIC EVIDENCE",
+      "search_id": "TEST SYNTHETIC SEARCH",
+      "evidence_bundle_id": "TEST SYNTHETIC BUNDLE",
+      "temporal_eligibility": "ELIGIBLE",
+      "relevant_source_span": "TEST SYNTHETIC evidence span",
+      "relation_label": "SUPPORTS",
+      "rationale": "TEST SYNTHETIC evidence supports assumption",
+      "annotator_id": "TEST SYNTHETIC annotator",
+      "guideline_version": "TEST SYNTHETIC guidelines-1"
+    }
+  ],
+  "knowledge_as_of": "2026-01-01T07:00:00Z",
+  "evidence_available_at": {
+    "TEST SYNTHETIC EVIDENCE": "2026-01-01T06:00:00Z"
+  },
+  "rationale": "TEST SYNTHETIC application assessment demonstration",
+  "provenance": "TEST SYNTHETIC copy of examples/synthetic_offline_demo engineering fixtures"
+}

@@ -26,12 +26,60 @@ from .csv_contracts import (
     validate_row,
 )
 from .csv_adapters import (
+    assumption_from_row,
+    evidence_artifact_from_row,
     evidence_relation_from_row,
     evidence_relation_to_row,
     search_outcome_from_row,
     search_outcome_to_row,
 )
 from .integrity import validate_referential_integrity
+from .assessment import AGGREGATION_RULE_VERSION, aggregate_status
+from .workflow import OfflineAssessmentResult, assess_csv_files, assess_csv_rows
+from .discovery import (
+    CommitEvidenceCandidate,
+    DiscoveryError,
+    ExtractedAssumption,
+    RepositoryDiscoveryResult,
+    discover_repository_evidence,
+    extract_explicit_assumptions,
+)
+from .materialization import (
+    MaterializationStatus,
+    MaterializedEvidenceArtifact,
+    RepositoryEvidenceResult,
+    discover_and_materialize_repository_evidence,
+    materialize_repository_evidence,
+)
+from .candidate_bridge import (
+    CANDIDATE_BUNDLE_FORMAT_VERSION,
+    CandidateEvidenceBundle,
+    CandidateEvidenceRecord,
+    build_candidate_bundle_from_repository,
+    build_candidate_evidence_bundle,
+)
+from .workload import (
+    ANNOTATION_WORKLOAD_FORMAT_VERSION,
+    AnnotationWorkload,
+    AnnotationWorkloadTask,
+    WorkloadExclusion,
+    prepare_annotation_workload,
+    prepare_annotation_workload_from_json,
+)
+from .annotation_ingestion import (
+    ANNOTATION_IMPORT_FORMAT_VERSION,
+    AnnotationComparison,
+    AnnotationImportResult,
+    ComparisonState,
+    FinalizedRelation,
+    ImportedAnnotationFile,
+    apply_adjudication_records,
+    import_annotation_submissions,
+)
+from .finalized_assessment import (
+    FinalizedAssessmentResult,
+    assess_finalized_relations,
+)
 
 __all__ = [
     "AggregateStatus",
@@ -57,7 +105,46 @@ __all__ = [
     "validate_row",
     "search_outcome_from_row",
     "search_outcome_to_row",
+    "assumption_from_row",
+    "evidence_artifact_from_row",
     "evidence_relation_from_row",
     "evidence_relation_to_row",
     "validate_referential_integrity",
+    "AGGREGATION_RULE_VERSION",
+    "aggregate_status",
+    "OfflineAssessmentResult",
+    "assess_csv_files",
+    "assess_csv_rows",
+    "CommitEvidenceCandidate",
+    "DiscoveryError",
+    "ExtractedAssumption",
+    "RepositoryDiscoveryResult",
+    "discover_repository_evidence",
+    "extract_explicit_assumptions",
+    "MaterializationStatus",
+    "MaterializedEvidenceArtifact",
+    "RepositoryEvidenceResult",
+    "discover_and_materialize_repository_evidence",
+    "materialize_repository_evidence",
+    "CANDIDATE_BUNDLE_FORMAT_VERSION",
+    "CandidateEvidenceBundle",
+    "CandidateEvidenceRecord",
+    "build_candidate_bundle_from_repository",
+    "build_candidate_evidence_bundle",
+    "ANNOTATION_WORKLOAD_FORMAT_VERSION",
+    "AnnotationWorkload",
+    "AnnotationWorkloadTask",
+    "WorkloadExclusion",
+    "prepare_annotation_workload",
+    "prepare_annotation_workload_from_json",
+    "ANNOTATION_IMPORT_FORMAT_VERSION",
+    "AnnotationComparison",
+    "AnnotationImportResult",
+    "ComparisonState",
+    "FinalizedRelation",
+    "ImportedAnnotationFile",
+    "apply_adjudication_records",
+    "import_annotation_submissions",
+    "FinalizedAssessmentResult",
+    "assess_finalized_relations",
 ]

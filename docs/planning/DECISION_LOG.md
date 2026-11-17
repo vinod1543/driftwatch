@@ -1,299 +1,53 @@
-# DriftWatch Decision Log
+# DriftWatch current decision log
 
-**Document state:** Decision log updated for the project-lead-approved M0 working defaults dated 2026-10-17. Pilot execution and later research gates remain open.
+**Updated:** 3 November 2026. Current product decisions are summarized here. The [historical log](../archive/2026-11-03/planning/DECISION_LOG_HISTORY.md) preserves the earlier full record; the [M0 record](M0_DECISION_RECORD.md) remains unchanged.
 
-## Evidence and status
+## Product and delivery
 
-- **Confirmed:** The project is research-oriented; no application implementation, benchmark, or evaluation exists. M0 working defaults were approved by the project lead on 2026-10-17. The targeted first-pass literature audit remains incomplete.
-- **Proposed:** Minimal repository-evidence pipeline and staged feasibility-first process.
-- **Open:** Execution pre-flight/data-handling readiness, pilot outcomes, remaining literature verification, and later benchmark/implementation decisions.
-- **Authority:** The project lead is the decision authority for routine project decisions. No faculty approval is required for the M0 working defaults; applicable legal, privacy, security, or ethics obligations are not waived.
-- **Implemented / verified / evaluated:** No application decision has been implemented or empirically validated unless explicitly updated with evidence.
+- **D-2026-11-03-01 - Full scope:** the user's explicit instruction makes every original diagram capability a final deliverable. Earlier optional-dashboard/recommendation/runtime boundaries no longer limit final scope.
+- **D-2026-11-03-02 - Solo schedule:** target four weeks for an integrated prototype using approximately 120 focused hours, including 24 hours of integration/contingency. Research/manuscript work is provisionally 8-10 further weeks, with peer review externally timed. Reforecast from actual progress; the dates and effort are not validated completion promises.
+- **D-2026-11-03-03 - Selected architecture:** FastAPI modular backend; separate durable worker/scheduler; PostgreSQL plus pgvector; React/TypeScript; GitHub App; one external model adapter; Prometheus; an owned instrumented demo; Docker Compose. Details and consequences live in the [architecture](../architecture/FULL_SYSTEM_ARCHITECTURE.md).
+- **D-2026-11-03-04 - Owned testbed:** no external deployed app is available. Use actual runtime measurements under explicitly labeled controlled workloads. Researcher-authored ADRs, synthetic fixtures, public repository cases and organic traffic are distinct categories.
 
-## Confirmed project constraints
+## Semantics and research
 
-| ID | Decision / constraint | Basis |
-|---|---|---|
-| C-1 | Do not invent results, dataset statistics, verified citations, or novelty claims. | User-approved project instruction. |
-| C-2 | Absence of evidence must not be labeled contradiction; contradiction does not establish that the decision is wrong. | Required semantic safeguards. |
-| C-3 | No application functionality, dependency installation, or environment modification as part of planning. | Current task scope. |
-| C-4 | The planning package and project status distinguish Planned, Implemented, Verified, and Evaluated. | Existing status-document purpose and project instruction. |
-| C-5 | Keep MVP architecture minimal; no mandatory Prometheus, multi-agent orchestration, or automatic redesign. | Scope constraint. |
+- **D-2026-11-03-11 - Mandatory research/publication:** the user reconfirmed that publication is a required outcome. RP-01 requires at least one peer-reviewed DriftWatch paper published through a credible open-access route. Research starts in week one, with weekly build-month outputs, and continues through evaluation, manuscript, submission, revisions and publication. A rejected submission or unsupported hypothesis triggers revision; neither makes the workstream optional. Track submission/acceptance/publication separately and keep RP-01 pending until publication evidence exists. Review timing remains external.
 
-## Project-lead-approved M0 working defaults (2026-10-17)
+- **D-2026-11-03-05 - Candidate contribution:** investigate scoped and temporally valid ADR-assumption assessment under stale, missing, conflicting and mismatched evidence. The [research plan](../research/FULL_SYSTEM_RESEARCH_PLAN.md) compares competent deterministic/manual baselines. Novelty and publication acceptance remain unresolved; generic monitoring/RAG is not a novelty claim.
+- **D-2026-11-03-06 - Preserve existing contracts:** keep historical M0/pilot CSVs, annotations and `conservative-unanimous-v1`. Existing `cutoff_time` is a lower decision boundary. New contracts separately represent knowledge-time upper bounds, observation windows, assumption versions and deployment scope.
+- **D-2026-11-03-07 - Evidence and provider boundaries:** read-only source access, reviewed telemetry bindings, schema/citation validation, source isolation, durable recovery and budget limits are planned requirements. Missing evidence never implies contradiction. Private/third-party processing and study acquisition follow the applicable protocol; this log does not clear existing data gates.
+- **Retained publication choice:** pursue a credible open-access route and investigate no-mandatory-publication-fee options first. No specific venue, fee waiver, college eligibility or route is selected or verified. See the [historical gate report](../../data/pilot/metadata_discovery/2026-10-18/rights-data-handling-gate.md).
 
-| ID | Approved working default | Operational note / constraint |
-|---|---|---|
-| M0-1 | Conduct a small feasibility pilot targeting approximately 40 ADRs from approximately 10 public GitHub repositories; aim for at least 8 repositories and roughly 4 ADRs each where available. | Use random seed `20261017`; preserve full candidate frame, frame hash, query/source/date, revisions, selected/unsampled candidates and exclusions. |
-| M0-2 | Prefer the ADRMiner corpus/artifact for discovery, subject to checking exact version, accessibility, provenance, and terms; fallback to reproducible GitHub search with predeclared patterns. | Do not treat the corpus as ground truth or assume tool license covers source ADR content; record frame source per candidate. |
-| M0-3 | Explicit assumptions are primary; inferred assumptions are a separately reported secondary category. | Do not pool unless a later documented project-lead decision changes scope. |
-| M0-4 | Use evidenced actual decision-adoption time when directly supported; otherwise use the first commit introducing the ADR as an `ADR-record-time` proxy and label the case `PROXY_RELATIVE`. | Proxy-relative evidence does not prove that an artifact postdates actual adoption. Use source-specific timestamps and sensitivity analysis. |
-| M0-5 | Pair labels are `SUPPORTS`, `CONTRADICTS`, `IRRELEVANT`, `INSUFFICIENT`; aggregate statuses are `SUPPORTED`, `CONTRADICTED`, `UNCERTAIN`. | No evidence, retrieval failure, partial/inaccessible sources, or temporal ambiguity remain distinct and do not alone imply contradiction. |
-| M0-6 | Double-annotate a prespecified, repository-diverse subset with at least two independent annotators; target at least 20 assumption-level bundles (all eligible if fewer), plus a separate no-evidence control of up to five where available. | Preserve raw independent labels, disagreement, and adjudication separately; report pilot agreement descriptively, not as definitive reliability. |
-| M0-7 | Do not send collected repository text to external LLMs during the pilot by default. | An exception requires prior rights/terms/privacy/security/prompt-injection review and explicit project-lead approval. Such checks are not yet completed. |
-| M0-8 | Permit at most one expansion of approximately 20 ADRs only if initial results are genuinely inconclusive under the predeclared rule. | Expansion examples: 5–9 annotatable cases across ≥3 repositories; ≥10 cases with inadequate breadth where suitable frame candidates exist; or a documented correctable frame shortfall. No expansion to cure irreducible ambiguity or data blockers. |
-| M0-9 | Proceed to full benchmark design only if ≥10 independently annotatable cases across ≥5 repositories, annotation is workable, access is reproducible, data handling acceptable, and literature supports a bounded question. | Feasibility gate only; not statistical power, representativeness, system performance, novelty, or approval for implementation. |
-| M0-10 | Use a six-month opportunity window between operational cutoff and frozen snapshot for primary sampled ADRs where feasible. | Scope constraint, not a universal sufficiency standard; record and report exceptions. |
-| M0-11 | Funnel percentages (30% identifiable, 50% checkable among identifiable, 50% later evidence among checkable) are contextual indicators only. | Joint decisions must also use absolute counts, repositories, annotation feasibility, access/data handling, ambiguity, and literature. |
+## Documentation review and cleanup
 
-The full record is [M0_DECISION_RECORD.md](M0_DECISION_RECORD.md); operational sampling and execution details are in [PILOT_EXECUTION_PLAN.md](../research/PILOT_EXECUTION_PLAN.md). These are approved working defaults, not evidence that pre-flight, data handling, or the pilot is complete.
+- **D-2026-11-03-13 - Test each phase before advancing:** the user requested a detailed phase-wise Markdown implementation guide. Redesign the existing delivery plan rather than create a competing roadmap. Split parent milestones into testable steps with entry/build/verification/research/exit criteria and retain all requirement IDs. Record PASS/FAIL/BLOCKED/REOPENED evidence in PHASE_GATE_LOG.md; no dependent implementation or experiment starts before its listed gates pass. Research preparation remains mandatory throughout, with a parallel formal-evaluation branch and a final product/evaluation join before submission. Preserve the existing implemented slice and prior verification; do not retroactively mark new gates passed. Use a provisional 70/30 engineering/research allocation within actual total capacity, preserving integration time and reforecasting dates instead of skipping gates.
 
-## Open decisions and required evidence
+- **D-2026-11-03-12 - First application increment:** the user authorized implementation. Build the first local assessment slice around the existing evaluator, with optional application dependencies, a PostgreSQL migration, durable independently executed jobs and a React interface. Single-operator API-key access is an explicit local boundary; it does not satisfy the planned GitHub/user-membership model. Use an explicitly versioned offline HTTP envelope and preserve historical v1 contracts. PostgreSQL is the actual local stack; SQLite is an explicit temporary development/test backend, never a silent outage fallback. Serve locally on 8010 because host port 8000 could not bind. First increment verification and remaining gates are in project status.
 
-| ID | Question | Evidence required to resolve | Gate |
-|---|---|---|---|
-| O-1 | Is the selected candidate-frame artifact accessible, sufficiently documented, and usable under its terms; if not, is the GitHub fallback frame reproducible? | Confirm exact ADRMiner version/provenance/terms or log fallback queries and date; no data collection before this pre-flight. | Before screening |
-| O-2 | Are planned data handling, privacy/security, retention, access control, and any applicable ethics requirements acceptable for the selected public sources? | Complete and document project-appropriate review; public visibility alone is not clearance. No external LLM processing by default. | Before collection / model use |
-| O-3 | What source-specific timestamps and feasible temporal sensitivity comparisons are available per sampled case? | Apply the approved temporal policy and record event-time precision/unknowns in the execution log. | During screening, before evidence labels |
-| O-4 | Is the pilot outcome proceed, expand once, revise scope, or stop under the approved joint rule? | Apply absolute counts, repository spread, annotation workability, reproducible access, acceptable data handling, ambiguity, and literature question; record decision and rationale. | After Stage 1 / one expansion only if inconclusive |
-| O-5 | Which research question/contribution survives literature and feasibility gates? | Further verification/citation chasing plus pilot report; novelty remains unresolved. | Before benchmark design |
-| O-6 | Which benchmark size, power analysis, split, and confirmatory hypotheses are defensible? | Pilot yield, repository clustering, variance, outcomes, annotation resources, and separate design. | Before benchmark construction |
-| O-7 | Which artifact classes can be collected and released, and under what conditions? | Source terms, access/provenance, privacy/retention review. | Before data schema freeze/release |
-| O-8 | Is a dashboard or recommendation feature necessary? | Specific measurable research question or validated user need. | Before optional UI milestone |
+- **D-2026-11-03-08 - One current plan:** retain the [master](MASTER_PLAN.md), [delivery](FULL_SYSTEM_DELIVERY_PLAN.md), architecture and research plan as the current package. Move 17 superseded plans/review memos into an indexed archive rather than erase their evidence. Replace the long active status/log with concise summaries, preserving historical snapshots. Normalize `RELATED_WORK_MATRIX (1).md` to `RELATED_WORK_MATRIX.md` and repair links.
+- **D-2026-11-03-09 - Baseline and safety:** the existing suite passed 67 tests before and after cleanup. All 59 source/test/example/M0/data files matched the preservation manifest. Removed 22 generated bytecode files and three empty cache directories; no research content was deleted. No duplicate content was found among the non-cache project files.
+- **D-2026-11-03-10 - Dependency order:** missing external credentials or budget settings do not block local packaging/contracts/API work. They do block the dependent real-service checks. The first week should expose the existing offline assessor through the initial web/API path, rather than wait for LLM functionality to demonstrate an assessment.
 
-## Domain-to-protocol and CSV contract conformance (2026-10-18)
+## Review conclusion and open decisions
 
-Three independent read-only reviews were reconciled against the approved [Pilot Data Dictionary](../research/PILOT_DATA_DICTIONARY.md), the proposed [Data Model](../architecture/DATA_MODEL.md), the five requested header-only templates, and the implemented Python domain contracts. No repository content was retrieved and no pilot record was created.
+The selected design is coherent for a bounded research prototype. Its strongest safeguards are explicit source/time/deployment scope, conservative uncertainty, independently defined study outcomes, and separation of product acceptance from research results. Its principal unresolved risks are the ambitious one-month schedule, external integration setup/budget, operationalization of natural ADRs, independent reviewer availability and unestablished novelty.
 
-| Template | Header/order | Python correspondence | Controlled values | Relationships/provenance | Result |
-|---|---|---|---|---|---|
-| `assumption_screening_template.csv` | Exact match | `Assumption` covers screening fields; application-only provenance is not a CSV column | Screening vocabularies match | Joins by case/repository/ADR/assumption identifiers; extraction-method and decision entities remain outside this contract | MATCH with documented application/interchange boundary |
-| `evidence_provenance_template.csv` | Exact match | `EvidenceArtifact` covers core artifact identity, timestamps, and temporal basis | Source type and temporal basis match | Search/repository/snapshot/run provenance is not fully represented by the domain object | MATCH for template contract; NOT_IMPLEMENTED for broader conceptual provenance |
-| `evidence_annotation_template.csv` | Exact match | `EvidenceRelation` covers identifiers, eligibility, relation, rationale, and annotator fields | Relation and temporal-eligibility vocabularies match | Explicit join keys are present; confidence/model/run and adjudication remain unimplemented | MATCH for pilot fields; NOT_IMPLEMENTED for proposed extensions |
-| `evidence_search_outcome_template.csv` | Exact match | `SearchOutcome` covers search, cutoff, artifact classes, outcome, count, and failure fields | Cutoff, retrieval, and source vocabularies match | Adoption-time/proxy derivation and run/access-completeness provenance remain unresolved; CSV uses semicolon-separated `artifact_classes` | MATCH for template contract; UNRESOLVED encoding/mapping policy |
-| `assumption_assessment_template.csv` | Exact match | No Python assessment record is implemented; `aggregate_status` is not an `EvidenceBundle` field in the CSV protocol | Aggregate-status vocabulary matches | Independent assessments and adjudication remain separate records by design | NOT_IMPLEMENTED |
+Confirm subscription expiry/academic dates, provider/model and budget, supported ADR formats/check families, telemetry defaults and data retention before the dependent implementation phases. These decisions do not require an additional blanket approval round for routine authorized local work. A live integration remains unverified until actually exercised.
 
-The implemented [CSV contract validator](../../src/driftwatch/csv_contracts.py) checks exact headers, including order, duplicate/missing/extra fields, required versus optional blanks, and only controlled values explicitly defined by the dictionary. It does not silently coerce timestamps, identifiers, semicolon-separated artifact classes, or aggregate records. The five templates remained header-only and unchanged. The complete suite passed 14/14, compilation passed, and the documented package import passed. Pilot status remains **NOT STARTED** and preflight remains **6 PASS / 10 UNRESOLVED / 0 FAIL**. M0 was not modified; Git-based diff verification remains unavailable because the workspace has no `.git` metadata.
+The [cleanup manifest](../archive/2026-11-03/CLEANUP_MANIFEST.json) records relocations and protected-file hashes. [Documentation guide](../README.md) explains which historical study records still apply to the original pilot.
 
-## Evidence search and annotation contracts (2026-10-18)
+## D-2026-11-03-11 - Durable local execution gate
 
-Three independent read-only reviews confirmed that the existing `SearchOutcome` is the canonical typed search-outcome record and `EvidenceRelation` is the canonical typed evidence-annotation record. Their fields, controlled vocabularies, join identifiers, and missingness semantics were compared with the approved [Pilot Data Dictionary](../research/PILOT_DATA_DICTIONARY.md) and the two header-only templates. No duplicate models were introduced.
+P0/P1a/P1b passed with source manifests and real PostgreSQL/process/restore evidence. Retain short workspace admission locks, renewable fenced leases, bounded retry batches and explicit replay. Persist result/attempt/outbox atomically; use stable event IDs and a durable local receipt sink for the current dispatcher. This proves local deduplication, not exactly-once external network delivery. Schedules preserve immutable input and visible gaps; changed input requires a new schedule. Recurring a frozen fixture is not fresh repository/runtime monitoring. P2a is next. The gate log and execution metadata record verification and limits; publication remains required and pending.
 
-Confirmed improvements:
+## D-2026-11-03-12 - Real data in the active product flow
 
-- `SearchOutcome` now requires `cutoff_time` whenever `cutoff_basis` is `EVIDENCED_ADOPTION_TIME` or `ADR_RECORD_TIME_PROXY`; `UNKNOWN` remains the explicit basis for an unavailable cutoff.
-- `SearchOutcome` rejects `search_completed_utc` earlier than `search_started_utc`.
-- `SearchOutcome` and `EvidenceRelation` now expose deterministic `to_dict()` methods that round-trip through their existing `from_dict()` methods, including enums, UTC timestamps, tuples, and nullable values.
-- Focused tests cover valid search and annotation records, dictionary round trips, cutoff/timestamp boundaries, controlled values, and the separation of retrieval outcomes from relation labels.
+The project lead requires real data/access and has no other owned repository. Begin with DriftWatch's actual committed local history; no external service credential is needed for P2a. Replace the synthetic product demonstration with authenticated real-source import/inspection/export. Preserve deterministic fixtures only as isolated automated engineering tests and historical records, never research observations. Mount only `.git` read-only, use an isolated object reader and immutable commit IDs, surface exclusions and preserve unreviewed/null assessment states. Zero format-supported assumptions must remain zero; add human review rather than inventing ADRs or reference labels. Ask for local provider/GitHub credential configuration when their dependent phases need it; do not solicit pasted secrets in chat. P2a remains open until its complete review/provenance/failure gate passes.
 
-The following remain intentionally unresolved or outside this bounded component: bulk CSV ingestion, repository/snapshot/run entities, assessment and adjudication records, annotation timestamps/confidence fields proposed only by the conceptual model, and identifier-format policy beyond the dictionary's opaque stable-string requirement. The five templates were not modified or populated. The complete suite passed 16/16 and compilation passed. The pilot remains **NOT STARTED**, preflight remains **6 PASS / 10 UNRESOLVED / 0 FAIL**, and no M0 change was made.
+## D-2026-11-03-13 - Preserve source review and declared identity
 
-## Search and annotation CSV row adapters (2026-10-18)
+Source interpretations, original relation annotations and adjudications are append-only, source-fingerprinted records under migration `0003_source_reviews`. Revisions retain originals; stale review-set digests cannot finalize a resolution. AI-assisted engineering records never count as human agreement. Shared-key actor labels are self-declared, and no independent reviewer identity is established before the later identity/research gates. The project lead's actual chat confirmation was recorded with assistant-entry provenance, unknown adoption time and no invented patch labels. It is an operational project-rule confirmation, not independent research ground truth. The reviewed assessment bridge and full P2a gate remain open.
 
-Three independent read-only reviews confirmed the exact one-row mappings from `SearchOutcome` to `evidence_search_outcome_template.csv` and from `EvidenceRelation` to `evidence_annotation_template.csv`. The bounded adapter implementation is [csv_adapters.py](../../src/driftwatch/csv_adapters.py); it reuses the existing header and domain validators and does not create duplicate entities.
+## D-2026-11-03-14 - Frozen reviewed assessments and file lineage
 
-Implemented behavior:
-
-- Produces rows in the exact approved template column order.
-- Converts ISO 8601 CSV timestamps to timezone-aware UTC datetimes and serializes model timestamps deterministically with `Z`.
-- Converts `returned_count` to an integer and preserves an unavailable count as an empty field/`None`.
-- Encodes and decodes `artifact_classes` as an ordered semicolon-separated list using the documented uppercase source vocabulary.
-- Preserves optional empty `failure_or_exclusion_reason` and `relevant_source_span` fields as `None` in the model and empty strings in CSV rows.
-- Rejects missing columns, required blank values, malformed timestamps, invalid controlled values, whitespace-padded artifact-class components, invalid counts, and domain invariant violations.
-- Keeps retrieval outcomes separate from annotation relation labels; no retrieval state becomes `CONTRADICTS`.
-
-The adapter intentionally does not sort artifact classes, normalize whitespace, ingest files in bulk, map assessment records, or infer meanings for undocumented nulls. Those remain unresolved or outside this component. All five original templates remained unchanged and header-only. The complete suite passed **19/19**, compilation passed, and the package import check passed. Pilot status remains **NOT STARTED**, preflight remains **6 PASS / 10 UNRESOLVED / 0 FAIL**, and M0 was not modified.
-
-## Search/annotation referential integrity (2026-10-18)
-
-Three independent read-only reviews reconciled the documented joins in the [Pilot Data Dictionary](../research/PILOT_DATA_DICTIONARY.md), [Data Model](../architecture/DATA_MODEL.md), and the two search/annotation templates with the existing models and adapters. The bounded validator is [integrity.py](../../src/driftwatch/integrity.py); it is pure, offline, and does not load files or repair records.
-
-Enforced rules:
-
-- Every `EvidenceRelation.search_id` must reference an existing `SearchOutcome.search_id`.
-- A referenced search must have matching `case_id`, `assumption_id`, and `evidence_bundle_id`.
-- `annotation_id` must be unique because it identifies one immutable annotator record.
-- Multiple valid annotation relations are permitted for one search/assumption, consistent with the documented one-to-many/many-to-many model.
-- Empty inputs are valid, and error output is deterministic and independent of input ordering.
-- Retrieval outcomes remain separate from relation labels; `NO_EVIDENCE_FOUND` and `RETRIEVAL_FAILED` never become `CONTRADICTS`.
-
-The validator intentionally does not enforce uniqueness for `search_id`, `annotation_unit_id`, `evidence_id`, or composite row keys because the approved documents do not define those constraints for this physical interchange layer. It also does not validate evidence references without evidence records as inputs, and it does not infer repository/snapshot relationships absent from these two schemas. All five templates remain unchanged and header-only. The complete suite passed **23/23**, compilation passed, and the public import check passed. Pilot status remains **NOT STARTED**, preflight remains **6 PASS / 10 UNRESOLVED / 0 FAIL**, and M0 was not modified.
-
-## End-to-end contract integration tests (2026-10-18)
-
-On branch `test/contract-integration`, the test suite was extended with synthetic, offline integration cases that pass CSV-style row dictionaries through the existing adapters and then through `validate_referential_integrity`. The tests cover a valid search with multiple permitted annotations, missing search references, mismatched case/assumption/bundle identifiers, optional blank fields, malformed rows rejected before integrity validation, deterministic issues under input reordering, and the separation of `NO_EVIDENCE_FOUND`/`RETRIEVAL_FAILED` from `CONTRADICTS`.
-
-No production code, templates, M0 decisions, sampling rules, or research-data files were changed. The tests are software fixtures only and do not establish real-world research feasibility. The full suite passed **28/28**, compilation and public import checks passed, and all five template hashes plus the M0 hash remained unchanged. Pilot status remains **NOT STARTED**, preflight remains **6 PASS / 10 UNRESOLVED / 0 FAIL**.
-
-## Rejected / deferred alternatives
-
-| Alternative | Disposition | Reason |
-|---|---|---|
-| Treat no retrieved artifact as contradiction | Rejected | Confuses missingness/retrieval coverage with evidence against an assumption. |
-| Treat contradicted assumption as proof the architectural decision was wrong | Rejected | Assumption truth and decision quality are distinct judgments. |
-| Build a broad multi-agent or infrastructure-heavy system before feasibility | Deferred/rejected for MVP | No demonstrated need; raises cost and obscures research question. |
-| Require Prometheus or runtime monitoring | Deferred | No specific requirement; repository evidence is the proposed initial scope. |
-| Include dashboard/recommendations by default | Deferred | No measurable research justification established. |
-| Claim novelty before audit | Rejected | Related work has not been systematically identified and verified. |
-
-## Literature and feasibility update (2026-10-17)
-
-The first-pass audit is now partially completed, not complete: the [search log](../research/LITERATURE_SEARCH_LOG.md) records the targeted searches, and the [matrix](<../research/RELATED_WORK_MATRIX (1).md>) distinguishes source-verified metadata/content from abstract/record-level summaries. Established prior work on assumption recovery, documentation, traceability, evolution, evaluation, and maintenance, plus close ADR-conformance work and adjacent validity/evidence methods, narrows the candidate contribution. Novelty remains unresolved; do not silently treat the narrower benchmark/evaluation framing as approved or novel.
-
-The [M0 decision record](M0_DECISION_RECORD.md) approves the working pilot defaults by project-lead decision dated 2026-10-17. The [feasibility memo](../research/FEASIBILITY_DECISION_MEMO.md) is consistent with a pilot-only next stage, but is no longer the approval authority. The [FEASIBILITY_PILOT.md](../research/FEASIBILITY_PILOT.md) and [PILOT_EXECUTION_PLAN.md](../research/PILOT_EXECUTION_PLAN.md) encode the approved rules. Pilot screening is still not started; candidate-frame and data-handling pre-flight checks remain. Full benchmark construction, implementation, and external LLM processing are not authorized by these M0 defaults.
-
-## Pilot protocol-engineering update (2026-10-18)
-
-**Decision owner:** Project lead authorized protocol preparation; this entry records operational elaborations, not a change to or replacement of M0.  
-**Approval state:** Procedures are specified for final review; they are not frozen and do not clear external requirements.  
-**Decision:** Retain the M0 seed `20261017`, approximately 40 ADRs / 10 public repositories, at least 8-repository aim, date-band and shortfall rules, labels, temporal proxy policy, annotation minimum, one conditional expansion, and joint feasibility gate. Specify deterministic SHA-256 ranking, canonical frame serialization, provenance capture, and a hashed protocol manifest rather than relying on an unspecified PRNG or mutable export. Define a fixed GitHub code-search query set as the fallback without executing it or replacing the preferred ADRMiner source. Specify least-privilege four-role data handling and calibration/versioning procedures as proposals pending approval.
-
-**Rationale and constraints:** These details make the intended workflow reproducible without altering approved sample or feasibility defaults. The preflight checklist remains 6 PASS / 10 UNRESOLVED / 0 FAIL. The fallback is not authorized for use until ADRMiner's status is resolved and applicable terms/review plus project-lead authorization are recorded. Proposed storage, access, retention, publication, and deletion controls are not legal, ethics, or security clearance. No candidate search, collection, annotation, dependency installation, or implementation occurred.
-
-During final protocol review, GitHub's official [REST Search documentation](https://docs.github.com/en/rest/search/search#search-code) and [legacy code-search syntax documentation](https://docs.github.com/en/search-github/searching-on-github/searching-code) were opened. The path-only draft queries were invalid for the code-search API; they were corrected to include `adr in:path`. Official docs also identify authentication, rate limits, 1,000-result caps, and index coverage exclusions, now recorded in the execution plan. No search query was run; endpoint behavior, query result adequacy, source terms, and rights remain unverified. In addition, illustrative synthetic worked examples were removed from the annotation guidelines; calibration remains limited to genuine eligible pilot cases after authorization.
-
-## Initial metadata-only discovery attempt (2026-10-18)
-
-**Decision owner:** Project lead authorized a narrowly scoped metadata-only discovery attempt; this does not authorize pilot screening or ADR-content collection.  
-**Outcome:** Blocked before query execution. `Get-Command gh` found that GitHub CLI is not installed in the current environment, so the required `gh auth status` check could not be run. No authentication method was substituted, no token was accessed or logged, and no GitHub query was sent.  
-**Record:** Seven predeclared queries attempted: 0; results: 0; unique candidates: 0; repositories with declared licenses: 0; partial/failed queries: 0 query responses (all seven remain unattempted). No raw search-response metadata, candidate output, or response manifest was created because none exists.  
-**Consequence:** PF-03 remains `UNRESOLVED`; full pilot remains `NOT STARTED`, and ADR-content retrieval remains blocked by source-rights/data-handling and other outstanding preflight gates. Resume only after the approved access check is possible; do not bypass the missing-CLI/authentication requirement or silently use another discovery frame.
-
-## Metadata-only discovery execution (2026-10-18)
-
-**Decision owner:** Project lead authorized the limited metadata-only query run; this does not authorize pilot sampling, screening, or ADR-content retrieval.  
-**Authentication:** `gh auth status` succeeded. No token was displayed, saved, or logged.  
-**Queries and outcome:** All seven exact query strings in [PILOT_EXECUTION_PLAN.md](../research/PILOT_EXECUTION_PLAN.md) were attempted with `gh search code --limit 1000 --json repository,path,sha,url`. The five path queries and `filename:adr-001.md` failed with GitHub code-search API rate-limit errors; no result arrays were retained for those invocations. `filename:adr.md` returned 1,000 metadata rows and reached the CLI result limit, so it is partial. `gh search code` uses GitHub's legacy search engine; the CLI output does not expose page numbers, `total_count`, or `incomplete_results`. No retry was made after rate-limit responses.
-**Invocation diagnostics:** Before the seven protocol executions, a CLI argument-tokenization probe of the first query with `--limit 1` returned one result; only the count/field names were observed and that row was not persisted or included in discovery totals. An initial malformed single-argument invocation returned HTTP 422, and a separate `gh api search/code` endpoint probe returned HTTP 404. These diagnostics were not substitutes for or additions to the seven protocol query records; they are recorded separately in the manifest. No source content was requested.
-**Deduplicated data:** The retained partial query output contains 618 unique repository/path candidates across 504 repositories, deduplicated on lower-case repository name and NFC-normalized slash-separated path. Each candidate preserves query ID and search positions. Repository metadata was retrieved for all 504, including default branch, archived/fork status, SPDX license identifier, and current default-branch commit/tree object IDs where available. A declared SPDX identifier was returned for 269 repositories. A GitHub repository license identifier does not establish coverage of the matched ADR text. Candidate paths were not checked against the captured tree; snapshot path verification is explicitly not performed.
-**Artifacts and integrity:** Metadata-only files are under `data/pilot/metadata_discovery/2026-10-18/`: `query-06.json`, `candidates.json`, `repositories.json`, and `manifest.json`. The manifest records exact queries, times, command outcomes, errors, output hashes, limits, and the unavailable CLI page/envelope fields. No ADR contents, snippets, README/license text, commits/issues/PR text, or sample/annotation records were retrieved or created. The nine pilot templates and M0 decision record were not edited.
-**Consequence:** This partial discovery does not clear PF-03 or any other unresolved preflight item. It is not exhaustive, not a selected sample, and not full pilot execution. Pilot remains `NOT STARTED`; full content collection remains blocked by unresolved source rights/terms, ethics, privacy/security, and other gates.
-
-## Rate-limit recovery and merged metadata frame (2026-10-18)
-
-Before each retry of q01-q05 and q07, `gh api rate_limit` was checked for the authenticated `code_search` resource. Where fewer than 10 requests remained, execution waited until the reported reset plus a 10-second margin, checked again, then issued one sequential retry. No retry was repeated after an error. All six retries returned data: q01-q04 and q07 returned 1,000 records each (partial at the CLI cap), and q05 returned 926. q06 was preserved unchanged at 1,000 partial results. The initial q01-q05/q07 rate-limit failures remain separately recorded in the manifest.
-
-The merged output has 5,531 unique repository/path candidates across 3,179 repositories. Candidate IDs are deterministic SHA-256 prefixes of normalized repository/path keys; all query IDs and original within-query positions are retained. Existing metadata for 504 repositories was reused; 2,675 new repositories were queried via GraphQL, 2,655 resolved and 20 did not. In total, 3,159 repositories have metadata records and 1,795 returned SPDX license IDs. Missing SPDX metadata is not interpreted as proof no license exists. Current default-branch commit/tree IDs and default branch were recorded for successfully resolved repositories where provided, but candidate paths were not validated against those trees.
-
-Output files are under `data/pilot/metadata_discovery/2026-10-18/`: six retry responses (`q01-retry-01.json` through `q05-retry-01.json`, plus `q07-retry-01.json`), preserved `query-06.json`, initial-frame snapshots `candidates-initial.json` and `repositories-initial.json` reconstructed with hashes matching the prior outputs, rebuilt `candidates.json` and `repositories.json`, and the updated `manifest.json`. The manifest retains original failures, retry rate checks/timestamps/counts/errors, hashes, GraphQL metadata batches, and limitations. Six queries are capped at 1,000; q05 returned 926. The CLI omits page totals and `incomplete_results`, so the combined frame is preliminary and non-exhaustive. No content was retrieved, no pilot sample was selected, the nine templates and M0 record remain untouched, and the pilot remains `NOT STARTED`.
-
-## Metadata candidate-frame audit (2026-10-18)
-
-The requested audit read all seven retained query-result JSON files and verified their byte-level SHA-256 digests against the manifest before analysis. Recalculation matched the manifest and merged candidate file: 6,926 result rows, 5,531 unique normalized repository/path pairs, and 3,179 repositories. Per-query unique candidates were q01 853, q02 660, q03 887, q04 945, q05 827, q06 618, and q07 756. There were 15 candidates returned by multiple queries; 5,516 appeared in one query. Nonzero pairwise overlaps are reported in `data/pilot/metadata_discovery/2026-10-18/metadata-frame-audit.json`.
-
-Lexical path-only classification produced 3,141 strong filename indicators, 2,121 strong directory indicators, and 269 ambiguous `adr` substring matches. This is not file/ADR verification. Of 3,179 repository records, 3,159 resolved and 20 remained unresolved; 1,795 resolved repositories returned an SPDX identifier. Resolved archived/fork flags were all false, but remain unknown for the 20 unresolved repositories. 210 repositories have at least four candidate paths, a preliminary volume signal only. Six queries are capped, the engine is legacy, and paths were not verified against current trees.
-
-**Assessment:** The observed volume appears adequate to proceed to a separately authorized source-eligibility review, but it does not establish eligible ADR volume, rights, data handling, or pilot readiness. The pilot remains `NOT STARTED`; preflight remains 6 PASS / 10 UNRESOLVED / 0 FAIL. No sample or content was selected/retrieved. Details are in `data/pilot/metadata_discovery/2026-10-18/metadata-frame-audit.md` and `.json`; the audit did not modify any source frame or raw response.
-
-**Required follow-up:** Resolve the written institutional ethics, source-rights/platform-terms, and information-security/privacy questions in [PILOT_PREFLIGHT_CHECKLIST.md](../research/PILOT_PREFLIGHT_CHECKLIST.md); then complete final protocol review, guideline calibration, role assignment, manifest, and readiness evidence before any candidate search. See [PILOT_EXECUTION_PLAN.md](../research/PILOT_EXECUTION_PLAN.md) and [ANNOTATION_GUIDELINES.md](../research/ANNOTATION_GUIDELINES.md) for the operational details.
-
-## Recorded-tree candidate-path verification (2026-10-18)
-
-**Decision owner:** Project lead authorized this metadata-only verification task.  
-**Decision status:** Evidence milestone; no M0 default or pilot gate changed.
-
-From the metadata audit, the review group was limited to repositories with at least four candidate paths, successful repository metadata, and a returned SPDX identifier. Sequential Git tree metadata requests used each saved `current_tree_sha`. All 128 root tree SHAs matched the recorded values, all responses were complete (`truncated: false`), and all 1,253 candidate paths appeared exactly in their recorded trees. Four local UTF-8 response-decoding errors were retried successfully; no API failures remained. No blobs or source contents were requested.
-
-This confirms path presence only for the saved tree snapshots. It does not establish that paths are ADRs, that current content matches an earlier search result, or that a repository-level SPDX identifier covers an ADR file. The 128 repositories are a preliminary metadata-review group, not an eligible set or final sample. The discovery frame remains partial and all applicable rights/terms, ethics, privacy/security, and pilot-readiness blockers remain open. The feasibility pilot remains `NOT STARTED`; preflight remains 6 PASS / 10 UNRESOLVED / 0 FAIL. M0 and its sampling defaults are unchanged.
-
-Evidence: [candidate-path-verification.md](../../data/pilot/metadata_discovery/2026-10-18/candidate-path-verification.md), [candidate-path-verification.json](../../data/pilot/metadata_discovery/2026-10-18/candidate-path-verification.json), and the input [metadata-frame-audit.json](../../data/pilot/metadata_discovery/2026-10-18/metadata-frame-audit.json). The verification JSON records input hashes, per-tree projected-metadata SHA-256 digests, request timestamps, quota checks, and retry history. Output SHA-256: JSON `270ee69a9bd374a8d974db099423bf7cc648c3eceb7165406a6a114717543342`; Markdown `185e7909645e63b0da56af957a02e78ecc5a494f1439731e91394c944987d1c8`.
-
-**Recommendation:** Proceed only to a separately authorized source-eligibility step after applicable rights/terms and data-handling decisions are resolved; do not treat tree-path presence as authorization to retrieve ADR content or as pilot readiness.
-
-## Preliminary source-license scope review (2026-10-18)
-
-**Decision owner:** Project lead authorized this bounded license/notice-document review.  
-**Decision status:** Evidence milestone only; no license or institution is declared legally cleared, and no M0 default or pilot gate changed.
-
-The 128 repositories / 1,253 candidate paths from the saved tree-verification group were reviewed at their recorded `snapshot_tree_sha` values. The final scoped review retrieved 161 root/ancestor license or notice documents and licensing metadata. Tree and blob source URLs, timestamps, document hashes, limited text excerpts, candidate-path scope associations, repository SPDX comparisons, rate-limit checks, and limitations are recorded in the output artifacts. No ADR, README, source-code, commit, issue, or pull-request content was retrieved.
-
-Preliminary repository classifications: 51 `LIKELY_COMPATIBLE`, 60 `LICENSE_SCOPE_AMBIGUOUS`, 4 `NO_APPLICABLE_LICENSE_FOUND`, 13 `RESTRICTIVE_OR_NONSTANDARD_TERMS`, and 0 `REVIEW_FAILED`. GitHub returned 97 SPDX license identifiers other than `NOASSERTION` and 31 `NOASSERTION` values. These metadata values do not establish that a candidate ADR is covered. `LIKELY_COMPATIBLE` is a technical triage label, not legal advice, license clearance, or institutional approval; ambiguous/restrictive results require the appropriate rights review, and a scoped scan finding no applicable text does not prove that no license exists elsewhere.
-
-Evidence: [source-license-review.md](../../data/pilot/metadata_discovery/2026-10-18/source-license-review.md) and [source-license-review.json](../../data/pilot/metadata_discovery/2026-10-18/source-license-review.json), checked against [metadata-frame-audit.json](../../data/pilot/metadata_discovery/2026-10-18/metadata-frame-audit.json), [candidate-path-verification.json](../../data/pilot/metadata_discovery/2026-10-18/candidate-path-verification.json), [candidates.json](../../data/pilot/metadata_discovery/2026-10-18/candidates.json), and [repositories.json](../../data/pilot/metadata_discovery/2026-10-18/repositories.json). An incomplete exploratory pass briefly fetched some license-named documents outside candidate-path scope; it was stopped, discarded, and excluded from the final review counts. Output SHA-256: JSON `fda32f7a14afe8981ef030113206cbb88050cf355b5dd008180205b3e49863b0`; Markdown `b5da99d845f05528768483fac131082c95f7ecdcb2819b39aa75a6c102a95c9c`.
-
-The preflight tally remains 6 PASS / 10 UNRESOLVED / 0 FAIL, full-content collection remains blocked pending applicable rights/terms and data-handling decisions, and the feasibility pilot remains `NOT STARTED`. The next step is to obtain written institutional and rights/platform-terms determinations, then authorize a separate source-eligibility decision using a predeclared rule for ambiguous/restrictive cases.
-
-## Source-license classification audit (2026-10-18)
-
-**Decision owner:** Project lead authorized this saved-evidence-only classification audit.  
-**Decision status:** Evidence audit and proposed technical-triage corrections; no legal or institutional approval, M0 change, or pilot-gate change.
-
-All 128 source-license review classifications were checked against the saved review JSON/Markdown and existing metadata only. No network requests or new repository content were used. The audit confirmed 126 classifications as supported by the saved evidence, identified 2 potential misclassifications, and found 0 cases with insufficient saved evidence to assess. Original classifications remain unchanged in the source-review artifact: 51 `LIKELY_COMPATIBLE`, 60 `LICENSE_SCOPE_AMBIGUOUS`, 4 `NO_APPLICABLE_LICENSE_FOUND`, 13 `RESTRICTIVE_OR_NONSTANDARD_TERMS`, and 0 `REVIEW_FAILED`.
-
-The audit separately proposes: (1) `architecture-decision-record/architecture-decision-record` from `RESTRICTIVE_OR_NONSTANDARD_TERMS` to `LICENSE_SCOPE_AMBIGUOUS`, because the recorded CC BY-NC-SA condition depends on personal authorship that is not established for the candidate ADRs; and (2) `kalamdb/KalamDB` from `LICENSE_SCOPE_AMBIGUOUS` to `LIKELY_COMPATIBLE`, because the saved `.reuse/dep5` `Files: *` / `Apache-2.0` declaration matches the candidate paths and the saved root license is Apache-2.0. Proposed category counts are 52 `LIKELY_COMPATIBLE`, 60 `LICENSE_SCOPE_AMBIGUOUS`, 4 `NO_APPLICABLE_LICENSE_FOUND`, and 12 `RESTRICTIVE_OR_NONSTANDARD_TERMS`. These are technical-screen proposals only, not legal clearance.
-
-Semantic checks passed for candidate-to-license path mappings, the BSL/MIT conflict in `sachinbhirud1998/Crystal`, candidate-associated nonstandard/restrictive signals, NOTICE/PATENTS handling, no-applicable-scan wording, and both saved REUSE records. In particular, NOTICE documents do not establish permission to reuse narrative ADRs; the restrictive signal in GuavaCheck's `NOTICE.md` was not used as the basis for its classification, which is independently supported by candidate-associated proprietary `LICENSE.md`. The saved `nebularis/lattice` REUSE patterns do not match its candidate paths. All repository-level SPDX values remain distinct from file-scope evidence.
-
-Evidence: [source-license-classification-audit.md](../../data/pilot/metadata_discovery/2026-10-18/source-license-classification-audit.md), [source-license-classification-audit.json](../../data/pilot/metadata_discovery/2026-10-18/source-license-classification-audit.json), and unchanged [source-license-review.json](../../data/pilot/metadata_discovery/2026-10-18/source-license-review.json). Audit SHA-256: JSON `e49b05848daa8aa7b721198ec56f37a28b6996e5fc894c25f95b3ebb15b1f71c`; Markdown `0218372248790f56dadea1668a87875192136a197137160088cefe52189d0ada`.
-
-The preflight tally remains 6 PASS / 10 UNRESOLVED / 0 FAIL; full-content collection remains blocked pending applicable rights/terms and data-handling decisions; and the feasibility pilot remains `NOT STARTED`. The next step is to obtain the appropriate rights/platform-terms and institutional data-handling determinations, then authorize a separate source-eligibility decision. No repository or document is declared legally cleared.
-
-## Rights and data-handling gate review (2026-10-18)
-
-**Decision owner:** Project lead authorized preparation of this evidence-based readiness review.  
-**Decision status:** Gate assessment only; no legal opinion, platform approval, ethics determination, license clearance, M0 change, or authorization to collect ADR text.
-
-Five official sources were reviewed on 2026-10-18: GitHub Acceptable Use Policies §§7-8, GitHub Terms of Service §H, GitHub General Privacy Statement, GitHub repository licensing guidance, and the SPDX License List. The AUP expressly states that researchers may use public, non-personal information from the Service for research only if resulting publications are open access; the provision applies whether information is scraped, collected through the API, or otherwise obtained. The project goal includes preparing a research paper, but the reviewed records establish no open-access commitment, publication route, venue, or funding plan; M0 leaves venue choice undecided. This condition must not be assumed satisfied.
-
-The gate matrix records 5 `UNRESOLVED` items (publication/platform conditions, minimization, storage, ethics), 3 `BLOCKED` items (source/file-level rights, external AI transfer, and collection authorization), and 1 `PASS` limited to internal metadata-only/design fallback. It distinguishes GitHub visibility and platform/API terms from permission under a particular file's license. The source-license screen and its classification audit remain preliminary technical evidence only: no ADR or repository is declared legally cleared. GitHub Privacy Statement examples make contributor handles, names, emails, content, and profile information plausible personal-data risks; data minimization and institutional privacy review remain required. The proposed encrypted restricted storage, four individual role accounts/MFA, controlled backups, proposed 30-day raw-text deletion, and removal-request workflow are not approved arrangements. External LLM processing remains disabled under M0.
-
-Before ADR retrieval, resolve the publication/open-access condition, obtain source/file-specific rights guidance, receive written institutional ethics and privacy/security/data-governance determinations, approve and verify actual storage/access/backup/retention/deletion controls, assign roles, freeze the protocol/manifest, and obtain explicit project-lead authorization. Third-party transfer additionally requires all rights, provider terms/retention, privacy, security, prompt-injection, and data-handling reviews and an explicit documented project-lead exception. No candidate search, source retrieval, sample selection, annotation, or pilot execution was performed for this review.
-
-Evidence: [rights-data-handling-gate.md](../../data/pilot/metadata_discovery/2026-10-18/rights-data-handling-gate.md) and [rights-data-handling-gate.json](../../data/pilot/metadata_discovery/2026-10-18/rights-data-handling-gate.json). SHA-256: JSON `8b90bcc1c6f596456d23713f475ab55a0a25ac20b4ab04e0b27a3bbf6e21122b`; Markdown `bf24b4783db0a824b3e5f5ac8df4cf7a71684b0b8366eae6cc00b6e9deb6828f`.
-
-The feasibility pilot remains `NOT STARTED`, and preflight remains 6 PASS / 10 UNRESOLVED / 0 FAIL. M0 and the source-license classification audit are unchanged. The next permissible action is to obtain written institutional determinations and have the project lead document publication intent/open-access route while continuing only internal protocol work on existing metadata.
-
-## Open-access publication-route commitment (2026-10-18)
-
-**Decision owner:** Project lead.  
-**Decision status:** Confirmed intent to pursue open access; no route secured, policy condition verified, or collection authorized.
-
-The project lead confirmed a commitment to **pursue an open-access publication route** for any resulting DriftWatch research paper, through a credible route that provides open access. This does not commit the project to pay publication fees. Investigate credible no-mandatory-fee options first, without assuming any venue qualifies. No specific journal, conference, publisher, repository-deposit route, fee arrangement, or publication license has been selected or verified.
-
-This commitment does not itself establish that the GitHub AUP research-use condition is satisfied, and it provides no license to use repository contents or personal information. It is not legal advice, ethics approval, privacy/security approval, or permission to retrieve or store ADR text. The publication/platform gate remains `UNRESOLVED` until a compliant route and its conditions are verified. M0 and the preflight tally are unchanged; the feasibility pilot remains `NOT STARTED`.
-
-**Next action:** Identify and verify a credible, compliant open-access route, including fee and licensing conditions, prioritizing investigation of no-mandatory-fee options; then obtain any needed institutional interpretation. Continue no source-content retrieval unless all applicable gates are separately resolved and collection is explicitly authorized.
-
-Evidence: [rights-data-handling-gate.md](../../data/pilot/metadata_discovery/2026-10-18/rights-data-handling-gate.md) and [rights-data-handling-gate.json](../../data/pilot/metadata_discovery/2026-10-18/rights-data-handling-gate.json). SHA-256: JSON `75769b7cc3dcdb75c2bb24f0db88e9ffe2e53e1e2451a53943c4fb5f82f4389e`; Markdown `6c45eade4e0af5f03f17e5f9349202e77ce9f0eb363cd1e5145b306d067555b9`.
-
-## Preliminary open-access route comparison (2026-10-18)
-
-**Decision owner:** Project lead.  
-**Decision status:** Preliminary comparison only; no venue selected, no route secured, and route verification remains `UNRESOLVED`.
-
-The project lead continues to pursue an open-access publication route for any resulting DriftWatch paper, without committing to pay publication fees. EASE 2027 is the provisional primary venue to investigate because its official research track covers empirical software engineering, architecture, maintenance, repository mining, benchmarking, and evaluation. Its official page lists an abstract deadline of 15 January 2027 and a full-paper deadline of 22 January 2027; accepted papers use ACM ICPS open-access publishing. ACM's published ICPS list pricing is recorded as a preliminary signal of US$1,000, or US$700 for ACM/SIG members, not as the final EASE-specific charge. Current EASE charges, ACM Open/ONOS eligibility, discounts/waivers, and conference registration/presentation costs must be verified before any submission recommendation.
-
-JOSS is recorded as a potential later software-paper route, not a replacement for the main empirical DriftWatch paper. Its comparison signals are diamond open access, zero publication fees, CC BY 4.0 papers, and requirements for meaningful research software, an OSI-approved open-source license, feature completeness, maintainability, and six months of public development history for privately developed projects. ONOS describes ACM read-and-publish coverage for eligible participating institutions, but DriftWatch's college eligibility remains unverified and must be confirmed through authoritative institutional or ONOS channels.
-
-This comparison does not resolve source rights, ethics, privacy, security, data handling, or GitHub AUP conditions. M0 remains unchanged; the pilot remains `NOT STARTED`; preflight remains 6 PASS / 10 UNRESOLVED / 0 FAIL. No ADR contents were retrieved, no candidate search or sample selection was performed, and no venue decision was made.
-
-**Next action:** Verify EASE-specific charges and publication conditions, confirm ONOS/ACM Open institutional eligibility, verify JOSS requirements if a later software route is considered, and obtain the required institutional determinations before any ADR retrieval.
-
-Evidence: [rights-data-handling-gate.md](../../data/pilot/metadata_discovery/2026-10-18/rights-data-handling-gate.md), [rights-data-handling-gate.json](../../data/pilot/metadata_discovery/2026-10-18/rights-data-handling-gate.json), [EASE 2027](https://conf.researchr.org/track/ease-2027/ease-2027-papers), [ACM APC list pricing](https://prod-libraries.acm.bloomreach.cloud/acmopen/apc-list-pricing), [JOSS](https://joss.theoj.org/about), [ONOS APC support](https://www.onos.gov.in/apc-support), [ONOS how to join](https://www.onos.gov.in/how-to-join), and [GitHub AUP](https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies). Direct ACM pricing retrieval returned HTTP 403; this limitation is recorded in the gate artifact. SHA-256: JSON `117bbfcfe68f20387a779ba027dcc9db52ad90cce6a07195ff08cf094ee42ed8`; Markdown `888a10274b4b6f0779707202ea0886d8e7b90ce5cb899943cd4bcf998a6f83a9`.
-
-## Local Git baseline (2026-10-18)
-
-The existing DriftWatch workspace was initialized as a local Git repository on branch `main`; no remote was configured and no network operation or push occurred. The initial commit succeeded:
-
-- Commit: `c59aece` — `chore: establish DriftWatch baseline`
-- Included paths: 65
-- Git identity was already configured; no identity was fabricated.
-- Staged review found no credentials, private keys, virtual environments, caches, or unrelated personal files.
-- `.gitignore` excludes Python bytecode/caches, virtual environments, local environment/credential files, temporary files, and editor/OS noise while preserving approved `data/` templates and provenance artifacts.
-
-`git diff --cached --check` returned exit status 2 because existing Markdown records contain intentional trailing spaces for hard line breaks. Those unrelated formatting markers were preserved rather than rewritten. The workspace is inside OneDrive, which may introduce synchronization or file-locking concerns; it was not moved. The initial baseline commit predates this record entry, so this entry is pending a follow-up local documentation commit. Pilot status remains `NOT STARTED`, preflight remains 6 PASS / 10 UNRESOLVED / 0 FAIL, and M0 is unchanged.
-
-## Core domain contracts implemented (2026-10-18)
-
-**Decision owner:** Project lead authorized the first tested engineering component within the existing protocol scope.  
-**Decision status:** Implemented and verified; this does not authorize repository-content collection or pilot execution.
-
-Implemented dependency-free typed Python contracts in [src/driftwatch/domain.py](../../src/driftwatch/domain.py) for assumption records, evidence artifacts, evidence-pair relations, search/retrieval outcomes, temporal eligibility, and evidence bundles. The contracts use the exact approved relation, aggregate-status, retrieval-outcome, temporal-eligibility, cutoff-basis, source-type, and temporal-basis vocabularies; preserve source provenance, snapshot/revision identifiers, timestamps, proxy-relative cutoffs, and relation traceability; reject invalid types, unsupported labels, missing required fields, naive timestamps, and inconsistent retrieval counts. JSON serialization/deserialization is supported for evidence bundles.
-
-No aggregate-status computation, retrieval pipeline, LLM judgment, collection workflow, or external content transfer was implemented. In particular, `NO_EVIDENCE_FOUND`, `PARTIAL`, and `RETRIEVAL_FAILED` remain distinct and no outcome is converted into `CONTRADICTED`. The unresolved details identified by the data dictionary remain open, including final aggregation/adjudication semantics and source-specific rights/data handling.
-
-Initial validation command: `PYTHONPATH=src python -m unittest discover -s tests -v` — 7 tests passed, 0 failed before the independent hardening review. The feasibility pilot remains `NOT STARTED`; preflight remains 6 PASS / 10 UNRESOLVED / 0 FAIL; M0 is unchanged.
-
-## Independent domain-contract review and hardening (2026-10-18)
-
-Three independent read-only reviews were performed for protocol conformance, test coverage, and Python engineering quality. Confirmed defects were fixed: enum values and ISO timestamps are normalized on construction; approved assumption atomicity/checkability fields and evidence-relation join fields are represented; SHA fields require 40 hexadecimal characters; bundle member types and cross-record case/bundle references are validated; and malformed deserialization shapes consistently raise `ValidationError`. No unsupported aggregation, adjudication, retrieval, or collection behavior was added.
-
-The hardened validation command remains `PYTHONPATH=src python -m unittest discover -s tests -v` and now passes 11 tests with 0 failures. `python -m compileall -q src tests` and the documented package import check also pass. The reviews identified broader pilot-schema entities (repository frame, ADR sampling, assessments/adjudication, and funnel records) that remain outside this first component; they are not silently inferred or implemented here. The feasibility pilot remains `NOT STARTED`; preflight remains 6 PASS / 10 UNRESOLVED / 0 FAIL; M0 is unchanged.
-
-## Package-layout verification (2026-10-18)
-
-The actual filesystem contains `src/driftwatch/__init__.py` and `src/driftwatch/domain.py`; it does not contain `src/driftwatch/init.py`. The documented `PYTHONPATH=src` import resolves to `src/driftwatch/__init__.py`. No package-layout correction or domain implementation change was needed.
-
-## Decision update procedure
-
-Add dated entries with decision owner, alternatives, rationale, evidence links, approval state, and consequences. Do not overwrite earlier decisions; record supersession. Update linked research/architecture documents and [PROJECT_STATUS.md](../../PROJECT_STATUS.md) when a decision changes a gate or evidence-backed status.
+Assessment jobs bind immutable source/review digests, sequence and actual information availability; later records create a new input rather than rewriting an earlier result. Missing human review/specification, unverified chronology or incomplete in-scope evidence produce BLOCKED with no aggregate status. A verified first-parent file-addition proxy is an explicitly qualified alternative to unknown adoption time; it never proves post-adoption applicability. Eligible finalized human relations use the unchanged conservative legacy rule, with local reviewer independence/research-reference validity still unverified. Compare real imported file versions without automatically transferring interpretations/labels or inferring decision identity. The actual live case is blocked; full positive finalized-human and source-mutation acceptance remain open in P2a.

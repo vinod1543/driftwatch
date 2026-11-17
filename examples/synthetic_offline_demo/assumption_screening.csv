@@ -1,0 +1,2 @@
+case_id,repository_id,adr_id,assumption_id,original_adr_span,normalized_assumption,explicit_or_inferred,atomicity,checkability,observable_implication,plausible_evidence_source,screening_reason,reviewer_id,guideline_version
+TEST SYNTHETIC CASE,TEST SYNTHETIC REPOSITORY,TEST SYNTHETIC ADR,TEST SYNTHETIC ASSUMPTION,TEST SYNTHETIC ADR span,TEST SYNTHETIC service remains available,EXPLICIT,ATOMIC,CHECKABLE,TEST SYNTHETIC service remains available,TEST SYNTHETIC commit,TEST SYNTHETIC demonstration fixture,TEST SYNTHETIC reviewer,TEST SYNTHETIC guidelines-1

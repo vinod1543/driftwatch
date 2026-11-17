@@ -478,6 +478,8 @@ class EvidenceBundle:
         _required_text(self.provenance, "provenance")
         if self.cutoff_basis is CutoffBasis.UNKNOWN and self.cutoff_time is not None:
             raise ValidationError("cutoff_time must be None when cutoff_basis is UNKNOWN")
+        if self.cutoff_basis is not CutoffBasis.UNKNOWN and self.cutoff_time is None:
+            raise ValidationError("cutoff_time is required for a known cutoff_basis")
         evidence_ids = {item.evidence_id for item in self.evidence}
         if len(evidence_ids) != len(self.evidence):
             raise ValidationError("evidence_id values must be unique within the bundle")
@@ -510,6 +512,12 @@ class EvidenceBundle:
             raise ValidationError("every search outcome must reference the bundle case")
         if any(item.evidence_bundle_id != self.evidence_bundle_id for item in self.search_outcomes):
             raise ValidationError("search outcomes must reference the bundle")
+        if any(
+            item.cutoff_basis is not self.cutoff_basis
+            or item.cutoff_time != self.cutoff_time
+            for item in self.search_outcomes
+        ):
+            raise ValidationError("search outcomes must use the bundle cutoff")
         if self.aggregate_status is not None:
             object.__setattr__(
                 self,

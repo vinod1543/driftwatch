@@ -1,0 +1,423 @@
+"""Authenticated, loopback-first API for the first assessment vertical slice."""
+
+import hmac
+from contextlib import asynccontextmanager
+from typing import Annotated, Literal
+from uuid import UUID, uuid4
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.staticfiles import StaticFiles
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from .config import Settings
+from .contracts import AssessmentInput
+from .demo import demo_input
+from .local_git import LocalRepositoryError, RepositoryImport, registry, resolve_head
+from .models import Job
+from .operations import Operations
+from .reviewed_assessment import AssessmentRequest, AssessmentSpecInput, ReviewedAssessments
+from .reviews import ClaimInput, RelationInput, ResolutionInput, ReviewInvalid, Reviews
+from .reviews import public as public_review
+from .source_lineage import LineageRequest, prepare_lineage
+from .storage import CapacityExceeded, IdempotencyConflict, JobStateConflict, JobStore
+
+
+class ScheduleInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=100, pattern=r"\S")
+    payload: AssessmentInput
+    start_at: AwareDatetime
+    interval_seconds: int = Field(ge=10, le=86400)
+    catch_up_seconds: int = Field(default=3600, ge=0, le=604800)
+
+
+class ReplayInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_attempt: int = Field(ge=1)
+
+
+class ScheduleState(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool
+
+
+class RequestBoundary:
+    """Reject oversized or foreign-origin writes before JSON decoding."""
+
+    def __init__(self, app, max_bytes: int = 1_048_576):
+        self.app, self.max_bytes = app, max_bytes
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        if scope["method"] in {"POST", "PUT", "PATCH", "DELETE"}:
+            headers = dict(scope["headers"])
+            origin = headers.get(b"origin")
+            if origin and origin not in {
+                b"http://127.0.0.1:8000",
+                b"http://localhost:8000",
+                b"http://127.0.0.1:8010",
+                b"http://localhost:8010",
+                b"http://127.0.0.1:5173",
+                b"http://localhost:5173",
+            }:
+                return await JSONResponse({"detail": "Origin not allowed"}, status_code=403)(
+                    scope, receive, send
+                )
+            chunks, size = [], 0
+            while True:
+                event = await receive()
+                if event["type"] == "http.disconnect":
+                    return
+                chunk = event.get("body", b"")
+                size += len(chunk)
+                if size > self.max_bytes:
+                    return await JSONResponse({"detail": "Request exceeds 1 MiB"}, status_code=413)(
+                        scope, receive, send
+                    )
+                chunks.append(chunk)
+                if not event.get("more_body", False):
+                    break
+            consumed = False
+
+            async def replay():
+                nonlocal consumed
+                if consumed:
+                    return await receive()
+                consumed = True
+                return {
+                    "type": "http.request",
+                    "body": b"".join(chunks),
+                    "more_body": False,
+                }
+
+            return await self.app(scope, replay, send)
+        return await self.app(scope, receive, send)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings.from_env()
+    store = JobStore(settings)
+    operations = Operations(store)
+    reviews = Reviews(store)
+    reviewed_assessments = ReviewedAssessments(store)
+
+    @asynccontextmanager
+    async def lifespan(app):
+        yield
+        store.close()
+
+    app = FastAPI(
+        title="DriftWatch",
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+    )
+    app.state.store = store
+    app.add_middleware(RequestBoundary)
+    app.add_middleware(
+        TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
+    )
+    bearer = HTTPBearer(auto_error=False)
+
+    def authorize(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]):
+        if credentials is None or not hmac.compare_digest(
+            credentials.credentials.encode(), settings.api_key.encode()
+        ):
+            raise HTTPException(
+                401,
+                "A valid local API key is required",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+    @app.middleware("http")
+    async def response_headers(request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'"
+        )
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.exception_handler(SQLAlchemyError)
+    async def database_error(request, exc):
+        return JSONResponse(
+            {"detail": "Database unavailable; no successful assessment was implied"},
+            status_code=503,
+        )
+
+    @app.exception_handler(CapacityExceeded)
+    async def queue_full(request, exc):
+        return JSONResponse(
+            {"detail": "Workspace queue capacity reached"},
+            status_code=429,
+            headers={"Retry-After": "5"},
+        )
+
+    @app.exception_handler(LocalRepositoryError)
+    async def repository_configuration_error(request, exc):
+        return JSONResponse(
+            {"detail": "Local repository configuration is unavailable; inspect server setup"},
+            status_code=503,
+        )
+
+    @app.exception_handler(JobStateConflict)
+    async def state_conflict(request, exc):
+        return JSONResponse(
+            {"detail": "State or attempt changed; refresh before replay"}, status_code=409
+        )
+
+    @app.exception_handler(ReviewInvalid)
+    async def review_error(request, exc):
+        return JSONResponse({"detail": str(exc)}, status_code=422)
+
+    @app.exception_handler(IdempotencyConflict)
+    async def review_request_conflict(request, exc):
+        return JSONResponse(
+            {"detail": "Idempotency key belongs to different content"}, status_code=409
+        )
+
+    @app.get("/api/v1/repository-imports/{job_id}/reviews", dependencies=[Depends(authorize)])
+    def review_export(job_id: UUID):
+        value = reviews.export(str(job_id))
+        if value is None:
+            raise HTTPException(404, "Source import not found")
+        return value
+
+    ReviewKey = Annotated[
+        str, Header(alias="Idempotency-Key", min_length=1, max_length=128, pattern=r"^[!-~]+$")
+    ]
+
+    @app.post(
+        "/api/v1/repository-imports/{job_id}/claims",
+        status_code=201,
+        dependencies=[Depends(authorize)],
+    )
+    def create_claim(job_id: UUID, payload: ClaimInput, idempotency_key: ReviewKey):
+        value = reviews.create_claim(str(job_id), payload, idempotency_key)
+        if value is None:
+            raise HTTPException(404, "Source import not found")
+        return value
+
+    @app.post(
+        "/api/v1/claims/{claim_id}/annotations", status_code=201, dependencies=[Depends(authorize)]
+    )
+    def annotate(claim_id: UUID, payload: RelationInput, idempotency_key: ReviewKey):
+        value = reviews.annotate(str(claim_id), payload, idempotency_key)
+        if value is None:
+            raise HTTPException(404, "Source interpretation not found")
+        return value
+
+    @app.post(
+        "/api/v1/claims/{claim_id}/resolutions", status_code=201, dependencies=[Depends(authorize)]
+    )
+    def adjudicate(claim_id: UUID, payload: ResolutionInput, idempotency_key: ReviewKey):
+        value = reviews.resolve(str(claim_id), payload, idempotency_key)
+        if value is None:
+            raise HTTPException(404, "Source interpretation not found")
+        return value
+
+    def found(value):
+        if value is None:
+            raise HTTPException(404, "Record not found")
+        return value
+
+    @app.post(
+        "/api/v1/claims/{claim_id}/assessment-specs",
+        status_code=201,
+        dependencies=[Depends(authorize)],
+    )
+    def assessment_spec(claim_id: UUID, payload: AssessmentSpecInput, idempotency_key: ReviewKey):
+        return found(reviewed_assessments.create_spec(str(claim_id), payload, idempotency_key))
+
+    @app.get("/api/v1/claims/{claim_id}/assessment-context", dependencies=[Depends(authorize)])
+    def assessment_context(claim_id: UUID):
+        descriptor = found(reviewed_assessments.prepare(str(claim_id)))
+        with Session(store.engine) as session:
+            records = reviews._records(session, str(descriptor.import_job_id))
+            spec = next((r for r in records if r.id == str(descriptor.spec_id)), None)
+            runs = session.scalars(
+                select(Job)
+                .where(
+                    Job.workspace_id == settings.workspace_id,
+                    Job.kind == "reviewed_source_assessment",
+                    Job.payload["claim_id"].as_string() == str(claim_id),
+                )
+                .order_by(Job.created_at.desc(), Job.id)
+                .limit(10)
+            ).all()
+            return {
+                "descriptor": descriptor.model_dump(mode="json"),
+                "current_spec": public_review(spec) if spec else None,
+                "runs": [
+                    {
+                        "job": r.public(),
+                        "matches_current_review_set": r.payload.get("review_digest")
+                        == descriptor.review_digest,
+                    }
+                    for r in runs
+                ],
+            }
+
+    @app.post(
+        "/api/v1/claims/{claim_id}/assessments", status_code=202, dependencies=[Depends(authorize)]
+    )
+    def reviewed_assessment(claim_id: UUID, payload: AssessmentRequest):
+        descriptor = found(reviewed_assessments.prepare(str(claim_id), payload.spec_id))
+        result, created = store.enqueue_reviewed_assessment(descriptor)
+        return JSONResponse(
+            result,
+            status_code=202 if created else 200,
+            headers={"Location": f"/api/v1/jobs/{result['id']}"},
+        )
+
+    @app.post(
+        "/api/v1/repository-imports/{job_id}/lineage",
+        status_code=202,
+        dependencies=[Depends(authorize)],
+    )
+    def source_lineage(job_id: UUID, payload: LineageRequest):
+        descriptor = found(prepare_lineage(store, str(payload.previous_import_id), str(job_id)))
+        result, created = store.enqueue_lineage(descriptor)
+        return JSONResponse(
+            result,
+            status_code=202 if created else 200,
+            headers={"Location": f"/api/v1/jobs/{result['id']}"},
+        )
+
+    @app.get("/api/v1/operations/health", dependencies=[Depends(authorize)])
+    def operation_health():
+        return operations.health()
+
+    @app.get("/api/v1/jobs/{job_id}/attempts", dependencies=[Depends(authorize)])
+    def attempts(job_id: UUID):
+        return {"items": found(store.attempts(str(job_id)))}
+
+    @app.post("/api/v1/jobs/{job_id}/replay", dependencies=[Depends(authorize)])
+    def replay(job_id: UUID, payload: ReplayInput):
+        return found(store.replay(str(job_id), payload.expected_attempt))
+
+    @app.get("/api/v1/schedules", dependencies=[Depends(authorize)])
+    def schedules():
+        return {"items": operations.schedules()}
+
+    @app.post("/api/v1/schedules", status_code=201, dependencies=[Depends(authorize)])
+    def create_schedule(payload: ScheduleInput):
+        try:
+            return operations.create_schedule(
+                payload.name,
+                payload.payload,
+                payload.start_at,
+                payload.interval_seconds,
+                payload.catch_up_seconds,
+            )
+        except ValueError:
+            raise HTTPException(422, "Schedule specification or workspace limit invalid") from None
+
+    @app.patch("/api/v1/schedules/{schedule_id}", dependencies=[Depends(authorize)])
+    def schedule_state(schedule_id: UUID, payload: ScheduleState):
+        return found(operations.set_enabled(str(schedule_id), payload.enabled))
+
+    @app.get("/api/v1/schedules/{schedule_id}/windows", dependencies=[Depends(authorize)])
+    def windows(schedule_id: UUID):
+        return {"items": found(operations.windows(str(schedule_id)))}
+
+    @app.get("/api/v1/outbox", dependencies=[Depends(authorize)])
+    def outbox(limit: int = Query(default=50, ge=1, le=100)):
+        return {"items": operations.events(limit)}
+
+    @app.post("/api/v1/outbox/{event_id}/replay", dependencies=[Depends(authorize)])
+    def replay_event(event_id: UUID, payload: ReplayInput):
+        return found(operations.replay_event(str(event_id), payload.expected_attempt))
+
+    @app.get("/health/live")
+    def live():
+        return {"status": "ok", "service": "driftwatch", "version": "0.1.0"}
+
+    @app.get("/health/ready")
+    def ready():
+        if not store.ready():
+            raise HTTPException(503, "Database migrations are not current")
+        return {"status": "ready"}
+
+    @app.get("/api/v1/demo-case", dependencies=[Depends(authorize)])
+    def demo_case():
+        return demo_input().model_dump(mode="json")
+
+    @app.get("/api/v1/repositories", dependencies=[Depends(authorize)])
+    def repositories():
+        items = []
+        for name, root in registry(settings).items():
+            try:
+                items.append({"id": name, "head_sha": resolve_head(root), "state": "AVAILABLE"})
+            except (LocalRepositoryError, OSError, UnicodeError):
+                items.append({"id": name, "head_sha": None, "state": "UNAVAILABLE"})
+        return {"items": items}
+
+    @app.post("/api/v1/repository-imports", status_code=202, dependencies=[Depends(authorize)])
+    def import_repository(payload: RepositoryImport):
+        if payload.repository_id not in registry(settings):
+            raise HTTPException(404, "Approved repository not found")
+        result, created = store.enqueue_repository(payload)
+        return JSONResponse(result, status_code=202 if created else 200)
+
+    @app.get("/api/v1/repository-imports/{job_id}/export", dependencies=[Depends(authorize)])
+    def export_repository(job_id: UUID):
+        result = found(store.get(str(job_id)))
+        if result["kind"] != "local_repository_import" or result["status"] != "SUCCEEDED":
+            raise HTTPException(409, "A completed repository import is required")
+        return JSONResponse(
+            result["result"],
+            headers={"Content-Disposition": f'attachment; filename="repository-{job_id}.json"'},
+        )
+
+    @app.get("/api/v1/jobs", dependencies=[Depends(authorize)])
+    def jobs(
+        limit: int = Query(default=25, ge=1, le=100),
+        kind: Literal[
+            "offline_assessment",
+            "local_repository_import",
+            "reviewed_source_assessment",
+            "local_source_lineage",
+        ]
+        | None = None,
+    ):
+        return {"items": store.recent(limit, kind)}
+
+    @app.get("/api/v1/jobs/{job_id}", dependencies=[Depends(authorize)])
+    def job(job_id: UUID):
+        result = store.get(str(job_id))
+        if result is None:
+            raise HTTPException(404, "Job not found")
+        return result
+
+    @app.post("/api/v1/assessment-jobs", status_code=202, dependencies=[Depends(authorize)])
+    def submit(
+        payload: AssessmentInput,
+        idempotency_key: str | None = Header(
+            default=None, max_length=128, min_length=1, pattern=r"^[!-~]+$"
+        ),
+    ):
+        try:
+            result, created = store.enqueue(payload, idempotency_key or str(uuid4()))
+        except IdempotencyConflict:
+            raise HTTPException(409, "Idempotency key already belongs to different input") from None
+        return JSONResponse(
+            result,
+            status_code=202 if created else 200,
+            headers={"Location": f"/api/v1/jobs/{result['id']}"},
+        )
+
+    if settings.web_dir.is_dir():
+        app.mount("/", StaticFiles(directory=settings.web_dir, html=True), name="web")
+    return app

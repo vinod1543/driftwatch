@@ -149,4 +149,4 @@ Pilot feasibility is separate from sample-size justification for the eventual re
 
 ## Risks and controls
 
-Selection bias, survivorship/outcome bias, repository clustering, false temporal order, hindsight leakage, inconsistent assumption splitting, artifact access failure, and overinterpreted absence are primary risks. Pre-register selection and cutoff, screen before inspecting outcomes, preserve all funnel rows and negative retrieval results, double-annotate a subset, report per-repository results, and document deviations. See [RISKS_AND_MITIGATIONS.md](../planning/RISKS_AND_MITIGATIONS.md).
+Selection bias, survivorship/outcome bias, repository clustering, false temporal order, hindsight leakage, inconsistent assumption splitting, artifact access failure, and overinterpreted absence are primary risks. Pre-register selection and cutoff, screen before inspecting outcomes, preserve all funnel rows and negative retrieval results, double-annotate a subset, report per-repository results, and document deviations. See [RISKS_AND_MITIGATIONS.md](../archive/2026-11-03/planning/RISKS_AND_MITIGATIONS.md).

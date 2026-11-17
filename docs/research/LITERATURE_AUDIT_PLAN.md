@@ -4,7 +4,7 @@
 
 ## Evidence and status
 
-- **Confirmed:** The targeted first pass and dated follow-ups, including the project-lead v2 addendum, [independent close-match audit](DRIFTWATCH_INDEPENDENT_CLOSE_MATCH_AUDIT_2026-10-18.md), post-integration review, and [independent primary-source comparison memo](DRIFTWATCH_PRIMARY_SOURCE_COMPARISON_2026-10-18.md), are recorded in [LITERATURE_SEARCH_LOG.md](LITERATURE_SEARCH_LOG.md) and compared in [RELATED_WORK_MATRIX (1).md](<RELATED_WORK_MATRIX (1).md>). This integration read the local memo but did not independently reopen its linked external sources; verification depth remains source-specific and is stated per entry.
+- **Confirmed:** The targeted first pass and dated follow-ups, including the project-lead v2 addendum, [independent close-match audit](../archive/2026-11-03/research/DRIFTWATCH_INDEPENDENT_CLOSE_MATCH_AUDIT_2026-10-18.md), post-integration review, and [independent primary-source comparison memo](../archive/2026-11-03/research/DRIFTWATCH_PRIMARY_SOURCE_COMPARISON_2026-10-18.md), are recorded in [LITERATURE_SEARCH_LOG.md](LITERATURE_SEARCH_LOG.md) and compared in [RELATED_WORK_MATRIX.md](<RELATED_WORK_MATRIX.md>). This integration read the local memo but did not independently reopen its linked external sources; verification depth remains source-specific and is stated per entry.
 - **Proposed:** The search, screening, verification, and comparison process below.
 - **Open:** Systematic coverage across indexes and venues, complete backward/forward citation chasing, second-reviewer screening, and full-text comparisons for all close matches.
 - **Project-lead decision (2026-10-17):** M0 pilot working defaults are approved; the pilot remains not started pending execution pre-flight and data-handling readiness.
@@ -86,7 +86,7 @@ Verification labels in this plan follow the matrix: primary metadata/content ins
 
 ## Related-work matrix and search log
 
-The detailed comparison and per-entry verification statuses are maintained in [RELATED_WORK_MATRIX (1).md](<RELATED_WORK_MATRIX (1).md>). The dated queries, source routes, screening notes, and follow-up status are maintained in [LITERATURE_SEARCH_LOG.md](LITERATURE_SEARCH_LOG.md). These are current first-pass artifacts, not completed audit outputs: gaps and further work are recorded in both documents.
+The detailed comparison and per-entry verification statuses are maintained in [RELATED_WORK_MATRIX.md](<RELATED_WORK_MATRIX.md>). The dated queries, source routes, screening notes, and follow-up status are maintained in [LITERATURE_SEARCH_LOG.md](LITERATURE_SEARCH_LOG.md). These are current first-pass artifacts, not completed audit outputs: gaps and further work are recorded in both documents.
 
 ## Outputs and completion criteria
 
@@ -94,8 +94,8 @@ Deliver a reproducible search log, deduplicated candidate bibliography, inclusio
 
 ## Current audit artifacts
 
-- Comparison and verification-depth record: [RELATED_WORK_MATRIX (1).md](<RELATED_WORK_MATRIX (1).md>).
+- Comparison and verification-depth record: [RELATED_WORK_MATRIX.md](<RELATED_WORK_MATRIX.md>).
 - Dated query/source/screening trail: [LITERATURE_SEARCH_LOG.md](LITERATURE_SEARCH_LOG.md).
-- Exploratory pilot recommendation and limits: [FEASIBILITY_DECISION_MEMO.md](FEASIBILITY_DECISION_MEMO.md).
+- Exploratory pilot recommendation and limits: [FEASIBILITY_DECISION_MEMO.md](../archive/2026-11-03/research/FEASIBILITY_DECISION_MEMO.md).
 
 These artifacts document a targeted first pass only. The audit is not complete. M0 working defaults are approved by the project lead, but pilot execution remains subject to the operational pre-flight and data-handling readiness checks; the research contribution remains unresolved.

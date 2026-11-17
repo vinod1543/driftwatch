@@ -99,4 +99,4 @@ Independent pair labels are preserved as separate annotator records; aggregate s
 
 Record repository and snapshot/revision; ADR path/revision and original span; assumption normalized text plus explicit/inferred flag; decision cutoff and basis; evidence source type, stable path/URL/ID and revision; event and retrieval timestamps; exact relevant span or permitted hash/locator; search scope and outcome; annotator and guideline version; label and rationale; and any access, licensing, or temporal limitation.
 
-See [FEASIBILITY_PILOT.md](FEASIBILITY_PILOT.md) for screening and [DATA_MODEL.md](../architecture/DATA_MODEL.md) for a proposed representation.
+See [FEASIBILITY_PILOT.md](FEASIBILITY_PILOT.md) for screening and [DATA_MODEL.md](../archive/2026-11-03/architecture/DATA_MODEL.md) for a proposed representation.

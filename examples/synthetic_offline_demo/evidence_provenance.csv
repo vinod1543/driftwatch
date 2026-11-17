@@ -1,0 +1,2 @@
+evidence_id,search_id,source_type,source_id,url_or_path,revision_sha,created_time,updated_time,event_time,author_time,committer_time,merged_time,retrieved_time,relevant_span,temporal_basis,version_uncertainty
+TEST SYNTHETIC EVIDENCE,TEST SYNTHETIC SEARCH,COMMIT,TEST SYNTHETIC COMMIT,TEST SYNTHETIC offline fixture,bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb,2026-01-01T06:00:00Z,,2026-01-01T06:00:00Z,,2026-01-01T06:00:00Z,,2026-01-01T06:00:00Z,TEST SYNTHETIC evidence span,COMMITTER_TIME,

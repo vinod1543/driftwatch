@@ -1,0 +1,2 @@
+search_id,case_id,assumption_id,evidence_bundle_id,cutoff_time,cutoff_basis,snapshot_sha,artifact_classes,search_query_or_path,tool_version,search_started_utc,search_completed_utc,retrieval_outcome,returned_count,failure_or_exclusion_reason
+TEST SYNTHETIC SEARCH,TEST SYNTHETIC CASE,TEST SYNTHETIC ASSUMPTION,TEST SYNTHETIC BUNDLE,2026-01-01T03:00:00Z,ADR_RECORD_TIME_PROXY,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,COMMIT;DOCUMENTATION,TEST SYNTHETIC declared search,TEST SYNTHETIC tool-1,2026-01-01T04:00:00Z,2026-01-01T05:00:00Z,COMPLETED_WITH_RESULTS,1,
