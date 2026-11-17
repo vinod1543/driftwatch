@@ -72,6 +72,8 @@ class FakeSource:
 
     def query_range(self, query, start, end, step):
         self.queries.append(query)
+        if query.startswith("max(timestamp("):
+            return [(ts, ts) for ts, _ in self.samples]  # raw scrape times
         return self.samples
 
 
@@ -167,6 +169,17 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(self.check([], exists=False).reason, ReasonCode.SCOPE_NOT_OBSERVED)
         self.assertEqual(self.check([]).reason, ReasonCode.NO_DATA)
         self.assertEqual(self.check([], fail=True).reason, ReasonCode.QUERY_FAILED)
+
+    def test_freshness_uses_raw_scrapes_not_derived_series(self):
+        class SmearingSource(FakeSource):
+            def query_range(self, query, start, end, step):
+                if query.startswith("max(timestamp("):
+                    return [(ts, ts) for ts, _ in self.samples if ts <= T - 120]
+                return self.samples
+
+        verdict = evaluate(spec(), SmearingSource(series(lambda ts: 80.0)), T)
+        self.assertEqual(verdict.reason, ReasonCode.STALE)
+        self.assertEqual(verdict.newest_sample_age_seconds, 120)
 
     def test_nan_and_out_of_window_samples_ignored(self):
         samples = [(T - 5000, 999.0)] + series(lambda ts: float("nan") if ts < T - 60 else 80.0)

@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 5s
+  scrape_timeout: 4s
+  evaluation_interval: 5s
+
+scrape_configs:
+  # Targets and their env labels live in targets/*.json so the scenario controller
+  # can withdraw a target (telemetry outage) without touching the service.
+  - job_name: sockshop
+    metrics_path: /metrics
+    file_sd_configs:
+      - files: ["/etc/prometheus/targets/*.json"]
+        refresh_interval: 5s

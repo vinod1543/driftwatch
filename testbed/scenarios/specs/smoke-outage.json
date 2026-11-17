@@ -1,0 +1,11 @@
+{
+  "scenario_id": "smoke-outage",
+  "purpose": "ENGINEERING_SMOKE - verifies telemetry withdrawal while traffic continues; not research data",
+  "loads": [
+    {"name": "catalogue-prod", "network": "prod", "target": "http://catalogue", "paths": ["/catalogue"],
+     "phases": [{"rate": 80, "seconds": 150}]}
+  ],
+  "telemetry_actions": [
+    {"at_seconds": 30, "action": "withdraw", "file": "prod", "target": "catalogue-prod:80"}
+  ]
+}

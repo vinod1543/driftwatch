@@ -58,23 +58,46 @@ class PrometheusSource:
             return []
         return [(float(ts), float(value)) for ts, value in result[0].get("values", [])]
 
-    def metric_catalog(self) -> list[dict[str, Any]]:
-        """Metric names with type/help and observed label names, for translation prompts."""
+    def metric_catalog(self, *, exclude_prefixes: tuple[str, ...] = ()) -> list[dict[str, Any]]:
+        """Metric names with type/help and observed label names, for translation prompts.
+
+        Histograms are listed with their queryable sub-series: ``<name>`` (histogram,
+        for quantiles), ``<name>_count`` (counter of observations, e.g. requests) and
+        ``<name>_sum`` (counter of summed observed values). Label names exclude
+        ``le``, ``instance`` and ``job``, which do not describe the measured population.
+        """
 
         metadata = self._get("/api/v1/metadata", []) or {}
         catalog = []
         for name in sorted(metadata):
+            if name.startswith(exclude_prefixes):
+                continue
             entry = metadata[name][0] if metadata[name] else {}
-            labels = self._get("/api/v1/labels", [("match[]", name)]) or []
-            catalog.append(
-                {
-                    "name": name,
-                    "type": entry.get("type", "unknown"),
-                    "help": entry.get("help", ""),
-                    "labels": [label for label in labels if label != "__name__"],
-                }
-            )
+            metric_type = entry.get("type", "unknown")
+            help_text = entry.get("help", "")
+            if metric_type == "histogram":
+                labels = self._labels(f'{{__name__=~"{name}_(bucket|count|sum)"}}')
+                catalog.append(_entry(name, "histogram", help_text, labels))
+                catalog.append(
+                    _entry(f"{name}_count", "counter", f"number of observations of: {help_text}", labels)
+                )
+                catalog.append(
+                    _entry(f"{name}_sum", "counter", f"sum of observed values of: {help_text}", labels)
+                )
+            else:
+                catalog.append(_entry(name, metric_type, help_text, self._labels(name)))
         return catalog
+
+    def _labels(self, match: str) -> list[str]:
+        labels = self._get("/api/v1/labels", [("match[]", match)]) or []
+        return sorted(label for label in labels if label not in _NON_POPULATION_LABELS)
+
+
+_NON_POPULATION_LABELS = {"__name__", "le", "instance", "job"}
+
+
+def _entry(name: str, metric_type: str, help_text: str, labels: list[str]) -> dict[str, Any]:
+    return {"name": name, "type": metric_type, "help": help_text, "labels": labels}
 
 
 def _ts(value: float) -> str:

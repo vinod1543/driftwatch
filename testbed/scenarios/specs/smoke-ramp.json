@@ -1,0 +1,9 @@
+{
+  "scenario_id": "smoke-ramp",
+  "purpose": "ENGINEERING_SMOKE - verifies controller, k6 truth and Prometheus wiring; not research data",
+  "loads": [
+    {"name": "catalogue-prod", "network": "prod", "target": "http://catalogue", "paths": ["/catalogue"],
+     "phases": [{"rate": 20, "seconds": 60}, {"rate": 80, "seconds": 60}]}
+  ],
+  "telemetry_actions": []
+}

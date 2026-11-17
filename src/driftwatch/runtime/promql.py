@@ -42,3 +42,9 @@ def scope_match(spec: AssumptionCheckSpec) -> str:
 
     metric = spec.metric + ("_bucket" if spec.aggregation is Aggregation.HISTOGRAM_QUANTILE else "")
     return selector(metric, dict(spec.scope))
+
+
+def freshness_query(spec: AssumptionCheckSpec) -> str:
+    """Timestamp of the newest raw sample in scope, per evaluation step."""
+
+    return f"max(timestamp({scope_match(spec)}))"

@@ -3,12 +3,16 @@
 Decision procedure (``acs-eval-v1``), applied in this order:
 
 1. Query or scope lookup fails             -> UNCERTAIN / QUERY_FAILED
-2. No series exists for the declared scope -> UNCERTAIN / SCOPE_NOT_OBSERVED
-3. No usable samples in the window         -> UNCERTAIN / NO_DATA
+2. No series for the declared scope within ``scope_history_seconds`` before the
+   evaluation time (the scope was never observed)  -> UNCERTAIN / SCOPE_NOT_OBSERVED
+3. The scope existed, but no usable samples fall in the evaluation window
+   (e.g. a telemetry outage)               -> UNCERTAIN / NO_DATA
 4. A violation persists >= persistence     -> CONTRADICTED / VIOLATION_PERSISTED
    (a valid counterexample inside the window stands even if coverage is partial
    or the newest sample is stale; the verdict records those flags.)
-5. Newest sample older than max staleness  -> UNCERTAIN / STALE
+5. Newest raw scrape older than max staleness -> UNCERTAIN / STALE
+   (measured with ``max(timestamp(<scope selector>))``, falling back to the
+   newest derived sample only if that query fails)
 6. Coverage below min_coverage             -> UNCERTAIN / INSUFFICIENT_COVERAGE
 7. Otherwise                               -> SUPPORTED / WITHIN_BOUND, or
    SUPPORTED / TRANSIENT_EXCURSIONS_ONLY when shorter violations occurred.
@@ -28,9 +32,10 @@ from typing import Any, Protocol, Sequence
 
 from ..domain import AggregateStatus
 from .acs import AssumptionCheckSpec
-from .promql import build_query, scope_match
+from .promql import build_query, freshness_query, scope_match
 
 EVALUATOR_VERSION = "acs-eval-v1"
+DEFAULT_SCOPE_HISTORY_SECONDS = 7 * 24 * 3600
 
 
 class ReasonCode(str, Enum):
@@ -91,7 +96,13 @@ class Verdict:
         return data
 
 
-def evaluate(spec: AssumptionCheckSpec, source: MetricsSource, at: float) -> Verdict:
+def evaluate(
+    spec: AssumptionCheckSpec,
+    source: MetricsSource,
+    at: float,
+    *,
+    scope_history_seconds: int = DEFAULT_SCOPE_HISTORY_SECONDS,
+) -> Verdict:
     """Evaluate ``spec`` using evidence in ``[at - lookback, at]`` only."""
 
     start = at - spec.lookback_seconds
@@ -109,7 +120,8 @@ def evaluate(spec: AssumptionCheckSpec, source: MetricsSource, at: float) -> Ver
         return Verdict(status=AggregateStatus.UNCERTAIN, reason=reason, **base, **extra)
 
     try:
-        if not source.series_exists(scope_match(spec), start, at):
+        history_start = at - max(scope_history_seconds, spec.lookback_seconds)
+        if not source.series_exists(scope_match(spec), history_start, at):
             return uncertain(ReasonCode.SCOPE_NOT_OBSERVED, detail=scope_match(spec))
         raw = source.query_range(query, start, at, spec.step_seconds)
     except QueryError as exc:
@@ -126,7 +138,15 @@ def evaluate(spec: AssumptionCheckSpec, source: MetricsSource, at: float) -> Ver
 
     values = [value for _, value in samples]
     coverage = min(1.0, len(samples) / expected)
-    newest_age = at - samples[-1][0]
+    # Freshness comes from raw scrape timestamps, not the derived series: rate()
+    # and similar functions keep producing values for one range window after
+    # the last real scrape, which would hide an outage.
+    try:
+        raw_times = source.query_range(freshness_query(spec), start, at, spec.step_seconds)
+        newest_raw = max((float(v) for _, v in raw_times if math.isfinite(float(v))), default=None)
+    except QueryError:
+        newest_raw = None
+    newest_age = at - (newest_raw if newest_raw is not None else samples[-1][0])
     stale = newest_age > spec.max_staleness_seconds
     under_covered = coverage < spec.min_coverage
     runs = _violation_runs(spec, samples)

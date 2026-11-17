@@ -55,3 +55,7 @@ desktop.ini
 !.vscode/tasks.json
 !.vscode/launch.json
 
+
+# Testbed run outputs (archive frozen experiment runs separately, e.g. Zenodo)
+testbed/runs/
+prometheus/targets/*.tmp

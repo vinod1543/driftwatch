@@ -1,0 +1,140 @@
+# DriftWatch runtime testbed: Weaveworks Sock Shop (prod + staging catalogue) + Prometheus.
+#
+# Start:  docker compose -f testbed/sockshop/compose.yaml up -d
+# Stop:   docker compose -f testbed/sockshop/compose.yaml down
+#
+# Prometheus discovers scrape targets from prometheus/targets/*.json (file_sd).
+# The scenario controller rewrites those files to simulate telemetry outages while
+# the services keep serving traffic; the services themselves are never modified.
+# Ports bind to 127.0.0.1 only.
+
+name: dwtestbed
+
+x-java: &java
+  restart: unless-stopped
+  environment:
+    - JAVA_OPTS=-Xms64m -Xmx128m -XX:+UseG1GC -Djava.security.egd=file:/dev/urandom -Dspring.zipkin.enabled=false
+  mem_limit: 400m
+
+networks:
+  prod: {}
+  staging: {}
+
+services:
+  # ---------------- prod: full Sock Shop ----------------
+  front-end:
+    image: weaveworksdemos/front-end:0.3.12
+    restart: unless-stopped
+    mem_limit: 300m
+    networks: [prod]
+    ports: ["127.0.0.1:8079:8079"]
+
+  catalogue:
+    image: weaveworksdemos/catalogue:0.3.5
+    restart: unless-stopped
+    mem_limit: 100m
+    networks:
+      prod:
+        # unique name for Prometheus, which is on both networks
+        aliases: [catalogue-prod]
+  catalogue-db:
+    image: weaveworksdemos/catalogue-db:0.3.0
+    restart: unless-stopped
+    mem_limit: 300m
+    environment:
+      - MYSQL_ROOT_PASSWORD=testbed-only
+      - MYSQL_ALLOW_EMPTY_PASSWORD=true
+      - MYSQL_DATABASE=socksdb
+    networks: [prod]
+
+  carts:
+    <<: *java
+    image: weaveworksdemos/carts:0.4.8
+    networks: [prod]
+  carts-db:
+    image: mongo:3.4
+    restart: unless-stopped
+    mem_limit: 250m
+    networks: [prod]
+
+  orders:
+    <<: *java
+    image: weaveworksdemos/orders:0.4.7
+    networks: [prod]
+  orders-db:
+    image: mongo:3.4
+    restart: unless-stopped
+    mem_limit: 250m
+    networks: [prod]
+
+  shipping:
+    <<: *java
+    image: weaveworksdemos/shipping:0.4.8
+    networks: [prod]
+  queue-master:
+    <<: *java
+    image: weaveworksdemos/queue-master:0.3.1
+    networks: [prod]
+  rabbitmq:
+    image: rabbitmq:3.6.8
+    restart: unless-stopped
+    mem_limit: 250m
+    networks: [prod]
+
+  payment:
+    image: weaveworksdemos/payment:0.4.3
+    restart: unless-stopped
+    mem_limit: 100m
+    networks: [prod]
+
+  user:
+    image: weaveworksdemos/user:0.4.4
+    restart: unless-stopped
+    mem_limit: 100m
+    environment:
+      - MONGO_HOST=user-db:27017
+    networks: [prod]
+  user-db:
+    image: weaveworksdemos/user-db:0.4.0
+    restart: unless-stopped
+    mem_limit: 250m
+    networks: [prod]
+
+  # ---------------- staging: second catalogue deployment ----------------
+  catalogue-staging:
+    image: weaveworksdemos/catalogue:0.3.5
+    restart: unless-stopped
+    mem_limit: 100m
+    networks:
+      staging:
+        aliases: [catalogue]
+  catalogue-db-staging:
+    image: weaveworksdemos/catalogue-db:0.3.0
+    restart: unless-stopped
+    mem_limit: 300m
+    environment:
+      - MYSQL_ROOT_PASSWORD=testbed-only
+      - MYSQL_ALLOW_EMPTY_PASSWORD=true
+      - MYSQL_DATABASE=socksdb
+    networks:
+      staging:
+        aliases: [catalogue-db]
+
+  # ---------------- telemetry ----------------
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    mem_limit: 500m
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    networks: [prod, staging]
+    ports: ["127.0.0.1:9090:9090"]
+
+volumes:
+  prometheus-data: {}

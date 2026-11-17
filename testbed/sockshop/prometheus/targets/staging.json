@@ -1,0 +1,3 @@
+[
+  {"targets": ["catalogue-staging:80"], "labels": {"env": "staging", "service": "catalogue"}}
+]
