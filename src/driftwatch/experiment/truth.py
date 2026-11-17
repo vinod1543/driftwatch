@@ -83,6 +83,20 @@ def derive(
     for width in READINGS:
         flags = rolling_violation(counts, width, threshold, upper)
         readings[width] = any(flags)
+    breach = rolling_violation(counts, 60, threshold, upper)
+    return _decide(readings, breach, n, window_start, unobserved, reference)
+
+
+def _decide(
+    readings: dict[int, bool],
+    breach: Sequence[bool],
+    n: int,
+    window_start: int,
+    unobserved: Sequence[tuple[float, float]],
+    reference: Mapping[str, float],
+) -> CaseTruth:
+    """Shared rule: truth from agreement of readings; warranted status from what was observable."""
+
     if all(readings.values()):
         truth = "VIOLATED"
     elif not any(readings.values()):
@@ -102,7 +116,6 @@ def derive(
         trailing += 1
 
     # A violation is observable where the 60 s reading breaches while telemetry exists.
-    breach = rolling_violation(counts, 60, threshold, upper)
     observable_violation = longest_run(b and o for b, o in zip(breach, observed, strict=True))
 
     if truth == "AMBIGUOUS":
@@ -125,3 +138,48 @@ def derive(
         unobserved_at_end_seconds=float(trailing),
         observable_violation_seconds=observable_violation,
     )
+
+
+RATIO_WIDTHS = (10, 60, 300)
+
+
+def rolling_ratio_violation(
+    errors: Sequence[float], totals: Sequence[float], width: int, threshold: float
+) -> list[bool]:
+    """Per-second flags: error share over the last ``width`` seconds exceeds the bound."""
+
+    flags, err_sum, tot_sum = [], 0.0, 0.0
+    for i, (e, t) in enumerate(zip(errors, totals, strict=True)):
+        err_sum, tot_sum = err_sum + e, tot_sum + t
+        if i >= width:
+            err_sum -= errors[i - width]
+            tot_sum -= totals[i - width]
+        flags.append(i + 1 >= width and tot_sum > 0 and err_sum / tot_sum > threshold)
+    return flags
+
+
+def derive_ratio(
+    *,
+    server_errors: Sequence[float],
+    all_failures: Sequence[float],
+    totals: Sequence[float],
+    window_start: int,
+    threshold: float,
+    unobserved: Sequence[tuple[float, float]] = (),
+    reference: Mapping[str, float] = REFERENCE,
+) -> CaseTruth:
+    """References for an upper bound on the failure share (e.g. "errors stay under 1%").
+
+    Readings cross two failure definitions (HTTP 5xx only; 5xx plus no-response) with
+    three widths (10/60/300 s); keys are encoded as width (5xx) and -width (all).
+    """
+
+    n = len(totals)
+    if n == 0:
+        raise ValueError("empty truth window")
+    readings: dict[int, bool] = {}
+    for width in RATIO_WIDTHS:
+        readings[width] = any(rolling_ratio_violation(server_errors, totals, width, threshold))
+        readings[-width] = any(rolling_ratio_violation(all_failures, totals, width, threshold))
+    breach = rolling_ratio_violation(server_errors, totals, 60, threshold)
+    return _decide(readings, breach, n, window_start, unobserved, reference)

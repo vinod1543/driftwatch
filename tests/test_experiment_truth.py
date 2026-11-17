@@ -39,5 +39,24 @@ class TruthDesignTests(unittest.TestCase):
         )
 
 
+
+class RatioTruthTests(unittest.TestCase):
+    def test_error_ratio_designs(self):
+        from driftwatch.experiment.truth import derive_ratio
+
+        def run(err_parts, unobserved=()):
+            errors = []
+            for share, seconds in err_parts:
+                errors += [50.0 * share] * seconds
+            totals = [50.0] * len(errors)
+            r = derive_ratio(server_errors=errors, all_failures=errors, totals=totals,
+                             window_start=S, threshold=0.01, unobserved=unobserved)
+            return r.scenario_truth, r.warranted_status
+
+        self.assertEqual(run([(0, 600)]), ("HOLDS", "SUPPORTED"))
+        self.assertEqual(run([(0, 180), (1.0, 300), (0, 120)]), ("VIOLATED", "CONTRADICTED"))
+        self.assertEqual(run([(0, 600)], [(S + 420, S + 600)]), ("HOLDS", "UNCERTAIN"))
+
+
 if __name__ == "__main__":
     unittest.main()
