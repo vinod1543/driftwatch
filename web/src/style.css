@@ -135,6 +135,16 @@ nav a {
   padding: 12px 13px;
   font-size: 13px;
   text-decoration: none;
+  border-left: 3px solid transparent;
+}
+nav a + a {
+  margin-top: 6px;
+}
+nav a[aria-current="page"] {
+  background: #2f5241;
+  color: #ffffff;
+  font-weight: 600;
+  border-left-color: #9fd3a8;
 }
 .sidebar-bottom {
   margin-top: auto;
@@ -641,3 +651,9 @@ select { max-width: 100%; min-width: 0; padding: 12px; border: 1px solid var(--b
 .rt-specs { list-style: none; padding: 0; margin: 0 0 8px; }
 .rt-title { overflow-wrap: anywhere; }
 button.link { background: none; border: 0; color: #235d4d; padding: 0; text-align: left; text-decoration: underline; font-weight: 500; }
+/* Data tables scroll sideways on narrow screens instead of squeezing columns. */
+.rt-scroll .rt-table:has(thead) { min-width: 760px; }
+.rt-scroll .rt-table:has(thead) th, .rt-scroll .rt-table:has(thead) td { overflow-wrap: normal; word-break: normal; }
+/* Let the main column shrink so only the table scrolls, never the page. */
+main, main > * { min-width: 0; }
+.rt-scroll { max-width: 100%; }

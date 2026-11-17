@@ -2,6 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
 type Verdict = { id: string; spec_id: string; assumption_id: string; evaluated_at: string; status: string; reason: string; previous_status: string | null; changed: boolean; acknowledged: boolean; detail: { observed_max?: number | null; observed_min?: number | null; coverage?: number; sample_count?: number; expected_samples?: number; detail?: string; query?: string } | null };
+function unitLabel(specs: Spec[]): string {
+  const unit = specs.find(s => s.status === "APPROVED")?.spec?.unit;
+  return typeof unit === "string" && unit ? ` (${unit})` : "";
+}
+
 type Spec = { id: string; assumption_id: string; version: number; status: string; origin: string; spec: Record<string, unknown> | null; note: string | null; created_at: string; approved_at: string | null; approved_by: string | null };
 type Summary = { id: string; text: string; source_title: string; source_url: string | null; service: string; environment: string; context: string; created_at: string; spec_count: number; approved_spec_id: string | null; monitoring: boolean; latest_verdict: Verdict | null };
 type Detail = Summary & { specs: Spec[] };
@@ -141,7 +146,7 @@ function AssumptionDetail({ api, id, onBack }: { api: Api; id: string; onBack: (
     <div className="notice"><span className="notice-label">HUMAN APPROVAL REQUIRED</span><p>AI only drafts a machine-checkable spec. It is never monitored until a person reviews and approves it.</p></div>
     <ErrorBox text={err}/>
     {info && <p role="status">{info}</p>}
-    <div className="section-heading"><h3>Check spec versions</h3><span>{a.specs.length} versions</span></div>
+    <div className="section-heading"><h3>Check spec versions</h3><span>{a.specs.length} {a.specs.length === 1 ? "version" : "versions"}</span></div>
     {a.specs.length === 0 ? <div className="empty"><p>No spec yet. Draft one with AI or write one by hand (Edit as new version).</p></div> :
       <ul className="rt-specs">{a.specs.map(s => <li key={s.id}><button className={`run-row ${s.id === specId ? "selected" : ""}`} onClick={() => { setSpecId(s.id); setEditing(false); setApproving(false); }} aria-pressed={s.id === specId}><div className="run-main"><strong>v{s.version} {"·"} {s.origin}</strong><span>{when(s.created_at)}{s.note ? ` — ${s.note}` : ""}</span></div><span className="status">{s.status}</span></button></li>)}</ul>}
     <div className="actions rt-actions">
@@ -165,6 +170,6 @@ function AssumptionDetail({ api, id, onBack }: { api: Api; id: string; onBack: (
     </>}
     <div className="section-heading"><h3>Verdict history</h3><span>{verdicts.length} evaluations</span></div>
     {verdicts.length === 0 ? <div className="empty"><p>No evaluations yet. Approve a spec, then evaluate it (or wait for the monitor).</p></div> :
-      <div className="rt-scroll"><table className="rt-table"><thead><tr><th>Time</th><th>Status</th><th>Reason</th><th>Observed max</th><th>Coverage</th><th>Changed</th></tr></thead><tbody>{verdicts.map(v => <tr key={v.id}><td>{when(v.evaluated_at)}</td><td><Badge verdict={v}/></td><td>{reason(v.reason)}</td><td>{v.detail?.observed_max != null ? Number(v.detail.observed_max.toPrecision(4)) : "-"}</td><td>{v.detail?.coverage != null ? `${Math.round(v.detail.coverage * 100)}%` : "-"}</td><td>{v.changed ? `yes (${v.previous_status || "none"} → ${v.status})` : "no"}</td></tr>)}</tbody></table></div>}
+      <div className="rt-scroll"><table className="rt-table"><thead><tr><th>Time</th><th>Status</th><th>Reason</th><th>Observed max{unitLabel(a.specs)}</th><th>Coverage</th><th>Changed</th></tr></thead><tbody>{verdicts.map(v => <tr key={v.id}><td>{when(v.evaluated_at)}</td><td><Badge verdict={v}/></td><td>{reason(v.reason)}</td><td>{v.detail?.observed_max != null ? Number(v.detail.observed_max.toPrecision(4)) : "-"}</td><td>{v.detail?.coverage != null ? `${Math.round(v.detail.coverage * 100)}%` : "-"}</td><td>{v.changed ? `yes (${v.previous_status || "none"} → ${v.status})` : "no"}</td></tr>)}</tbody></table></div>}
   </section>;
 }
