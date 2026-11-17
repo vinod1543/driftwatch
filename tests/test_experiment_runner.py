@@ -84,3 +84,30 @@ class RunnerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ScoreV2Tests(unittest.TestCase):
+    @staticmethod
+    def row(aid, status, warranted, reason="X"):
+        return {"assumption_id": aid, "status": status, "reason": reason,
+                "truth": {"warranted_status": warranted, "scenario_truth": "HOLDS"}}
+
+    def test_abstaining_everywhere_is_penalised(self):
+        lazy = [self.row(a, "UNCERTAIN", w) for a in "abc" for w in ("SUPPORTED", "CONTRADICTED")]
+        summary = summarise(lazy)
+        self.assertIsNone(summary["decisive_error"])
+        self.assertEqual(summary["unwarranted_abstention"], 1.0)
+
+    def test_failures_are_separated_from_abstention(self):
+        rows = [self.row("a", "UNCERTAIN", "UNCERTAIN", "NO_SPEC:INVALID"),
+                self.row("b", "UNCERTAIN", "UNCERTAIN", "STALE")]
+        summary = summarise(rows)
+        self.assertEqual((summary["failure_rate"], summary["abstention_recall"]), (0.5, 1.0))
+
+    def test_paired_difference(self):
+        from driftwatch.experiment.score import paired_difference
+
+        good = [self.row(a, "SUPPORTED", "SUPPORTED") for a in "abcd"]
+        bad = [self.row(a, "CONTRADICTED", "SUPPORTED") for a in "abcd"]
+        point, low, high = paired_difference(good, bad, "decisive_error")
+        self.assertEqual((point, low, high), (-1.0, -1.0, -1.0))

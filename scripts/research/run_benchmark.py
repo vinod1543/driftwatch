@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from driftwatch.experiment.methods import ALL_METHODS, Template  # noqa: E402
+from driftwatch.experiment.policy import SENSITIVITY  # noqa: E402
 from driftwatch.experiment.runner import Run, load_items, run_benchmark, target_scopes  # noqa: E402
 from driftwatch.runtime.llm import OpenAICompatibleClient, ReplayClient  # noqa: E402
 from driftwatch.runtime.prometheus import PrometheusSource  # noqa: E402
@@ -31,6 +32,10 @@ def main() -> int:
     parser.add_argument("--methods", default=",".join(ALL_METHODS))
     parser.add_argument("--prometheus", default="http://127.0.0.1:9090")
     parser.add_argument("--replay", action="store_true")
+    parser.add_argument("--context-field", default="context",
+                        help="item field with the operator context (e.g. context_no_bound)")
+    parser.add_argument("--reference", default="reference", choices=sorted(SENSITIVITY),
+                        help="policy variant for the reference (sensitivity analysis)")
     args = parser.parse_args()
 
     source = PrometheusSource(args.prometheus)
@@ -58,6 +63,8 @@ def main() -> int:
         methods=methods,
         scopes_by_target=target_scopes(ROOT / "testbed/sockshop/prometheus/targets"),
         out_dir=args.out,
+        reference=SENSITIVITY[args.reference],
+        context_field=args.context_field,
     )
     return 0
 

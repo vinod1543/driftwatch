@@ -18,11 +18,11 @@ Version ``truth-v1``.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable, Sequence
+from typing import Iterable, Mapping, Sequence
 
 TRUTH_VERSION = "truth-v1"
 READINGS = (1, 60, 300)  # seconds; 1 = per-second maximum
-REFERENCE = {"persistence_seconds": 120, "max_staleness_seconds": 60, "min_coverage": 0.8}
+from .policy import REFERENCE  # noqa: E402  (shared with every method)
 
 
 @dataclass(frozen=True)
@@ -67,6 +67,7 @@ def derive(
     threshold: float,
     upper: bool,
     unobserved: Sequence[tuple[float, float]] = (),
+    reference: Mapping[str, float] = REFERENCE,
 ) -> CaseTruth:
     """Derive both references for a window of per-second in-scope request counts.
 
@@ -106,11 +107,11 @@ def derive(
 
     if truth == "AMBIGUOUS":
         warranted = "AMBIGUOUS"
-    elif truth == "VIOLATED" and observable_violation >= REFERENCE["persistence_seconds"]:
+    elif truth == "VIOLATED" and observable_violation >= reference["persistence_seconds"]:
         warranted = "CONTRADICTED"
     elif (
-        trailing > REFERENCE["max_staleness_seconds"]
-        or observable_fraction < REFERENCE["min_coverage"]
+        trailing > reference["max_staleness_seconds"]
+        or observable_fraction < reference["min_coverage"]
         or truth == "VIOLATED"
     ):
         warranted = "UNCERTAIN"

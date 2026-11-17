@@ -5,8 +5,14 @@ outputs / decisive outputs) together with decisive coverage (decisive outputs /
 scored cases). AMBIGUOUS references are excluded from scoring and counted.
 Zero decisive outputs gives an undefined error rate (None), never 0%.
 
+Co-primary (score-v2, after design review): unwarranted-abstention rate
+(UNCERTAIN where the warranted status is decisive) and abstention precision/recall,
+so a method cannot buy low error by abstaining. Method failures (no spec, invalid
+output, failed query/provider) are counted separately from evidence-based UNCERTAIN.
+
 Secondary: accuracy and macro-F1 over the three statuses vs warranted status;
 missed violations vs scenario truth (truth VIOLATED but method said SUPPORTED).
+Comparisons use a paired, assumption-clustered bootstrap of the difference.
 """
 
 from __future__ import annotations
@@ -16,6 +22,7 @@ from collections import defaultdict
 from typing import Any, Iterable, Mapping
 
 LABELS = ("SUPPORTED", "CONTRADICTED", "UNCERTAIN")
+FAILURE_PREFIXES = ("NO_SPEC", "SPEC_UNFIT", "LLM_FAILED", "QUERY_FAILED")
 
 
 def summarise(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
@@ -30,6 +37,11 @@ def summarise(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
         fn = sum(r["status"] != label and r["truth"]["warranted_status"] == label for r in scored)
         f1s.append(0.0 if tp == 0 else 2 * tp / (2 * tp + fp + fn))
     violated = [r for r in rows if r["truth"]["scenario_truth"] == "VIOLATED"]
+    warranted_decisive = [r for r in scored if r["truth"]["warranted_status"] != "UNCERTAIN"]
+    abstained = [r for r in scored if r["status"] == "UNCERTAIN"]
+    should_abstain = [r for r in scored if r["truth"]["warranted_status"] == "UNCERTAIN"]
+    right_abstain = [r for r in abstained if r["truth"]["warranted_status"] == "UNCERTAIN"]
+    failures = [r for r in scored if str(r.get("reason", "")).startswith(FAILURE_PREFIXES)]
     return {
         "cases": len(rows),
         "scored": len(scored),
@@ -41,6 +53,13 @@ def summarise(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
         "macro_f1": sum(f1s) / len(LABELS) if scored else None,
         "missed_violations": sum(r["status"] == "SUPPORTED" for r in violated),
         "violated_cases": len(violated),
+        "unwarranted_abstention": (
+            sum(r["status"] == "UNCERTAIN" for r in warranted_decisive) / len(warranted_decisive)
+            if warranted_decisive else None
+        ),
+        "abstention_precision": len(right_abstain) / len(abstained) if abstained else None,
+        "abstention_recall": len(right_abstain) / len(should_abstain) if should_abstain else None,
+        "failure_rate": len(failures) / len(scored) if scored else None,
     }
 
 
@@ -78,3 +97,36 @@ def confusion(rows: list[Mapping[str, Any]]) -> dict[str, dict[str, int]]:
     for row in rows:
         table[row["truth"]["warranted_status"]][row["status"]] += 1
     return table
+
+
+def paired_difference(
+    rows_a: list[Mapping[str, Any]],
+    rows_b: list[Mapping[str, Any]],
+    metric: str,
+    *,
+    resamples: int = 2000,
+    seed: int = 20261117,
+):
+    """Point estimate and 95% interval of metric(A) - metric(B), resampling assumptions
+    jointly for both methods (paired, clustered). Returns None if undefined."""
+
+    clusters_a, clusters_b = defaultdict(list), defaultdict(list)
+    for row in rows_a:
+        clusters_a[row["assumption_id"]].append(row)
+    for row in rows_b:
+        clusters_b[row["assumption_id"]].append(row)
+    keys = sorted(set(clusters_a) & set(clusters_b))
+    if len(keys) < 2:
+        return None
+
+    def diff(sample_keys):
+        a = summarise([r for k in sample_keys for r in clusters_a[k]])[metric]
+        b = summarise([r for k in sample_keys for r in clusters_b[k]])[metric]
+        return None if a is None or b is None else a - b
+
+    point = diff(keys)
+    rng = random.Random(seed)
+    values = sorted(v for v in (diff(rng.choices(keys, k=len(keys))) for _ in range(resamples)) if v is not None)
+    if point is None or not values:
+        return None
+    return point, values[int(0.025 * len(values))], values[int(0.975 * len(values)) - 1]

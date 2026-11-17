@@ -23,10 +23,12 @@ from typing import Any, Mapping, Sequence
 from .acs import Aggregation, AssumptionCheckSpec, SpecError
 from .llm import ChatClient, Completion, LLMError, Message
 
-PROMPT_VERSION = "translate-v1"
+PROMPT_VERSION = "translate-v2"
+# Tolerances must come from the model (e.g. the stated policy), never from defaults.
+EXPLICIT_FIELDS = ("persistence_seconds", "max_staleness_seconds", "min_coverage", "comparator", "threshold")
 
 _COMPATIBLE = {
-    "counter": {Aggregation.RATE_SUM},
+    "counter": {Aggregation.RATE_SUM, Aggregation.ERROR_RATIO},
     "gauge": {Aggregation.GAUGE_SUM, Aggregation.GAUGE_MAX},
     "histogram": {Aggregation.HISTOGRAM_QUANTILE},
 }
@@ -42,8 +44,10 @@ Reply with exactly one JSON object and nothing else, in one of two forms:
 
 {"checkable": true, "spec": {
   "metric": "<a metric name from the catalogue; for histograms the base name without _bucket>",
-  "aggregation": "RATE_SUM | GAUGE_SUM | GAUGE_MAX | HISTOGRAM_QUANTILE",
+  "aggregation": "RATE_SUM | GAUGE_SUM | GAUGE_MAX | HISTOGRAM_QUANTILE | ERROR_RATIO",
   "quantile": <number in (0,1), only for HISTOGRAM_QUANTILE, else null>,
+  "error_label": "<label marking failures, only for ERROR_RATIO, else null>",
+  "error_regex": "<regex of failing label values, e.g. 5.., only for ERROR_RATIO, else null>",
   "comparator": "<= | < | >= | >",
   "threshold": <number, converted to the metric's base unit>,
   "unit": "<unit of threshold, e.g. requests/s, seconds, bytes>",
@@ -58,7 +62,8 @@ Reply with exactly one JSON object and nothing else, in one of two forms:
   "interpretation_notes": "<how you resolved ambiguous wording>"
 }}
 
-Rules: counters use RATE_SUM; gauges use GAUGE_SUM (totals) or GAUGE_MAX (worst
+Rules: counters use RATE_SUM for rates, or ERROR_RATIO for a failure fraction
+(threshold is a fraction, e.g. 1% -> 0.01); gauges use GAUGE_SUM (totals) or GAUGE_MAX (worst
 instance); histograms use HISTOGRAM_QUANTILE. Use only labels listed for the chosen
 metric. Restrict scope to the service/environment the assumption is about. Convert
 units (e.g. ms to seconds, MB to bytes, per-minute to per-second). If the claim
@@ -199,14 +204,18 @@ def translate(
                     completions=tuple(completions),
                 )
             fields = dict(payload.get("spec") or {})
+            missing = [k for k in EXPLICIT_FIELDS if fields.get(k) is None]
+            if missing:
+                raise ValueError(f"spec must state explicitly: {', '.join(missing)}")
             fields.update(
                 spec_id=f"{assumption_id}:llm:{completion.request_hash[:12]}",
                 assumption_id=assumption_id,
                 assumption_text=assumption_text,
                 origin=f"LLM:{client.model}",
             )
-            if fields.get("quantile") is None:
-                fields.pop("quantile", None)
+            for optional in ("quantile", "error_label", "error_regex"):
+                if fields.get(optional) is None:
+                    fields.pop(optional, None)
             spec = AssumptionCheckSpec.from_dict(fields)
             errors = validate_against_catalog(spec, catalog)
             if not errors:

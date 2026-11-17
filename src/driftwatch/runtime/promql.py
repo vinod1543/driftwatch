@@ -13,11 +13,11 @@ def _escape(value: str) -> str:
     return value.replace("\\", "\\\\").replace('"', '\\"')
 
 
-def selector(metric: str, scope: dict[str, str]) -> str:
-    if not scope:
-        return metric
-    matchers = ",".join(f'{key}="{_escape(scope[key])}"' for key in sorted(scope))
-    return f"{metric}{{{matchers}}}"
+def selector(metric: str, scope: dict[str, str], extra: str = "") -> str:
+    matchers = [f'{key}="{_escape(scope[key])}"' for key in sorted(scope)]
+    if extra:
+        matchers.append(extra)
+    return f"{metric}{{{','.join(matchers)}}}" if matchers else metric
 
 
 def build_query(spec: AssumptionCheckSpec) -> str:
@@ -34,6 +34,14 @@ def build_query(spec: AssumptionCheckSpec) -> str:
     if spec.aggregation is Aggregation.HISTOGRAM_QUANTILE:
         inner = f"sum by (le) (rate({selector(spec.metric + '_bucket', scope)}[{window}]))"
         return f"histogram_quantile({spec.quantile!r}, {inner})"
+    if spec.aggregation is Aggregation.ERROR_RATIO:
+        errors = selector(spec.metric, scope, f'{spec.error_label}=~"{_escape(spec.error_regex or "")}"')
+        total = selector(spec.metric, scope)
+        # "or" keeps the ratio at 0 when requests exist but no error series does.
+        return (
+            f"(sum(rate({errors}[{window}])) or (sum(rate({total}[{window}])) * 0))"
+            f" / sum(rate({total}[{window}]))"
+        )
     raise AssertionError(f"unhandled aggregation {spec.aggregation}")
 
 

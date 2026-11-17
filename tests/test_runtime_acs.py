@@ -120,6 +120,34 @@ class SpecTests(unittest.TestCase):
         self.assertTrue(hq.startswith("histogram_quantile(0.99, sum by (le) (rate("))
 
 
+class ErrorRatioTests(unittest.TestCase):
+    def ratio_spec(self, **kw):
+        base = dict(aggregation=Aggregation.ERROR_RATIO, metric="request_duration_seconds_count",
+                    threshold=0.01, unit="ratio", error_label="status_code", error_regex="5..")
+        base.update(kw)
+        return spec(**base)
+
+    def test_query_keeps_zero_when_no_errors(self):
+        query = build_query(self.ratio_spec())
+        self.assertIn('status_code=~"5.."', query)
+        self.assertIn("* 0", query)
+        self.assertTrue(query.endswith('/ sum(rate(request_duration_seconds_count{env="prod",service="orders"}[60s]))'))
+
+    def test_validation(self):
+        with self.assertRaises(SpecError):
+            self.ratio_spec(error_regex='5.."}or vector(1)#')
+        with self.assertRaises(SpecError):
+            self.ratio_spec(threshold=5)
+        with self.assertRaises(SpecError):
+            self.ratio_spec(error_label="service")
+        with self.assertRaises(SpecError):
+            spec(error_label="status_code", error_regex="5..")
+
+    def test_sustained_error_ratio_contradicts(self):
+        verdict = evaluate(self.ratio_spec(), FakeSource(series(lambda ts: 0.2 if ts > T - 300 else 0.0)), T)
+        self.assertEqual(verdict.status, AggregateStatus.CONTRADICTED)
+
+
 class EvaluatorTests(unittest.TestCase):
     def check(self, samples, **kw):
         source_kw = {k: kw.pop(k) for k in ("exists", "fail") if k in kw}

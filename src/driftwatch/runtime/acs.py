@@ -21,6 +21,7 @@ ACS_SCHEMA_VERSION = "acs-v1"
 _METRIC_NAME = re.compile(r"^[a-zA-Z_:][a-zA-Z0-9_:]*$")
 _LABEL_NAME = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
 _MAX_LABEL_VALUE = 200
+_ERROR_REGEX = re.compile(r"^[0-9A-Za-z.|*+?()\[\]^$-]{1,40}$")
 
 
 class SpecError(ValueError):
@@ -34,12 +35,16 @@ class Aggregation(str, Enum):
     GAUGE_SUM  sum over all in-scope series of a gauge (e.g. total connections).
     GAUGE_MAX  maximum over all in-scope series of a gauge (e.g. worst replica).
     HISTOGRAM_QUANTILE  quantile ``quantile`` of a Prometheus histogram.
+    ERROR_RATIO  rate of in-scope counter series whose ``error_label`` matches
+                 ``error_regex`` divided by the rate of all in-scope series
+                 (0 when there are requests but no errors).
     """
 
     RATE_SUM = "RATE_SUM"
     GAUGE_SUM = "GAUGE_SUM"
     GAUGE_MAX = "GAUGE_MAX"
     HISTOGRAM_QUANTILE = "HISTOGRAM_QUANTILE"
+    ERROR_RATIO = "ERROR_RATIO"
 
 
 class Comparator(str, Enum):
@@ -102,6 +107,8 @@ class AssumptionCheckSpec:
     min_coverage: float = 0.8
     max_staleness_seconds: int = 60
     quantile: float | None = None
+    error_label: str | None = None
+    error_regex: str | None = None
     global_scope: bool = False
     interpretation_notes: str = ""
     origin: str = "UNSPECIFIED"
@@ -168,6 +175,17 @@ class AssumptionCheckSpec:
                 raise SpecError("HISTOGRAM_QUANTILE requires quantile in (0, 1)")
         elif self.quantile is not None:
             raise SpecError("quantile is only valid for HISTOGRAM_QUANTILE")
+        if self.aggregation is Aggregation.ERROR_RATIO:
+            if not isinstance(self.error_label, str) or not _LABEL_NAME.match(self.error_label):
+                raise SpecError("ERROR_RATIO requires a valid error_label")
+            if self.error_label in self.scope:
+                raise SpecError("error_label must not also be a scope label")
+            if not isinstance(self.error_regex, str) or not _ERROR_REGEX.match(self.error_regex):
+                raise SpecError("ERROR_RATIO requires a simple error_regex (e.g. 5..)")
+            if not (0.0 <= float(self.threshold) <= 1.0):
+                raise SpecError("ERROR_RATIO threshold is a fraction in [0, 1]")
+        elif self.error_label is not None or self.error_regex is not None:
+            raise SpecError("error_label/error_regex are only valid for ERROR_RATIO")
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)

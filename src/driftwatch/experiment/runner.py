@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 from .methods import Case, Item, dumps
+from .policy import REFERENCE, policy_text
 from .truth import derive
 
 TARGET_FILES = ("prod", "staging")
@@ -64,7 +65,12 @@ class Run:
         scope = {"service": service, "env": env}
         return [load["name"] for load in self.spec["loads"] if scope in load.get("scopes", [])]
 
-    def case_for(self, item: Mapping[str, Any], scopes_by_target: Mapping[str, Mapping[str, str]]):
+    def case_for(
+        self,
+        item: Mapping[str, Any],
+        scopes_by_target: Mapping[str, Mapping[str, str]],
+        reference: Mapping[str, float] = REFERENCE,
+    ):
         loads = self.in_scope_loads(item["service"], item["env"])
         if not loads:
             return None
@@ -84,6 +90,7 @@ class Run:
             threshold=float(item["testbed_threshold"]),
             upper=bool(item.get("upper", True)),
             unobserved=unobserved,
+            reference=reference,
         )
         case = Case(self.run_id, self.spec["scenario_id"], float(start), float(start + width))
         return case, truth
@@ -106,8 +113,12 @@ def run_benchmark(
     methods: Iterable[Any],
     scopes_by_target: Mapping[str, Mapping[str, str]],
     out_dir: Path,
+    reference: Mapping[str, float] = REFERENCE,
+    context_field: str = "context",
     log=print,
 ) -> None:
+    """Use a separate ``out_dir`` per (context_field, reference) condition."""
+
     out_dir.mkdir(parents=True, exist_ok=True)
     interp_path, results_path = out_dir / "interpretations.jsonl", out_dir / "results.jsonl"
     items, runs, methods = list(items), list(runs), list(methods)
@@ -122,7 +133,10 @@ def run_benchmark(
     with interp_path.open("a", encoding="utf-8") as interp_out, results_path.open("a", encoding="utf-8") as out:
         for method in methods:
             for raw in items:
-                item = Item(raw["assumption_id"], raw["text"], raw["service"], raw["env"], raw["context"])
+                # Every method gets the same operator context plus the same policy text
+                # that defines the reference, so no method relies on hidden grader rules.
+                context = "\n\n".join(x for x in (raw.get(context_field, ""), policy_text(reference)) if x)
+                item = Item(raw["assumption_id"], raw["text"], raw["service"], raw["env"], context)
                 key = (method.name, item.assumption_id)
                 if key not in interpretations:
                     state = method.prepare(item)
@@ -133,7 +147,7 @@ def run_benchmark(
                 for run in runs:
                     if (method.name, item.assumption_id, run.run_id) in done:
                         continue
-                    built = run.case_for(raw, scopes_by_target)
+                    built = run.case_for(raw, scopes_by_target, reference)
                     if built is None:
                         continue
                     case, truth = built
@@ -142,6 +156,8 @@ def run_benchmark(
                         "method": method.name,
                         "assumption_id": item.assumption_id,
                         "family": raw.get("family"),
+                        "condition": context_field,
+                        "reference": dict(reference),
                         "run_id": run.run_id,
                         "scenario_id": case.scenario_id,
                         "window_start": case.window_start,
