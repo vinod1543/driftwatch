@@ -34,7 +34,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TARGETS_DIR = ROOT / "testbed" / "sockshop" / "prometheus" / "targets"
 LOAD_SCRIPT = ROOT / "testbed" / "load" / "phases.js"
-RUNS_DIR = ROOT / "testbed" / "runs"
+RUNS_DIR = Path(os.environ.get("DW_RUNS_DIR") or ROOT / "testbed" / "runs")  # e.g. testbed/runs/official
 K6_IMAGE = "grafana/k6:1.3.0"
 NETWORK_PREFIX = "dwtestbed_"
 COMPOSE_PROJECT = "dwtestbed"

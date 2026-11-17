@@ -28,7 +28,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--items", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--runs", default="testbed/runs/tp-*")
+    parser.add_argument("--runs", default="testbed/runs/official/*", help="pilot runs live in testbed/runs/pilot/ and are never scored")
     parser.add_argument("--methods", default=",".join(ALL_METHODS))
     parser.add_argument("--prometheus", default="http://127.0.0.1:9090")
     parser.add_argument("--replay", action="store_true")
