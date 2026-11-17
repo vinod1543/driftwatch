@@ -62,3 +62,6 @@ prometheus/targets/*.tmp
 
 # ADR raw text: licences vary per repository; only the manifest is committed
 data/corpus/*/raw/
+# In-progress screening outputs; recordings embed full ADR text
+data/corpus/*/llm-recordings.jsonl
+data/corpus/*/screening.jsonl
