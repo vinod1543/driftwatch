@@ -101,6 +101,34 @@
 
 ---
 
+## 4b. 🖥️ The APPLICATION (backend + frontend for the FYP demo) is NOT finished
+
+There are two separate things:
+- **The research engine** (`src/driftwatch/runtime`, `experiment`): the brain. It is mostly done and is what the paper needs.
+- **The application** (website plus server): what you demo for the FYP. Only partly built, and **not yet connected to the engine**.
+
+| Part | Status |
+|---|---|
+| Backend: FastAPI server, PostgreSQL, background jobs, scheduler | ✅ Built earlier by Codex, works |
+| Frontend: React site that imports a Git repo and shows files and reviews | 🟡 Basic only; no assumption, check or status screens |
+| Backend API and database tables for ADRs, assumptions, checks, verdicts | ⬜ Not done |
+| Screen: add an ADR and see the extracted assumptions | ⬜ Not done |
+| Screen: review and edit the generated check (threshold, service, window) | ⬜ Not done |
+| Connect Prometheus; scheduler runs checks automatically | ⬜ Not done (scheduler exists, not wired) |
+| Dashboard: each assumption ✅/❌/❓ with reason and history | ⬜ Not done |
+| In-app alerts when an assumption breaks | ⬜ Not done |
+| GitHub App, vector search, email/Slack, recommendations | ✂️ Cut on purpose (future work in the FYP report) |
+
+**Plan:** about 3–4 sessions, in parallel with the experiment runs:
+1. Backend API and tables.
+2. Frontend screens.
+3. Scheduler wired to Prometheus.
+4. Alerts and a full demo on Sock Shop.
+
+The app reuses the same engine code, so the demo and the paper match.
+
+---
+
 ## 5. ⏳ Waiting on
 
 | What | Who | When |
