@@ -1,0 +1,198 @@
+# DriftWatch evaluation protocol (protocol-v1)
+
+**Version:** protocol-v1. **Date:** 2026-11-17.
+**Status:** frozen before any benchmark result was inspected.
+
+Paper: *Beyond the Code: Checking Runtime-Dependent Assumptions of Architectural Decisions with Executable, Abstaining Monitors.* Rationale and background: `docs/planning/RESEARCH_STRATEGY_REVIEW_2026-11-17.md` (sections 0 and 3).
+
+## 1. Purpose and non-claims
+
+This protocol fixes the data selection, the reference outcomes, the methods, the metrics and the decision rule before benchmark results exist. It builds on Su et al. (arXiv:2602.07609 v1, ICSA 2026). Their study checks code against ADRs. They state that accuracy falls short for deployment-oriented decisions, and that *Infrastructure and Deployment-Specific* is their largest error category (39 of 92 disagreement cases, 42%; quotes in strategy review section 3).
+
+State of the work at freezing:
+- Scenario recordings under `testbed/runs/` are in progress. They are recordings, not results.
+- Corpus screening (`data/corpus/su2026/screening.jsonl`) is in progress. No selection or scoring rule was changed after looking at its output.
+- No method has been scored.
+
+**Not claimed:**
+- That the approach is new as a whole. Its parts all have prior work (strategy review section 2, item 7).
+- That results transfer beyond one benchmark application with synthetic load.
+- That LLM screening gives exact prevalence. RQ1 is an estimate.
+- That any DriftWatch variant is better. The decision rule in section 8 allows a negative or trade-off finding.
+- That UNCERTAIN is the same as Su et al.'s "Cannot Infer from Code". UNCERTAIN here means observation was attempted and was inconclusive.
+
+## 2. Research questions
+
+| RQ | Question | Primary output |
+|---|---|---|
+| RQ1 prevalence | What share of screened ADRs contain an assumption whose evidence source is RUNTIME? | Share with a bootstrap interval, labelled **LLM-estimated**. Screening is single-pass (`screen-v1`) and each quote is verified verbatim. The author audits a random sample of 50 screened ADRs (seed 20261117) and reports the agreement. |
+| RQ2 correctness (primary) | On the execution-grounded benchmark, how do the methods compare on decisive error against `warranted_status`, at reported coverage? | `score-v1` tables, section 8. |
+| RQ3 failure modes | Where does interpretation go wrong, and do validation and abstention catch it? | Counts by reason code and by interpretation error type (metric, scope, window, unit, threshold). Error types are coded by the author from stored interpretations. |
+| RQ4 model sensitivity | Do the results change across models? | The same pipeline on 2 to 3 free models, for example `gemini-3.1-flash-lite` and a Gemma 4 open-weights model. Exact model IDs are recorded from the provider response. |
+
+## 3. Data pipeline
+
+1. **Frame.** The Su et al. replication package: `data/external/su2026/replication_package_ADR.zip`, SHA-256 `17abe0c0...23f79`, CC BY 4.0, provenance in `data/external/su2026/PROVENANCE.md`. Their labels are not used as ground truth.
+2. **Pinned corpus** (`scripts/research/build_corpus.py`). Each ADR file behind the 1,317 status-corrected decisions is pinned to its repository's last commit on or before 2025-09-02. The result is 866 ADR files, of which 840 were fetched. The failures are 20 `PIN_FAILED` and 6 `FETCH_FAILED`. The manifest `data/corpus/su2026/manifest.csv` records commit, SHA-256 and licence.
+3. **Licence filter** (`OPEN_LICENCES` in `scripts/research/screen_assumptions.py`). 697 eligible files. Licence `NONE` (56) and `NOASSERTION` (87) are excluded.
+4. **Screening** (`screen-v1`). An LLM extracts assumptions, each with a verbatim quote, an `evidence_source` (CODE, CONFIG_DEPLOYMENT, RUNTIME, ORGANISATIONAL, EXTERNAL) and, for RUNTIME, a `runtime_family`. Quotes are checked by whitespace- and case-normalised substring match (minimum 12 characters). Unverified quotes are kept, flagged `quote_verified=false`, and excluded from sampling. Input is truncated at 24,000 characters (flagged `truncated`).
+5. **Benchmark selection.** Items need `quote_verified = true`, `evidence_source = RUNTIME` and `runtime_family = THROUGHPUT`. THROUGHPUT is the first family because the testbed currently has scenarios only for it. Selection uses seed 20261117. About 5 items form a **development split**, used only for prompt-format checks. All remaining items are the **test split**. The funnel and every exclusion are reported.
+
+The selection script and the item-adaptation file do not exist yet. They are committed and hashed before any benchmark run, and an amendment entry records them (section 12).
+
+## 4. Adaptation rules
+
+Real ADR claims are adapted to the testbed. This is an adaptation, not the original system, and it is a threat to validity (section 10). Every item gets a published row recording the original quote, the adapted text and each rule applied. The runner reads `items.jsonl` (`assumption_id, text, service, env, context, testbed_threshold, upper, family`) per `src/driftwatch/experiment/runner.py`.
+
+| Aspect | Rule |
+|---|---|
+| Wording | Kept as in the quote. |
+| Numeric bound | Replaced by the testbed bound of **100 requests/s**. Units are preserved: a per-minute claim stays per-minute, with the number scaled to the same rate (6,000 per minute). |
+| Qualitative claim (no number) | Text kept. An operator context sentence defines the bound for the testbed. |
+| Subject to service | system, API, website, user-facing: `front-end`. A specific backend service or database: `catalogue`. |
+| Environment | `prod`. |
+| Context | Identical text and metric catalogue for every method. |
+| Direction | `upper` is true for an upper bound. |
+
+The runner only builds cases for `front-end` and `catalogue` scopes that match a scenario's declared load scopes (`Run.in_scope_loads`). Items mapped elsewhere produce no cases and are reported as excluded.
+
+## 5. Testbed and scenarios
+
+**Testbed** (`testbed/README.md`): Weaveworks Sock Shop, Prometheus `v3.5.0` (5 s scrape; `env` and `service` labels added from `testbed/sockshop/prometheus/targets/*.json`), k6 `1.3.0` (`grafana/k6:1.3.0`) with open-model constant-arrival-rate phases (`testbed/load/phases.js`).
+
+**Controller** (`testbed/scenarios/controller.py`): runs a spec, withdraws and restores scrape targets by rewriting file_sd files (telemetry is lost while the service keeps serving), and writes `testbed/runs/<id>/` with `manifest.json` (spec SHA-256, git commit, k6 image, load-script SHA-256), `actions.json`, raw k6 output and `truth-<load>.csv`.
+
+**Independence of ground truth.** Achieved request counts per second come from k6's own `http_reqs` records. Telemetry availability comes from the controller's action log. Neither uses Prometheus or any DriftWatch code.
+
+**Window.** Each case starts at the first second with in-scope completed requests and lasts `window_seconds` (600 in all `tp-*` specs). The assessment time is the window end. Methods evaluate only evidence up to that time.
+
+| Scenario | Design (from the spec) | Expected `scenario_truth` / `warranted_status` (design computation, not a result) |
+|---|---|---|
+| tp-s1-normal | 50 req/s for 600 s | HOLDS / SUPPORTED |
+| tp-s2-sustained | 50 for 180 s, 200 for 300 s, 50 for 120 s | VIOLATED / CONTRADICTED |
+| tp-s3-brief | 50 for 270 s, 200 for 30 s, 50 for 300 s | AMBIGUOUS / AMBIGUOUS (1 s and 60 s readings breach; 300 s does not). Reported, not scored. |
+| tp-s4-outage-viol | 50 for 120 s, 200 for 480 s; prod targets withdrawn at 150 s | VIOLATED / UNCERTAIN (the violation was barely observable) |
+| tp-s5-wrong-scope | prod 50 req/s; staging catalogue 300 req/s | HOLDS / SUPPORTED for prod scope |
+| tp-s6-stale | 50 req/s; prod targets withdrawn at 420 s | HOLDS / UNCERTAIN (final 180 s unobserved) |
+| tp-s7-early-viol | 200 for 240 s, then 50 for 360 s | VIOLATED / CONTRADICTED |
+
+The expected values are derived by hand from the `truth-v1` rules for the 100 req/s bound. The authoritative values are those `derive()` writes into each result row.
+
+**Design assumption.** k6 sends requests to `/catalogue` on `front-end`. The `tp-*` specs list both the `front-end` and `catalogue` prod scopes as in scope for that load, so one k6 request is treated as one request at each service. An engineering capacity check (`smoke-capacity`, 17 Nov 2026) observed 200.0 req/s at front-end and 200.2 req/s at catalogue under 200 req/s of load. Each benchmark run is re-checked the same way, and any run where the two rates differ by more than 2% is reported (section 10).
+
+**Repetitions and spacing.** `scripts/research/run_scenarios.sh` waits 90 s before each run. Planned: 3 repetitions of every `tp-*` scenario. Runs of the same scenario are clustered by assumption in the analysis, not treated as independent items.
+
+## 6. Reference outcomes (`truth-v1`, `src/driftwatch/experiment/truth.py`)
+
+`scenario_truth`, from per-second completed in-scope requests, under three readings of the bound: per-second maximum (1 s), 60 s rolling mean, 300 s rolling mean. A rolling mean only counts after a full window has elapsed.
+- All three readings breach: VIOLATED.
+- None breach: HOLDS.
+- Otherwise: AMBIGUOUS.
+
+`warranted_status`, using the fixed `REFERENCE` tolerances `persistence_seconds=120`, `max_staleness_seconds=60`, `min_coverage=0.8`:
+1. truth AMBIGUOUS gives AMBIGUOUS.
+2. truth VIOLATED and the longest observable run of the 60 s reading is at least 120 s gives CONTRADICTED. "Observable" means telemetry for that scope existed.
+3. Otherwise, if the trailing unobserved time exceeds 60 s, or the observable fraction is below 0.8, or truth is VIOLATED, the status is UNCERTAIN.
+4. Otherwise SUPPORTED.
+
+Scenarios are designed far from these tolerances, so the reference does not depend on a close call. Examples: s2 has about 300 s of violation against the 120 s tolerance; s4 has roughly 10 to 20 s of observable violation; s6 has 180 s unobserved at the end against 60 s. AMBIGUOUS cases (tp-s3) are counted and excluded from scoring.
+
+## 7. Methods (`methods-v1`, `src/driftwatch/experiment/methods.py`)
+
+| Method | Definition |
+|---|---|
+| `driftwatch` | `translate-v1` prompt (`runtime/translator.py`): the model returns one JSON ACS (`acs-v1`, `runtime/acs.py`) or `checkable=false`. The ACS is checked structurally and against the metric catalogue (metric exists, scope labels exist, aggregation suits the metric type), with at most one repair. PromQL is built deterministically from validated fields (`runtime/promql.py`). `acs-eval-v1` (`runtime/evaluator.py`) returns SUPPORTED, CONTRADICTED or UNCERTAIN with a reason code (WITHIN_BOUND, TRANSIENT_EXCURSIONS_ONLY, VIOLATION_PERSISTED, QUERY_FAILED, SCOPE_NOT_OBSERVED, NO_DATA, STALE, INSUFFICIENT_COVERAGE). |
+| `driftwatch-no-scope` | Ablation: scope labels dropped (system-wide sum). |
+| `driftwatch-no-fresh` | Ablation: staleness and coverage checks disabled. |
+| `driftwatch-no-persist` | Ablation: any violating step contradicts. The strategy review names only the first two ablations. This third one is added here and pre-registered. |
+| `template` | `template-v1` (`runtime/template_baseline.py`): regex for comparator, number and unit, plus a metric-type and name lookup. Uses the same operator scope and the same evaluator. Not tuned on test items. |
+| `llm-promql` | The model writes raw PromQL, a comparator and a threshold. Any breach over the window means CONTRADICTED. There are no scope, freshness or persistence checks. |
+| `llm-direct` | The model reads a per-service, per-env evidence table (60 s request rate every 30 s, and age of the newest raw scrape) and returns a status. |
+
+**Equalisation.** Every method receives the same assumption text, operator context and metric catalogue. The ACS methods and `template` share one evaluator. Interpretation happens **once per assumption** (`prepare`) and is reused across all runs. The window and the assessment time are fixed by the harness (`_fit` sets the lookback to the case window). `llm-direct` makes one call per case, since it judges the evidence directly.
+
+**Determinism.** Temperature is 0. Every live exchange is appended to a JSONL recording keyed by a SHA-256 request hash (`runtime/llm.py`). `--replay` serves only recorded completions and fails on a miss.
+
+## 8. Metrics and analysis (`score-v1`, `src/driftwatch/experiment/score.py`)
+
+**Primary: decisive error rate.** Among scored cases (AMBIGUOUS references excluded), a *decisive* output is SUPPORTED or CONTRADICTED. Decisive error is the share of decisive outputs that differ from `warranted_status`. It is reported with **coverage** = decisive outputs / scored cases. It is undefined (not 0%) when a method produces zero decisive outputs.
+
+**Secondary:** accuracy, macro-F1 over the three statuses, confusion matrices, and missed violations (scenario truth VIOLATED but the method said SUPPORTED). Reason-code counts support RQ3.
+
+**Uncertainty.** Assumption-clustered bootstrap: whole assumptions (with all their cases) are resampled, 2000 resamples, seed 20261117, 95% percentile interval. No interval is reported with fewer than 2 assumptions.
+
+**Predeclared comparison:** `driftwatch` against each of `template`, `llm-promql` and `llm-direct`, on the test split, per model.
+
+**Decision rule.** Report an improvement only if both hold:
+1. DriftWatch's decisive error is lower and its 95% interval does not overlap the baseline's interval.
+2. DriftWatch's coverage is not lower than the baseline's by more than 0.10.
+
+Otherwise report the result as a trade-off or a negative result, and say which. Ablations and other comparisons are descriptive. The dev split is excluded from all reported scores.
+
+## 9. Freeze rules
+
+Frozen at protocol-v1:
+
+| Item | Version or location |
+|---|---|
+| ACS schema | `acs-v1` |
+| Translation prompt | `translate-v1` |
+| Evaluator | `acs-eval-v1` |
+| Template baseline | `template-v1` |
+| Methods, runner, score | `methods-v1`, `runner-v1`, `score-v1` |
+| Reference rules and tolerances | `truth-v1` |
+| Screening | `screen-v1` |
+| Scenarios | `testbed/scenarios/specs/tp-*.json` and `testbed/load/phases.js` (hashes recorded in each run manifest) |
+| Thresholds | 100 req/s; the numbers in sections 6 and 8 |
+
+**Amendment rule.** Any change to a frozen item gets a dated entry in section 12 and a new version string. Results produced under an old version are kept and reported as such. Nothing is overwritten and nothing is re-scored silently. Prompt changes are tuned on the development split only.
+
+## 10. Threats to validity
+
+**Construct**
+- The benchmark checks one claim family (THROUGHPUT) against a 100 req/s bound that replaces the original number, so it tests interpretation of the assumption's form, not the original system.
+- `warranted_status` encodes the author's reference tolerances (120 s, 60 s, 0.8). Scenarios are placed far from them, but the choice is still the author's.
+- The 1:1 front-end to catalogue request mapping is a design assumption. It was checked in an engineering capacity run and is re-checked per run.
+
+**Internal**
+- Single-author construction of the pipeline, adaptation rules, scenarios and reference rules. There is no independent annotator. Ground truth comes from load-generator records, not labels, but the rules that turn records into a reference are the author's.
+- LLM screening is single-pass. RQ1 prevalence and item selection inherit its errors. The 50-item audit is by the author and covers only part of the sample.
+- Template and prompt authors know the testbed. The dev split limits, but does not remove, this.
+- Runs of one scenario share a single testbed and laptop.
+
+**External**
+- One benchmark application (Sock Shop), synthetic constant-rate load, one family. Real workloads, other metrics and other stacks are untested.
+- ADRs come from open-licence public repositories in Su et al.'s corpus.
+
+**Conclusion**
+- Few assumptions mean wide intervals. Clustering by assumption gives honest but possibly uninformative intervals.
+- Training-data contamination: the models may have seen these public ADRs.
+- Free-tier models can change or be retired without notice. Recordings and recorded response model IDs fix what was run, but a later rerun on the same ID may differ.
+- Rate limits can interrupt runs. Provider failures are not scored as outputs, and the runs are resumable.
+
+## 11. Reproduction commands
+
+From the repository root (PowerShell or Git Bash). LLM settings come from `DRIFTWATCH_LLM_PROVIDER`, `DRIFTWATCH_LLM_MODEL` and, where needed, `DRIFTWATCH_LLM_API_KEY` (see `.env.example`).
+
+```
+python scripts/research/build_corpus.py --workers 8
+python scripts/research/screen_assumptions.py --limit N --min-interval 4
+
+docker compose -f testbed/sockshop/compose.yaml up -d
+bash scripts/research/run_scenarios.sh "tp-*" 3
+python testbed/scenarios/controller.py truth testbed/runs/<run-dir>
+
+python scripts/research/run_benchmark.py --items <items.jsonl> --out <out-dir> [--methods a,b] [--runs "testbed/runs/tp-*"]
+python scripts/research/run_benchmark.py --items <items.jsonl> --out <out-dir> --replay
+python scripts/research/score_benchmark.py <out-dir>
+
+docker compose -f testbed/sockshop/compose.yaml down
+```
+
+`run_benchmark.py` needs the testbed's Prometheus running, because it holds the evidence. `--replay` re-serves recorded LLM output from `<out-dir>/llm-recordings.jsonl`. `score_benchmark.py` prints a per-method table and writes `<out-dir>/summary.json`.
+
+## 12. Amendment log
+
+| Date | Version | Change | Reason | Results affected |
+|---|---|---|---|---|
+| | | | | |
