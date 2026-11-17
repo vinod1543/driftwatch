@@ -228,3 +228,58 @@ class ReviewRecord(Base):
     request_hash: Mapped[str] = mapped_column(String(64))
     payload: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class RuntimeAssumption(Base):
+    """An assumption taken from an ADR, tracked against runtime evidence."""
+
+    __tablename__ = "runtime_assumptions"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(String(100), index=True)
+    text: Mapped[str] = mapped_column(Text)
+    source_title: Mapped[str] = mapped_column(String(300))
+    source_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    service: Mapped[str] = mapped_column(String(100))
+    environment: Mapped[str] = mapped_column(String(100))
+    context: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class RuntimeCheckSpec(Base):
+    """One versioned interpretation (ACS) of an assumption; humans approve before monitoring."""
+
+    __tablename__ = "runtime_check_specs"
+    __table_args__ = (Index("ix_spec_assumption", "assumption_id", "version"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(String(100), index=True)
+    assumption_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("runtime_assumptions.id", ondelete="CASCADE")
+    )
+    version: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(20))  # DRAFT|APPROVED|RETIRED|NOT_CHECKABLE|INVALID
+    origin: Mapped[str] = mapped_column(String(120))
+    spec: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    note: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    approved_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
+
+
+class RuntimeVerdict(Base):
+    """One evaluation of an approved spec; ``changed`` marks a status transition (alert)."""
+
+    __tablename__ = "runtime_verdicts"
+    __table_args__ = (Index("ix_verdict_spec_time", "spec_id", "evaluated_at"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(String(100), index=True)
+    spec_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("runtime_check_specs.id", ondelete="CASCADE")
+    )
+    assumption_id: Mapped[str] = mapped_column(String(36), index=True)
+    evaluated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(20))
+    reason: Mapped[str] = mapped_column(String(60))
+    previous_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    changed: Mapped[bool] = mapped_column(Boolean, default=False)
+    acknowledged: Mapped[bool] = mapped_column(Boolean, default=False)
+    detail: Mapped[dict] = mapped_column(JSON)

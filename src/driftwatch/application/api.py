@@ -24,6 +24,14 @@ from .operations import Operations
 from .reviewed_assessment import AssessmentRequest, AssessmentSpecInput, ReviewedAssessments
 from .reviews import ClaimInput, RelationInput, ResolutionInput, ReviewInvalid, Reviews
 from .reviews import public as public_review
+from .runtime_checks import (
+    ApproveInput,
+    AssumptionInput,
+    RuntimeCheckError,
+    RuntimeChecks,
+    RuntimeNotFound,
+    SpecInput,
+)
 from .source_lineage import LineageRequest, prepare_lineage
 from .storage import CapacityExceeded, IdempotencyConflict, JobStateConflict, JobStore
 
@@ -101,12 +109,13 @@ class RequestBoundary:
         return await self.app(scope, receive, send)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, runtime_factory=None) -> FastAPI:
     settings = settings or Settings.from_env()
     store = JobStore(settings)
     operations = Operations(store)
     reviews = Reviews(store)
     reviewed_assessments = ReviewedAssessments(store)
+    runtime = (runtime_factory or RuntimeChecks)(store)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -339,6 +348,61 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/v1/outbox/{event_id}/replay", dependencies=[Depends(authorize)])
     def replay_event(event_id: UUID, payload: ReplayInput):
         return found(operations.replay_event(str(event_id), payload.expected_attempt))
+
+    # ---------- runtime assumption monitoring ----------
+    @app.exception_handler(RuntimeCheckError)
+    async def runtime_invalid(_request, exc):
+        return JSONResponse({"detail": str(exc)}, status_code=422)
+
+    @app.exception_handler(RuntimeNotFound)
+    async def runtime_missing(_request, exc):
+        return JSONResponse({"detail": str(exc)}, status_code=404)
+
+    @app.get("/api/v1/runtime/assumptions", dependencies=[Depends(authorize)])
+    def runtime_list():
+        return {"items": runtime.list_assumptions()}
+
+    @app.post("/api/v1/runtime/assumptions", status_code=201, dependencies=[Depends(authorize)])
+    def runtime_create(body: AssumptionInput):
+        return runtime.create_assumption(body)
+
+    @app.get("/api/v1/runtime/assumptions/{assumption_id}", dependencies=[Depends(authorize)])
+    def runtime_get(assumption_id: str):
+        return runtime.get_assumption(assumption_id)
+
+    @app.get("/api/v1/runtime/assumptions/{assumption_id}/verdicts", dependencies=[Depends(authorize)])
+    def runtime_history(assumption_id: str, limit: int = 200):
+        return {"items": runtime.history(assumption_id, limit)}
+
+    @app.post(
+        "/api/v1/runtime/assumptions/{assumption_id}/draft", status_code=201,
+        dependencies=[Depends(authorize)],
+    )
+    def runtime_draft(assumption_id: str):
+        return runtime.draft_with_llm(assumption_id)
+
+    @app.post(
+        "/api/v1/runtime/assumptions/{assumption_id}/specs", status_code=201,
+        dependencies=[Depends(authorize)],
+    )
+    def runtime_save_spec(assumption_id: str, body: SpecInput):
+        return runtime.save_spec(assumption_id, body)
+
+    @app.post("/api/v1/runtime/specs/{spec_id}/approve", dependencies=[Depends(authorize)])
+    def runtime_approve(spec_id: str, body: ApproveInput):
+        return runtime.approve(spec_id, body)
+
+    @app.post("/api/v1/runtime/specs/{spec_id}/evaluate", dependencies=[Depends(authorize)])
+    def runtime_evaluate(spec_id: str):
+        return runtime.evaluate_spec(spec_id)
+
+    @app.get("/api/v1/runtime/alerts", dependencies=[Depends(authorize)])
+    def runtime_alerts(include_acknowledged: bool = False):
+        return {"items": runtime.alerts(include_acknowledged)}
+
+    @app.post("/api/v1/runtime/alerts/{verdict_id}/acknowledge", dependencies=[Depends(authorize)])
+    def runtime_ack(verdict_id: str):
+        return runtime.acknowledge(verdict_id)
 
     @app.get("/health/live")
     def live():

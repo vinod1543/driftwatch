@@ -14,7 +14,7 @@ from .models import Base as Base
 from .models import Job as Job
 from .models import JobAttempt, OutboxEvent, aware, iso, utcnow
 
-REVISION = "0003_source_reviews"
+REVISION = "0004_runtime_checks"
 
 
 class IdempotencyConflict(Exception):
