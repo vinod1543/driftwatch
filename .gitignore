@@ -65,3 +65,4 @@ data/corpus/*/raw/
 # In-progress screening outputs; recordings embed full ADR text
 data/corpus/*/llm-recordings.jsonl
 data/corpus/*/screening.jsonl
+data/benchmark/llm-recordings-*.jsonl
