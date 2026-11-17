@@ -112,7 +112,7 @@ class OpenAICompatibleClient:
                 "messages": [{"role": m.role, "content": m.content} for m in messages],
             }
         ).encode("utf-8")
-        headers = {"Content-Type": "application/json"}
+        headers = {"Content-Type": "application/json", "User-Agent": "driftwatch-research/0.1"}
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
         digest = request_hash(self.model, messages, temperature)

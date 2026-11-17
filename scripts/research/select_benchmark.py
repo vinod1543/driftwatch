@@ -15,7 +15,7 @@ Outputs (data/benchmark/):
   audit_sheet.csv           items for the author audit (disagreements + random 30)
 
 Models: A = DRIFTWATCH_LLM_* (e.g. Gemini); B = Groq (GROQ_API_KEY,
-GROQ_MODEL default llama-3.3-70b-versatile).
+GROQ_MODEL default openai/gpt-oss-120b).
 Usage: python scripts/research/select_benchmark.py [--min-interval 4]
 """
 
@@ -84,7 +84,7 @@ def groq_client(recordings: Path) -> OpenAICompatibleClient:
     if not key:
         raise SystemExit("GROQ_API_KEY is not set (free key: console.groq.com)")
     return OpenAICompatibleClient(
-        os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile"),
+        os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b"),
         base_url=PRESETS["groq"], api_key=key, recording_path=recordings,
     )
 
