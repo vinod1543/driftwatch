@@ -66,7 +66,7 @@ export function RuntimePanel({ apiKey }: { apiKey: string }) {
   }
   const byId = (id: string) => items?.find(i => i.id === id);
 
-  if (selectedId) return <AssumptionDetail api={api} id={selectedId} onBack={() => { setSelectedId(""); void load(); }}/>;
+  if (selectedId) return <AssumptionDetail api={api} apiKey={apiKey} id={selectedId} onBack={() => { setSelectedId(""); void load(); }}/>;
   return <section className="runtime" aria-label="Runtime assumptions">
     <div className="toolbar"><div><h2>Runtime assumptions</h2><p>Each assumption is checked against measured metrics. AI may only draft a check; a human must approve it before anything is monitored.</p></div><div className="actions"><button className="secondary" onClick={() => void load()}>Refresh</button><button onClick={() => setShowForm(s => !s)} aria-expanded={showForm}>{showForm ? "Close form" : "Add assumption"}</button></div></div>
     <ErrorBox text={error}/>
@@ -151,7 +151,17 @@ function acsRows(s: Record<string, unknown>): [string, string][] {
   ];
 }
 
-function AssumptionDetail({ api, id, onBack }: { api: Api; id: string; onBack: () => void }) {
+function AssumptionDetail({ api, apiKey, id, onBack }: { api: Api; apiKey: string; id: string; onBack: () => void }) {
+  async function downloadReport(title: string) {
+    const response = await fetch(`/api/v1/runtime/assumptions/${id}/report`, { headers: { Authorization: `Bearer ${apiKey}` } });
+    if (!response.ok) throw new Error(`Report failed (${response.status})`);
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `driftwatch-report-${title.replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 60) || id}.md`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
   const [a, setA] = useState<Detail | null>(null);
   const [verdicts, setVerdicts] = useState<Verdict[]>([]);
   const [specId, setSpecId] = useState("");
@@ -178,6 +188,7 @@ function AssumptionDetail({ api, id, onBack }: { api: Api; id: string; onBack: (
   const hasSpec = !!spec?.spec && Object.keys(spec.spec).length > 0;
   return <section className="runtime" aria-label="Assumption detail">
     <button className="secondary" onClick={onBack}>{"←"} Back to list</button>
+    <button className="secondary" onClick={() => void run("report", () => downloadReport(a.source_title))}>Download evidence report</button>
     <h2 className="rt-title">{a.source_title}</h2>
     <p><Badge verdict={a.latest_verdict} monitored={a.monitoring}/> {a.service} / {a.environment}{link && <> | <a href={link} target="_blank" rel="noreferrer noopener">source link</a></>}</p>
     <blockquote className="source-text">{a.text}</blockquote>
