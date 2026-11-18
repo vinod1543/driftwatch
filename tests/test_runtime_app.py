@@ -121,6 +121,10 @@ class RuntimeAppTests(unittest.TestCase):
 
         listed = self.client.get("/api/v1/runtime/assumptions", headers=self.h).json()["items"]
         self.assertEqual(listed[0]["latest_verdict"]["status"], "CONTRADICTED")
+        rec = listed[0]["recommendations"][0]
+        self.assertEqual((rec["priority"], rec["kind"]), ("high", "REVIEW_DECISION"))
+        self.assertIn("ADR-7", rec["action"])
+        self.assertIn("250", rec["title"])  # grounded in the observed evidence
         history = self.client.get(f"/api/v1/runtime/assumptions/{aid}/verdicts", headers=self.h).json()["items"]
         self.assertEqual([v["status"] for v in history], ["CONTRADICTED", "SUPPORTED"])
 

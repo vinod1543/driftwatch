@@ -25,6 +25,7 @@ from ..runtime.acs import AssumptionCheckSpec, SpecError
 from ..runtime.evaluator import MetricsSource, evaluate
 from ..runtime.llm import ChatClient, product_client_from_env
 from ..runtime.prometheus import PrometheusSource
+from ..runtime.recommend import recommend
 from ..runtime.translator import translate, validate_against_catalog
 from .models import RuntimeAssumption, RuntimeCheckSpec, RuntimeVerdict, iso, utcnow
 
@@ -183,7 +184,14 @@ class RuntimeChecks:
             "approved_spec_id": approved.id if approved else None,
             "monitoring": approved is not None,
             "latest_verdict": verdict_public(latest) if latest else None,
+            "recommendations": self._recommendations(session, row, latest),
         }
+
+    def _recommendations(self, session: Session, row: RuntimeAssumption, latest) -> list[dict]:
+        if latest is None:
+            return []
+        spec = session.scalar(select(RuntimeCheckSpec).where(RuntimeCheckSpec.id == latest.spec_id))
+        return recommend(latest.detail or {}, (spec.spec or {}) if spec else {}, adr_title=row.source_title)
 
     # ---------- commands ----------
     def create_assumption(self, body: AssumptionInput) -> dict:

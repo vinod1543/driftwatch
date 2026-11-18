@@ -373,3 +373,24 @@ class FallbackTests(unittest.TestCase):
         self.assertEqual(FallbackClient([Down(), Up()]).complete([Message("user", "x")]).model, "up")
         with self.assertRaises(LLMError):
             FallbackClient([Down()]).complete([Message("user", "x")])
+
+
+class RecommendTests(unittest.TestCase):
+    def test_every_reason_gets_a_grounded_recommendation(self):
+        from driftwatch.runtime.recommend import recommend
+
+        s = spec().to_dict()
+        for reason in ReasonCode:
+            verdict = {"reason": reason.value, "observed_max": 250.0, "observed_min": 40.0, "coverage": 0.5,
+                       "newest_sample_age_seconds": 300.0, "longest_violation_seconds": 300.0,
+                       "violation_runs": [[T - 300, T]], "window_start": T - 600, "evaluated_at": T,
+                       "query": "q"}
+            recs = recommend(verdict, s, adr_title="ADR-7")
+            self.assertEqual(len(recs) >= 1, True, reason)
+            text = " ".join(r["title"] + " " + r["action"] for r in recs).lower()
+            self.assertNotIn("decision is wrong", text)
+            self.assertEqual(recs[0]["evidence"]["query"], "q")
+        broken = recommend({"reason": "VIOLATION_PERSISTED", "observed_max": 250.0,
+                            "longest_violation_seconds": 300.0, "violation_runs": [[T - 300, T]]}, s,
+                           adr_title="ADR-7")
+        self.assertIn("Review the decision in 'ADR-7'", broken[0]["action"])
