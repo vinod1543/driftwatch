@@ -1,6 +1,6 @@
 # Claude current work
 
-**Last updated:** 18 November 2026, about 9:20 AM (India time)
+**Last updated:** 18 November 2026, about 11:40 AM (India time)
 **Git branch:** `dev`. Everything up to here is committed and safe.
 
 ---
@@ -164,6 +164,19 @@ The app reuses the same engine code, so the demo and the paper match.
 ## 4d. 🔍 Code review (18 Nov)
 
 12 findings from an independent review. **The serious ones are fixed** (a wrong error label silently showing 0% errors, infinite latency counted as "no data", freshness failing open, transport errors crashing instead of falling back, scoring comparing mismatched cases), with regression tests. **Deferred (low):** caching or rate-limiting of AI extract calls, and a unique constraint on spec versions.
+
+
+## 4e. 🆕 Product features added 18 Nov (late morning)
+
+| Feature | Status |
+|---|---|
+| ⏱️ Schedule per check: every minute / hour / day / week (migration 0006) | ✅ Built, tested, in UI |
+| 🔒 Private mode (local AI only) and a "what DriftWatch sends to AI" card | ✅ Built, tested, in UI |
+| 📈 Early warning: "limit reached in ~N days" from the daily-peak trend, shown as a badge plus a sparkline (product only, no research claim) | ✅ Built, tested, in UI |
+| 🔄 Hourly GitHub re-sync: if a tracked assumption's source ADR changes or is deleted, a "re-confirm" recommendation appears | ✅ Built and tested |
+| Live proof: the monitor flipped ✅/❌/❓ correctly while the testbed ran overload and outage scenarios | ✅ Observed in the browser |
+| Research claims fixed (protocol v13): A (beat Su et al. on runtime), B (trustworthy with bad data), C (private, repeatable, cheap) | ✅ Tools ready: privacy audit, flip-rate, detection latency, tables |
+| Su et al. (2026) method reproduced as a baseline (protocol v12) | ✅ Built; dev check reruns when Groq is free |
 
 ## 5. ⏳ Waiting on
 
