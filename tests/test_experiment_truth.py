@@ -58,5 +58,22 @@ class RatioTruthTests(unittest.TestCase):
         self.assertEqual(run([(0, 600)], [(S + 420, S + 600)]), ("HOLDS", "UNCERTAIN"))
 
 
+
+class LatencyTruthTests(unittest.TestCase):
+    def test_latency_designs(self):
+        from driftwatch.experiment.truth import derive_latency
+
+        def run(parts, unobserved=()):
+            durations = []
+            for seconds_value, n in parts:
+                durations += [[seconds_value] * 10 for _ in range(n)]
+            r = derive_latency(durations=durations, window_start=S, threshold=1.0, unobserved=unobserved)
+            return r.scenario_truth, r.warranted_status
+
+        self.assertEqual(run([(0.05, 600)]), ("HOLDS", "SUPPORTED"))
+        self.assertEqual(run([(0.05, 180), (2.05, 300), (0.05, 120)]), ("VIOLATED", "CONTRADICTED"))
+        self.assertEqual(run([(0.05, 600)], [(S + 420, S + 600)]), ("HOLDS", "UNCERTAIN"))
+
+
 if __name__ == "__main__":
     unittest.main()

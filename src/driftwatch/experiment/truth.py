@@ -187,3 +187,50 @@ def derive_ratio(
         readings[-width] = longest_run(rolling_ratio_violation(all_failures, totals, width, threshold)) >= persist
     breach = rolling_ratio_violation(server_errors, totals, 60, threshold)
     return _decide(readings, breach, n, window_start, unobserved, reference)
+
+
+LATENCY_READINGS = ((0.95, 10), (0.95, 60), (0.95, 300), (0.99, 10), (0.99, 60), (0.99, 300))
+
+
+def _quantile(sorted_values: Sequence[float], q: float) -> float:
+    index = min(len(sorted_values) - 1, max(0, int(round(q * (len(sorted_values) - 1)))))
+    return sorted_values[index]
+
+
+def rolling_quantile_violation(
+    durations: Sequence[Sequence[float]], width: int, q: float, threshold: float
+) -> list[bool]:
+    """Per-second flags: the q-quantile of request durations over the last ``width`` s exceeds the bound."""
+
+    flags = []
+    for i in range(len(durations)):
+        if i + 1 < width:
+            flags.append(False)
+            continue
+        window = sorted(d for second in durations[i + 1 - width : i + 1] for d in second)
+        flags.append(bool(window) and _quantile(window, q) > threshold)
+    return flags
+
+
+def derive_latency(
+    *,
+    durations: Sequence[Sequence[float]],
+    window_start: int,
+    threshold: float,
+    unobserved: Sequence[tuple[float, float]] = (),
+    reference: Mapping[str, float] = REFERENCE,
+) -> CaseTruth:
+    """References for an upper bound on response time (seconds), e.g. "responses under 1 s".
+
+    ``durations[i]`` lists the response times (seconds) of requests SENT in second
+    ``window_start + i``, from the load generator's own records. Readings cross the
+    95th/99th percentile with 10/60/300 s windows; keys encode q*100 and width.
+    """
+
+    persist = reference["persistence_seconds"]
+    readings: dict[int, bool] = {}
+    for q, width in LATENCY_READINGS:
+        flags = rolling_quantile_violation(durations, width, q, threshold)
+        readings[int(q * 100) * 1000 + width] = longest_run(flags) >= persist
+    breach = rolling_quantile_violation(durations, 60, 0.95, threshold)
+    return _decide(readings, breach, len(durations), window_start, unobserved, reference)
