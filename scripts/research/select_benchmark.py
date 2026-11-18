@@ -6,8 +6,8 @@ runtime_family in THROUGHPUT/LATENCY/AVAILABILITY_ERRORS.
 Each candidate is judged independently by two models from different vendors on a
 fixed rubric (C1 own system, C2 ongoing operation, C3 observable through request
 rate/latency/error metrics, C4 bound stated or recoverable) plus family/statistic.
-A candidate is INCLUDED only if both models answer yes to C1-C3 and agree on the
-family. Disagreements and a seeded random 30 are exported for the author audit.
+A candidate is INCLUDED only if both models answer yes to C1-C3 and C5 and agree
+on the family (select-v2). Disagreements and a seeded random 30 are exported for the author audit.
 
 Outputs (data/benchmark/):
   judgements.jsonl          both models' raw verdicts per candidate (resumable)
@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from driftwatch.runtime.llm import PRESETS, LLMError, Message, OpenAICompatibleClient  # noqa: E402
 from driftwatch.runtime.translator import extract_json  # noqa: E402
 
-SELECT_VERSION = "select-v1"
+SELECT_VERSION = "select-v2"  # adds C5 generic_service_metric (protocol-v8)
 SEED = 20261117
 FAMILIES = {"THROUGHPUT", "LATENCY", "AVAILABILITY_ERRORS"}
 SCREENING = ROOT / "data" / "corpus" / "su2026" / "screening.jsonl"
@@ -55,10 +55,14 @@ C3 observable: it could be confirmed or refuted from request rate, response late
    or error/failure metrics of that running system.
 C4 bound_recoverable: it states a numeric bound, or an operator could reasonably fix
    one (e.g. "low traffic", "fast responses", "rarely fails").
+C5 generic_service_metric: the quantity is a GENERIC property of a web service — how
+   many requests it receives, how fast it responds, or how many requests fail — not a
+   domain-specific event or ratio (e.g. validators jailed, message-type mix, header
+   sizes) and not a design choice or benefit ("use Redis to improve resilience").
 
 Reply with one JSON object only:
 {"own_system": bool, "ongoing_operation": bool, "observable": bool,
- "bound_recoverable": bool, "numeric_bound_stated": bool,
+ "bound_recoverable": bool, "generic_service_metric": bool, "numeric_bound_stated": bool,
  "family": "THROUGHPUT | LATENCY | ERRORS | NONE",
  "statistic": "<e.g. mean, p95, max, rate, ratio, unknown>",
  "subject": "WHOLE_SYSTEM_OR_API | BACKEND_COMPONENT | OTHER",
@@ -105,7 +109,7 @@ def judge(client, candidate: dict) -> dict:
 
 
 def include(a: dict, b: dict) -> tuple[bool, str]:
-    keys = ("own_system", "ongoing_operation", "observable")
+    keys = ("own_system", "ongoing_operation", "observable", "generic_service_metric")
     yes_a, yes_b = all(a.get(k) is True for k in keys), all(b.get(k) is True for k in keys)
     if yes_a and yes_b:
         if a.get("family") == b.get("family") and a.get("family") in {"THROUGHPUT", "LATENCY", "ERRORS"}:
@@ -121,7 +125,7 @@ def main() -> int:
     parser.add_argument("--min-interval", type=float, default=4.0)
     args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    judged_path = OUT / "judgements.jsonl"
+    judged_path = OUT / f"judgements-{SELECT_VERSION}.jsonl"
     judged = {}
     if judged_path.exists():
         judged = {j["candidate_id"]: j for j in map(json.loads, judged_path.open(encoding="utf-8"))}

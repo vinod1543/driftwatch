@@ -67,7 +67,7 @@ def service_for(family: str, subject: str) -> str:
 def main() -> int:
     judged = {
         j["candidate_id"]: j
-        for j in map(json.loads, (BENCH / "judgements.jsonl").open(encoding="utf-8"))
+        for j in map(json.loads, (BENCH / "judgements-select-v2.jsonl").open(encoding="utf-8"))
     }
     included = [
         r for r in csv.DictReader((BENCH / "selection.csv").open(encoding="utf-8"))
