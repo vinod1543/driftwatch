@@ -173,10 +173,10 @@ def main() -> int:
     sample = random.Random(SEED).sample(rest, min(30, len(rest)))
     with (OUT / "audit_sheet.csv").open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["candidate_id", "quote", "C1_own_system", "C2_ongoing_operation",
-                         "C3_observable", "family", "notes"])
+        writer.writerow(["candidate_id", "quote", "Q1_own_system", "Q2_running_system",
+                         "Q3_visible_in_metrics", "Q4_expected_limit", "Q5_type", "notes"])
         for d in random.Random(SEED + 1).sample(disagreements + sample, len(disagreements) + len(sample)):
-            writer.writerow([d["candidate_id"], d["quote"], "", "", "", "", ""])  # blind: no model answers
+            writer.writerow([d["candidate_id"], d["quote"], "", "", "", "", "", ""])  # blind: no model answers
     counts = {}
     for d in decisions:
         counts[d["why"]] = counts.get(d["why"], 0) + 1

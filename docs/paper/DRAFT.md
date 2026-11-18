@@ -1,0 +1,181 @@
+# Beyond the Code: Checking Runtime-Dependent Assumptions of Architectural Decisions with Executable, Abstaining Monitors
+
+*Working draft, 2026-11-18. Target: IEEE conference format. Sections 7-9 are placeholders. No results exist yet; every quantitative outcome is a placeholder.*
+
+## Abstract
+
+Architecture Decision Records (ADRs) rest on assumptions about how a system behaves in operation, such as expected request rates, error budgets and latency. These assumptions decay silently as load and deployment change. Recent work on LLM-based ADR checking compares decisions with code and reports that such checking falls short for deployment-oriented decisions, because the relevant facts "cannot be inferred from code snippets alone". We study the complementary task of checking whether a runtime assumption in an ADR held in a given scope and time window, using telemetry rather than code. Our method, DriftWatch, has an LLM translate an assumption into a typed Assumption Check Specification (ACS), which is validated against a live metric catalogue and executed by a deterministic evaluator that returns SUPPORTED, CONTRADICTED or UNCERTAIN with a reason code. The evaluator abstains when evidence is stale, missing, under-covered or about the wrong scope. To evaluate without human annotators we build an execution-grounded benchmark. Runtime assumptions are screened from real ADRs in a public corpus, adapted verbatim to a Sock Shop testbed, and run against controlled load and fault scenarios. Each case has two references: `scenario_truth` from independent request logs, and `warranted_status`, which is what the available evidence justified, including UNCERTAIN. We compare DriftWatch with a template baseline, an LLM alert-rule baseline and a direct LLM judge, plus three ablations, over [RESULT: number of items and cases] and [RESULT: number of models] models. Estimated prevalence of runtime-dependent assumptions among screened ADRs is [RESULT: share, interval]. DriftWatch's decisive error rate against `warranted_status` is [RESULT: value, interval] at coverage [RESULT: value], against [RESULT: baseline values]. Failure analysis shows [RESULT: dominant translation error types], and [RESULT: share of errors caught by validation or abstention]. The protocol, corpus manifest, scenarios, prompts and recordings are released as open artifacts.
+
+**Keywords:** architecture decision records, architectural assumptions, runtime verification, LLM, abstention, benchmark.
+
+## 1. Introduction
+
+Architecture Decision Records document why a system is built the way it is. Many of the reasons are assumptions about operating conditions: "the catalogue service will see fewer than a thousand requests per second", "failures stay below one percent". Nobody re-reads an ADR when traffic grows or a service is moved. The assumption stays in the repository while the system drifts away from it.
+
+Checking assumptions against code does not solve this. A request rate, an error ratio or a saturation level is a property of a running deployment under load, not of a source file. Su et al. recently evaluated LLMs on detecting violations of architectural decisions in code [REF:su2026] (arXiv:2602.07609, ICSA 2026). Their data show how large the gap is. *Infrastructure and Deployment-Specific* is their largest error category, with 39 of 92 disagreement cases (42%). Their abstract states that accuracy "falls short for implicit or deployment-oriented decisions that depend on deployment configuration or organizational knowledge". They also write that some ADRs "involve architectural concepts, runtime behaviour, resource consumption, or interactions with external services", and that such reasoning "cannot be inferred from code snippets alone". The study is entirely static: nothing is executed or observed. Its ground truth is three authors checking 305 sampled cases, and no inter-rater statistic is reported. Its *Not Compliant* label merges "contradicted" with "no evidence", and the authors report models having "difficulty distinguishing between 'no violation' and 'insufficient information'".
+
+This leaves two open questions. Do the runtime assumptions behind ADRs hold under operating conditions, and can a tool check them from telemetry? And how should such a checker be graded when no second human annotator is available and any single author's labels would be circular?
+
+We address both. We frame the task as checking one assumption in one scope over one time window, with three outcomes: SUPPORTED, CONTRADICTED and UNCERTAIN. UNCERTAIN means that observation was attempted and was inconclusive, for instance because data were stale, missing or from the wrong scope. It is not the same as Su et al.'s "Cannot Infer from Code", which means the question is out of scope for code. Our method translates the assumption with an LLM into an executable specification and evaluates it with a deterministic, abstaining procedure. Our evaluation replaces human labels with execution: real ADR assumptions are run on a testbed under scripted load and faults, and the references are computed from the load generator's own records.
+
+We do not claim that any single component is new. Assumption management, temporal validity, natural-language-to-monitor translation and abstaining claim verification all have prior work (Section 3). Our contribution is their combination for ADR assumptions, and an evaluation that exposes where the combination helps and where it does not.
+
+**Contributions.**
+
+- **Method.** The Assumption Check Specification (ACS), an LLM translation step with catalogue validation and at most one repair, and a deterministic evaluator with explicit reason codes that abstains when evidence is unwarranted.
+- **Benchmark.** An execution-grounded benchmark built from real ADR assumptions, with two separate references per case: `scenario_truth` (what happened) and `warranted_status` (what the evidence justified). It needs no human annotators.
+- **Empirical comparison.** DriftWatch against a template baseline, an LLM-generated alert-rule baseline and a direct LLM judge, with three ablations, across [RESULT: number of models] models. The primary metric is decisive error against `warranted_status` at reported coverage. The decision rule is predeclared and allows a negative result.
+- **Open artifact.** The frozen protocol with its amendment log, the corpus manifest, scenario specifications, prompts, LLM recordings and one-command reproduction scripts.
+
+## 2. Terminology
+
+An *assumption* is a statement in an ADR about the system's operating environment that the decision relies on. A *case* is one assumption evaluated in one scope (service and environment) over one window ending at an assessment time. *Scenario truth* is what happened in a controlled run. *Warranted status* is the status that the evidence available at assessment time justified under a stated monitoring policy.
+
+## 3. Background and Related Work
+
+**ADRs and architectural assumptions.** Architectural assumptions are a long-standing research topic. Roeller et al. [REF:roeller2006] recover implicit assumptions from existing products, and Lago and van Vliet [REF:lago2005] argue for modelling them explicitly. Yang et al. study how practitioners understand, document and manage assumptions [REF:yang2016survey; REF:yang2017aadf; REF:yang2018aam; REF:yang2018mapping], including an evolution viewpoint and a process for evaluating and maintaining invalid assumptions. Automated work covers self-claimed assumptions in code comments [REF:yang2021sca], extraction from GitHub with a temporal knowledge graph [REF:yang2023miner], and sentence-level identification in AssuEval [REF:assueval]. These works record, classify and track assumptions. None of them, to the extent we inspected, executes a check of an assumption against operational telemetry, which is our task. Assumption identification itself is not our contribution: we rely on an LLM screen only to select candidates.
+
+**LLMs for architecture and ADR checking.** Su et al. [REF:su2026] evaluate whether code conforms to ADR decisions, using retrieved code snippets and a Compliant / Not Compliant / Cannot-Infer label set. We differ in the object (assumptions, not decisions), the evidence (runtime telemetry, not code), the evaluation (execution-grounded, not manual labels) and the meaning of the abstention label. Gilda and Gilda [REF:gilda2026] argue that architectural decisions need epistemic status and temporal-validity tracking, and report a retrospective audit of two internal projects. They do not check assumptions against runtime evidence. Related ADR work on mining [REF:adrminer], generation [REF:draft2025] and enforcement [REF:schellander2026] [VERIFY: thesis only, not read in full] addresses documents and conformance rules rather than the truth of runtime claims.
+
+**Runtime verification and assumption monitoring.** Runtime verification checks executions against formal properties [REF:sokolsky2016] [VERIFY: not in repo matrix; strategy doc cites as "Sokolsky 2016" without title or URL]. Marmsoler and Petrovska [REF:marmsoler2019] [VERIFY: not in repo docs] and REAssuRE [REF:reassure] [VERIFY: not in repo docs] concern monitoring of assumptions or requirements at runtime. These approaches take formal or engineer-written specifications. Our input is ADR prose, and the difficulty we study is the translation of that prose into a correct, scoped specification, together with the decision of when not to answer.
+
+**Natural language to monitors and queries.** nl2spec [REF:nl2spec] [VERIFY: not in repo docs] translates natural language to temporal logic. Cohen and Peled [REF:cohenpeled] [VERIFY: AISoLA venue and year not in repo docs] translate natural language to runtime monitors. PromCopilot [REF:promcopilot] (arXiv:2503.03114) [VERIFY: only the arXiv number is in repo materials] generates PromQL from natural language. VLTL-Bench [REF:vltlbench] [VERIFY: marked [S] in the strategy doc, snippet only] scores translations by running them on traces. We borrow the idea of executing a translation to judge it. We differ by (i) grading against what the evidence justified, not only against what happened, (ii) enforcing scope, freshness, persistence and sample support, which raw query generation omits, and (iii) using real ADR assumptions.
+
+**Claim verification with abstention.** FEVER [REF:fever] introduced Supported / Refuted / NotEnoughInfo labels, and TSVer [REF:tsver] [VERIFY: marked [S] in the strategy doc, snippet only] verifies claims against time series. The three-way label set is not new. What we add is a reason-coded abstention grounded in measurable properties of the evidence (staleness, coverage, scope), and a reference that penalises abstention when the evidence was in fact sufficient.
+
+## 4. Approach
+
+### 4.1 Task formulation
+
+The unit of evaluation is an assumption, a scope and a window. Given the assumption text, an operator context, a metric catalogue and an assessment time, a method returns one of three statuses. SUPPORTED means the assumption held over the window and the evidence was adequate. CONTRADICTED means a violation persisted. UNCERTAIN means observation was inconclusive, and it carries a reason code. A monitoring policy (`policy-v1`) is stated in plain text to every method. A violation counts only if it lasts continuously for at least 120 s, evidence is stale if the newest raw measurement is more than 60 s old at assessment time, and at least 80% of the window must be covered by measurements to conclude that the assumption held.
+
+### 4.2 Assumption Check Specification
+
+An ACS (`acs-v1`) binds one assumption to an executable, scoped claim. Every field that changes the meaning of the check is explicit. The fields are: the verbatim source text; the metric; the aggregation (rate sum, gauge sum, gauge max, histogram quantile or error ratio); comparator, threshold and unit; scope labels (service and environment), with an empty scope allowed only when explicitly declared global; rate window, lookback window and step; persistence seconds; minimum coverage; maximum staleness; and interpretation notes recording how ambiguous wording was resolved. A verdict can therefore be reconstructed from the spec, the samples and the evaluation time.
+
+### 4.3 Translation and validation
+
+An LLM (`translate-v2`) returns one JSON ACS, or `checkable=false` if the assumption cannot be expressed against the catalogue. A static validator checks structure and the live catalogue: the metric exists, the scope labels exist, and the aggregation suits the metric type. On failure the model gets one repair attempt. PromQL is then built deterministically from validated fields, so the model never writes the executed query. Temperature is 0, and every exchange is recorded under a request hash for replay.
+
+### 4.4 Abstaining evaluator
+
+The evaluator (`acs-eval-v1`) applies this order: (1) query failure gives UNCERTAIN/QUERY_FAILED; (2) no series ever observed for the declared scope gives UNCERTAIN/SCOPE_NOT_OBSERVED; (3) scope exists but no usable samples in the window gives UNCERTAIN/NO_DATA; (4) a violation that persists for at least the persistence duration gives CONTRADICTED/VIOLATION_PERSISTED; (5) stale newest raw scrape gives UNCERTAIN/STALE; (6) coverage below the minimum gives UNCERTAIN/INSUFFICIENT_COVERAGE; (7) otherwise SUPPORTED, with reason WITHIN_BOUND or TRANSIENT_EXCURSIONS_ONLY.
+
+The ordering is deliberate. A persistent violation inside the window is a valid counterexample even when coverage is partial or the newest sample is stale, so contradiction precedes the staleness and coverage checks. The verdict records the flags. Support requires adequate evidence, so it comes last.
+
+Freshness uses raw scrape timestamps (`max(timestamp(<scope selector>))`), not the derived series. Functions such as `rate()` keep emitting values for one range window after the last real scrape, which would hide an outage and make stale data look fresh.
+
+### 4.5 Human approval
+
+In the product, the ACS is presented to a person who confirms or edits it before it is scheduled. In the experiments the human step is omitted, and each method interprets once per assumption. This isolates interpretation quality and is a deliberate simplification (Section 8).
+
+## 5. Evaluation Design
+
+The design is fixed in a protocol (`protocol-v1`, amended to v4), described here in condensed form.
+
+### 5.1 Research questions
+
+- **RQ1 (prevalence).** What share of screened ADRs contain an assumption whose evidence source is runtime? The estimate is LLM-based and labelled as such.
+- **RQ2 (correctness, primary).** On the execution-grounded benchmark, how do the methods compare on decisive error against `warranted_status`, at reported coverage?
+- **RQ3 (failure modes).** Where does interpretation go wrong (metric, scope, window, unit, threshold), and do validation and abstention catch it?
+- **RQ4 (model sensitivity).** Do the results change across models?
+
+### 5.2 Corpus pipeline
+
+The sampling frame is the replication package of Su et al. [REF:su2026] (CC BY 4.0, with provenance recorded); their labels are not used as ground truth. Each ADR file behind their 1,317 status-corrected decisions is pinned to its repository's last commit on or before 2025-09-02, which yields 866 files, of which 840 were fetched (20 pin failures, 6 fetch failures). A licence filter keeps 697 openly licensed files and excludes files with no licence (56) or no asserted licence (87).
+
+An LLM screen (`screen-v1`) extracts assumptions with a verbatim quote, an evidence source (code, configuration/deployment, runtime, organisational, external) and, for runtime, a runtime family. Each quote is verified by normalised substring match (at least 12 characters). Unverified quotes are retained but flagged and excluded from sampling. Benchmark items must have a verified quote, a runtime evidence source and the THROUGHPUT family, and, as the error scenarios were added, the ERRORS family. A seeded selection yields a development split of about five items, used only for prompt-format checks, and a test split of the rest. The funnel and every exclusion are reported ([RESULT: funnel counts]). A two-model selection filter, using models from different vendors, is planned and will be specified before item selection [VERIFY: filter definition is not yet in the protocol; confirm wording and ordering].
+
+### 5.3 Adaptation to the testbed
+
+Wording is kept as in the quote. A numeric bound is replaced by the testbed bound (100 requests/s, or 1% for error ratio), with units preserved. A qualitative claim keeps its text, and an operator-context sentence supplies the bound. The subject is mapped to `front-end` or `catalogue`, and the environment is `prod`. Every method receives identical text and catalogue. Each item has a published row with the original quote and every rule applied, so the adaptation can be audited. The benchmark therefore tests interpretation of the form of real assumptions, not validity of the original systems.
+
+### 5.4 Testbed and scenarios
+
+The testbed is Weaveworks Sock Shop with Prometheus (5 s scrape; `env` and `service` labels added), k6 open-model arrival-rate load, and a controller that runs a scenario spec. The controller can withdraw telemetry targets while the service keeps serving, and can stop and start the catalogue database. It records a manifest (spec hash, git commit, image and script hashes) for every run. Production and staging environments are present. Achieved request counts come from k6's own per-request records and telemetry availability from the controller's action log. Neither uses Prometheus or any DriftWatch code.
+
+Two scenario families, with seven scenarios each, are used. The *traffic* family (`tp-s1..s7`) covers normal load, sustained violation, brief excursion, violation during a telemetry outage, load in the wrong scope (staging), stale telemetry, and early violation. The *error* family (`er-s1..s7`) uses the catalogue database stopped and started, with a 1% failure bound. Magnitudes are placed far from the policy tolerances, so no reading of the assumption is a close call.
+
+*Design observation.* The Sock Shop front-end returns HTTP 200 with an error body when the catalogue returns HTTP 500. Front-end metrics therefore mask catalogue failures. The error scenarios send load directly to the catalogue for this reason. This shows that metric choice and scope matter for correctness, and not only threshold parsing.
+
+### 5.5 Reference outcomes
+
+`truth-v3` derives `scenario_truth` from per-request ledger records, counted by request start time. Rates are read as 10 s, 60 s and 300 s rolling means, each applying the persistence rule, and error ratios are read similarly under two failure definitions. If all readings agree the truth is HOLDS or VIOLATED, otherwise AMBIGUOUS, and AMBIGUOUS cases are counted but not scored.
+
+`warranted_status` applies the policy tolerances to the truth and to the controller's availability log. A violation that was observable for at least the persistence duration is CONTRADICTED. Otherwise, a stale tail, coverage below the minimum, or a violation that was barely observable gives UNCERTAIN. Otherwise the status is SUPPORTED. The two references can differ by design: a violation hidden by an outage has truth VIOLATED and warranted status UNCERTAIN, and a method that answers SUPPORTED there makes a missed violation. Sensitivity re-derivations use strict and lenient policies.
+
+### 5.6 Methods and ablations
+
+- **`driftwatch`**: the full method of Section 4.
+- **Ablations**: `driftwatch-no-scope` (system-wide sum), `driftwatch-no-fresh` (staleness and coverage checks off) and `driftwatch-no-persist` (any violating step contradicts).
+- **`template`**: regex for comparator, number and unit plus a metric-type and name lookup, sharing the same evaluator and not tuned on test items.
+- **`llm-promql`**: the model writes a Prometheus alert rule with a `for:` duration; a firing alert means CONTRADICTED, with no scope or freshness checks.
+- **`llm-direct`**: the model reads a per-service, per-environment evidence table and returns a status.
+
+All methods receive the same assumption text, operator context, policy text and catalogue. The ACS methods and `template` share one evaluator, interpretation happens once per assumption, and the harness fixes window and assessment time.
+
+### 5.7 Metrics and analysis
+
+The primary metric is **decisive error rate**: among scored cases, the share of decisive outputs (SUPPORTED or CONTRADICTED) that differ from `warranted_status`, reported with coverage (decisive outputs over scored cases). It is undefined when a method makes no decisive output. Secondary metrics are accuracy, macro-F1, confusion matrices, **unwarranted abstention** (UNCERTAIN when the reference was decisive), abstention precision and recall, missed violations against `scenario_truth`, a separate failure rate for provider errors, per-scenario breakdowns, and reason-code counts for RQ3.
+
+Uncertainty uses a paired, assumption-clustered bootstrap of the difference (whole assumptions resampled with all cases, 2000 resamples, fixed seed, 95% percentile interval). The predeclared comparison is DriftWatch against each of `template`, `llm-promql` and `llm-direct`, on the test split, per model. An improvement is reported only if the difference in decisive error favours DriftWatch with an interval excluding zero and coverage is not lower by more than 0.10. Otherwise the result is reported as a trade-off or negative result. Ablations are descriptive.
+
+### 5.8 Protocol freeze and amendments
+
+The ACS schema, prompts, evaluator, methods, reference rules and scenarios are frozen and hashed before benchmark runs. Changes require a dated amendment and a new version string. Three amendments (v2 to v4) occurred on 2026-11-17, before any method output was inspected or any method scored; they are disclosed here for transparency. They followed an independent design review (v2) and testbed quality checks (v3, v4).
+
+- **v2.** The reference tolerances moved into a shared policy given to every method. Reviewers had found that the grader's tolerances equalled DriftWatch's defaults, that strategic abstention was unpenalised and that the baselines were under-equipped. The baselines were strengthened, unwarranted-abstention metrics added, and the decision rule moved to a paired bootstrap.
+- **v3.** Counting by request start time rather than completion time, the 1 s reading dropped, and a withdrawal not restored lasting to the window end. Completion-time counting and load-generator starvation had produced spurious one-second peaks, making normal runs ambiguous. The first seven throughput runs became pilot runs, used only for pipeline checks.
+- **v4.** The persistence rule is applied to every reading, and the error family was added. The reference had ignored a rule that the policy text states to every method. Consequently the 30 s brief excursion scenario became HOLDS/SUPPORTED and is scored.
+
+The v4 change alters a scenario's reference, so we state plainly that it was driven by internal consistency and not by any method result.
+
+## 6. Threats to Validity
+
+**Construct validity.** The benchmark checks two claim families (throughput, error ratio) against bounds that replace the original numbers, so it tests interpretation of the assumption's form and not the original system. `warranted_status` encodes the author's reference tolerances (120 s, 60 s, 80%). Scenarios sit far from them, and sensitivity re-scoring is reported, but the choice is still the author's. The one-to-one mapping of front-end to catalogue requests is a design assumption, checked per run. Scoring against `warranted_status` rewards the abstention rules the policy states, so results measure agreement with that policy, not with an operator's preferences.
+
+**Internal validity.** One author built the pipeline, adaptation rules, scenarios and reference rules, and there is no independent annotator. Ground truth comes from load-generator records and not from labels, but the rules that turn records into references are the author's. Screening is single-pass by an LLM, so prevalence and selection inherit its errors, and the author's audit of 50 screened items covers only part of the sample. Template and prompt authors know the testbed; the development split limits this but does not remove it. Protocol amendments v2 to v4 occurred after the design was first written, though before any method was scored. Repeated runs share one testbed and one laptop. Error types for RQ3 are coded by the author.
+
+**External validity.** There is one benchmark application (Sock Shop), synthetic constant-rate load, and few runtime families. Real workloads, noisy baselines, other metrics and other observability stacks are untested. The corpus is limited to ADRs with open licences in Su et al.'s frame, which is subject to survivorship and documentation-quality bias. The human review step of the product is not evaluated, so we make no claim about end-to-end user benefit, and no user study is reported.
+
+**Conclusion validity.** A small number of distinct assumptions yields wide intervals; clustering by assumption makes them honest but possibly uninformative. The models may have seen these public ADRs (contamination). Free-tier models can change or be retired, so we record response model IDs and replayable recordings, but a later rerun on the same ID may differ. Rate limits can interrupt runs; provider failures are not scored as outputs and runs are resumable. Sleep or interruption of the host could disturb timing, which the runner guards against by rejecting runs with load gaps.
+
+## 7. Results
+
+*[Placeholder. RQ1 prevalence and funnel; RQ2 primary comparison with coverage; secondary metrics and per-scenario breakdown; ablations; RQ3 failure analysis; RQ4 model sensitivity; policy-sensitivity re-scoring.]*
+
+## 8. Discussion
+
+*[Placeholder. Interpretation of the trade-off between coverage and decisive error; what abstention bought; the masked-error observation; limits of the evidence; implications for ADR tooling.]*
+
+## 9. Conclusion
+
+*[Placeholder.]*
+
+## References to verify
+
+All in-text keys are placeholders. Items marked [VERIFY] could not be confirmed from the repository docs.
+
+- [REF:su2026] Su et al., "Evaluating Large Language Models for Detecting Architectural Decision Violations," ICSA 2026. arXiv:2602.07609; DOI 10.1109/ICSA66085.2026.00007. Verified in the matrix. The figures quoted in Section 1 are from the strategy doc, verified against the full text on 2026-11-17.
+- [REF:gilda2026] Gilda and Gilda, "AI-Assisted Engineering Should Track the Epistemic Status and Temporal Validity of Architectural Decisions," arXiv:2601.21116 (preprint).
+- [REF:roeller2006] Roeller, Lago, van Vliet, JSS 79(4), 2006. DOI 10.1016/j.jss.2005.10.017.
+- [REF:lago2005] Lago and van Vliet, ICSE 2005. DOI 10.1109/ICSE.2005.1553563.
+- [REF:yang2016survey] Yang, Liang, Avgeriou, JSS 113, 2016. DOI 10.1016/j.jss.2015.12.016.
+- [REF:yang2017aadf] Yang et al., JSS 134, 2017. DOI 10.1016/j.jss.2017.09.007.
+- [REF:yang2018aam] Yang, Liang, Avgeriou, Sci. Comput. Program. 168, 2018. DOI 10.1016/j.scico.2018.08.002.
+- [REF:yang2018mapping] Yang, Liang, Avgeriou, IST 94, 2018. DOI 10.1016/j.infsof.2017.10.003.
+- [REF:yang2021sca] Yang, Liang, Fu, Li, EASE 2021. DOI 10.1145/3463274.3463333.
+- [REF:yang2023miner] Yang, Ma, Liang, Li, DMS 2023. DOI 10.18293/dmsviva2023-071.
+- [REF:assueval] Yang, Liang, Ma (AssuEval), Sci. Comput. Program. 240, 2025. DOI 10.1016/j.scico.2024.103218. The task brief says "Yang et al. assumption works, AssuEval": confirm the intended set.
+- [REF:adrminer] Miccio, Tommasel, Diaz-Pace, ECSA 2026, LNCS 16828. DOI 10.1007/978-3-032-39236-7_13. Counts and record versions are unreconciled in the matrix.
+- [REF:draft2025] Dhar et al., DRAFT-ing, arXiv:2504.08207 (check publication status).
+- [REF:schellander2026] Schellander, Architectural Decision Enforcement, thesis, https://eprints.ost.ch/id/eprint/1381/ [VERIFY: thesis record only; strategy doc marks [S]].
+- [REF:fever] Thorne et al., FEVER, NAACL 2018. DOI 10.18653/v1/N18-1074.
+- [REF:sokolsky2016] Sokolsky et al. 2016 [VERIFY: title, venue and URL not in repo docs].
+- [REF:marmsoler2019] Marmsoler and Petrovska 2019 [VERIFY: title, venue and URL not in repo docs; confirm relevance as assumption monitoring].
+- [REF:reassure] REAssuRE [VERIFY: not in repo docs; authors, year and URL unknown].
+- [REF:nl2spec] nl2spec [VERIFY: authors, venue and URL not in repo docs].
+- [REF:cohenpeled] Cohen and Peled, AISoLA [VERIFY: title and year not in repo docs].
+- [REF:promcopilot] PromCopilot, arXiv:2503.03114 [VERIFY: arXiv number from the task brief and strategy doc only; confirm title and authors].
+- [REF:vltlbench] VLTL-Bench [VERIFY: strategy doc marks [S]; read full text before citing].
+- [REF:tsver] TSVer [VERIFY: strategy doc marks [S]; read full text before citing].
