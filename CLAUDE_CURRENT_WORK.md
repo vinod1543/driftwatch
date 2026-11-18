@@ -1,6 +1,6 @@
 # Claude current work
 
-**Last updated:** 18 November 2026, about 6 AM (India time)
+**Last updated:** 18 November 2026, about 6:30 AM (India time)
 **Git branch:** `dev`. Everything up to here is committed and safe.
 
 ---
@@ -146,6 +146,18 @@ There are two separate things:
 The app reuses the same engine code, so the demo and the paper match.
 
 ---
+
+
+## 4c. 🆕 Decided 18 Nov: latency + recommendations + AI fallback + real GitHub
+
+| Feature | Status |
+|---|---|
+| **AI fallback chain** (Gemini → Groq → local Ollama Llama 3.1 8B), app only | ✅ Built and tested |
+| **Recommendations**: rule-based, cite the real evidence, never claim the decision is wrong | ✅ Backend built and tested; ⬜ UI |
+| **GitHub connection**: find ADRs in a repo at a pinned commit, permanent line links | ✅ Core client built and tested live on `npryce/adr-tools`; ⬜ database, API, UI ("connect repo → see ADRs → extract assumptions → Track") |
+| Shared assumption extractor (research and app use the identical prompt) | ✅ Proven byte-identical |
+| **Latency family**: slowdown injection on the testbed | ⬜ After 1:30 PM (needs the testbed free) |
+| Optional: a GitHub token makes it faster (`DRIFTWATCH_GITHUB_TOKEN`, read-only) | You create it later (2 min) |
 
 ## 5. ⏳ Waiting on
 
