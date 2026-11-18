@@ -1,6 +1,6 @@
 # Claude current work
 
-**Last updated:** 18 November 2026, about 6:30 AM (India time)
+**Last updated:** 18 November 2026, about 9:20 AM (India time)
 **Git branch:** `dev`. Everything up to here is committed and safe.
 
 ---
@@ -154,9 +154,11 @@ The app reuses the same engine code, so the demo and the paper match.
 |---|---|
 | **AI fallback chain** (Gemini → Groq → local Ollama Llama 3.1 8B), app only | ✅ Built and tested |
 | **Recommendations**: rule-based, cite the real evidence, never claim the decision is wrong | ✅ Backend and UI built (UI not yet browser-tested) |
-| **GitHub connection**: connect → sync (NEW/CHANGED/DELETED) → extract assumptions → Track | ✅ Client (live-tested), database (migration 0005), API (tested), UI tab (build passes). ⬜ Browser test after 1:30 PM |
+| **GitHub connection**: connect → sync (NEW/CHANGED/DELETED) → extract → Track | ✅ **Browser-tested end to end on the real repo `Abelaa/pcmt`** (7 ADRs, 4 verified assumptions with line links) |
 | Shared assumption extractor (research and app use the identical prompt) | ✅ Proven byte-identical |
-| **Latency family**: slowdown injection on the testbed | 🟡 Answer key built and tested; Pumba downloaded; ⬜ scenarios after 1:30 PM |
+| **Implied (inferred) assumptions**, anchored to verified ADR passages, with human confirmation | ✅ Browser-tested on a real ADR (found "2 CPU cores suffice for the traffic") |
+| Model plan for the experiment (protocol v10): Gemini Flash-Lite main, local Llama 3.1 8B check, Groq excluded | ✅ Decided |
+| **Latency family**: slowdown injection on the testbed | 🟡 Answer key, controller delay action, 7 scenario files and template support are done (protocol v9). ⬜ After 1:25 PM: add the staging front-end, test the delay, record the pilot runs |
 | Optional: a GitHub token makes it faster (`DRIFTWATCH_GITHUB_TOKEN`, read-only) | You create it later (2 min) |
 
 ## 5. ⏳ Waiting on
