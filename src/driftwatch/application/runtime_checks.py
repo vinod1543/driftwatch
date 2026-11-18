@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from ..experiment.policy import policy_text
 from ..runtime.acs import AssumptionCheckSpec, SpecError
 from ..runtime.evaluator import MetricsSource, QueryError, evaluate
+from ..runtime.forecast import forecast
 from ..runtime.llm import ChatClient, product_client_from_env
 from ..runtime.prometheus import PrometheusSource
 from ..runtime.recommend import recommend
@@ -322,6 +323,9 @@ class RuntimeChecks:
         except ValueError as exc:  # e.g. a malformed DRIFTWATCH_PROMETHEUS_URL
             raise RuntimeCheckError(f"metrics backend misconfigured: {exc}") from exc
         verdict = evaluate(spec, source, at.timestamp())
+        detail = verdict.to_dict()
+        if verdict.status.value == "SUPPORTED":  # early warning only while the assumption holds
+            detail["forecast"] = forecast(spec, source, at.timestamp())
         with Session(self.engine) as session, session.begin():
             previous = self._latest_verdict(session, assumption_id)
             prev_status = previous.status if previous else None
@@ -336,7 +340,7 @@ class RuntimeChecks:
                 previous_status=prev_status,
                 changed=prev_status is not None and prev_status != verdict.status.value,
                 acknowledged=False,
-                detail=verdict.to_dict(),
+                detail=detail,
             )
             session.add(record)
             session.flush()

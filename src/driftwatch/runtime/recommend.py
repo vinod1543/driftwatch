@@ -69,7 +69,17 @@ def recommend(verdict: Mapping[str, Any], spec: Mapping[str, Any], *, adr_title:
             f"policy. Peak observed: {_num(verdict.get('observed_max'))} {unit}. Watch the trend; "
             "repeated excursions may precede a sustained violation.",
             longest_violation_seconds=verdict.get("longest_violation_seconds"))
-    elif reason == "WITHIN_BOUND":
+    if reason in ("WITHIN_BOUND", "TRANSIENT_EXCURSIONS_ONLY"):
+        trend = verdict.get("forecast") or {}
+        if trend.get("status") == "TRENDING_TO_BREACH":
+            recs.insert(0, {"priority": "medium", "kind": "EARLY_WARNING",
+                            "title": f"Early warning: at the current trend, the bound {bound} is reached in "
+                                     f"about {_num(trend.get('eta_days'))} days",
+                            "action": f"Daily peaks are rising by about {_num(trend.get('slope_per_day'))} {unit} "
+                                      f"per day (fit R2 {trend.get('r2')}). Review {adr} before the assumption "
+                                      "breaks; this is a projection, not an observed violation.",
+                            "evidence": {**evidence, "forecast": trend}, "version": RECOMMEND_VERSION})
+    if reason == "WITHIN_BOUND":
         add("info", "NONE", "Assumption holding",
             f"Observed {_num(verdict.get('observed_min'))}–{_num(verdict.get('observed_max'))} {unit}, "
             f"within {bound}. No action needed.")

@@ -444,3 +444,46 @@ class PrivateModeTests(unittest.TestCase):
             flow = data_flow()
             self.assertTrue(flow["private_mode"])
             self.assertTrue(any("runtime metric values" in x for x in flow["never_sent_to_llm"]))
+
+
+class ForecastTests(unittest.TestCase):
+    class Hourly(FakeSource):
+        def __init__(self, daily):  # daily peak value per day index
+            self.daily = daily
+
+        def query_range(self, query, start, end, step):
+            out = []
+            for i in range(int((end - start) // 3600) + 1):
+                ts = start + i * 3600
+                day = int((ts - start) // 86400)
+                out.append((ts, self.daily(day) if (i % 24) == 12 else self.daily(day) * 0.5))
+            return out
+
+    def test_rising_trend_warns_with_eta(self):
+        from driftwatch.runtime.forecast import forecast
+
+        # Daily peak 40, 45, 50, ... (+5/day) against a bound of 100.
+        result = forecast(spec(), self.Hourly(lambda d: 40 + 5 * d), T, days=10)
+        self.assertEqual(result["status"], "TRENDING_TO_BREACH")
+        self.assertAlmostEqual(result["slope_per_day"], 5.0, places=3)
+        self.assertAlmostEqual(result["eta_days"], (100 - 85) / 5, places=1)  # last day 9 -> 85
+
+    def test_flat_or_far_or_noisy_does_not_warn(self):
+        from driftwatch.runtime.forecast import forecast
+
+        self.assertEqual(forecast(spec(), self.Hourly(lambda d: 60.0), T, days=10)["status"], "STABLE")
+        slow = forecast(spec(), self.Hourly(lambda d: 10 + 0.5 * d), T, days=10)  # ~170 days away
+        self.assertEqual(slow["status"], "STABLE")
+        noisy = forecast(spec(), self.Hourly(lambda d: [20, 90, 15, 85, 25, 95, 10, 80, 30, 92][d % 10]), T, days=10)
+        self.assertEqual(noisy["status"], "STABLE")
+        self.assertEqual(forecast(spec(), self.Hourly(lambda d: 50.0), T, days=3)["status"], "INSUFFICIENT_HISTORY")
+
+    def test_warning_reaches_recommendations(self):
+        from driftwatch.runtime.recommend import recommend
+
+        recs = recommend({"reason": "WITHIN_BOUND", "observed_min": 40, "observed_max": 85,
+                          "forecast": {"status": "TRENDING_TO_BREACH", "eta_days": 3.0, "slope_per_day": 5.0,
+                                       "r2": 0.99}}, spec().to_dict(), adr_title="ADR-9")
+        self.assertEqual(recs[0]["kind"], "EARLY_WARNING")
+        self.assertIn("about 3 days", recs[0]["title"])
+        self.assertIn("projection, not an observed violation", recs[0]["action"])
