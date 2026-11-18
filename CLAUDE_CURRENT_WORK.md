@@ -153,10 +153,10 @@ The app reuses the same engine code, so the demo and the paper match.
 | Feature | Status |
 |---|---|
 | **AI fallback chain** (Gemini → Groq → local Ollama Llama 3.1 8B), app only | ✅ Built and tested |
-| **Recommendations**: rule-based, cite the real evidence, never claim the decision is wrong | ✅ Backend built and tested; ⬜ UI |
-| **GitHub connection**: find ADRs in a repo at a pinned commit, permanent line links | ✅ Core client built and tested live on `npryce/adr-tools`; ⬜ database, API, UI ("connect repo → see ADRs → extract assumptions → Track") |
+| **Recommendations**: rule-based, cite the real evidence, never claim the decision is wrong | ✅ Backend and UI built (UI not yet browser-tested) |
+| **GitHub connection**: connect → sync (NEW/CHANGED/DELETED) → extract assumptions → Track | ✅ Client (live-tested), database (migration 0005), API (tested), UI tab (build passes). ⬜ Browser test after 1:30 PM |
 | Shared assumption extractor (research and app use the identical prompt) | ✅ Proven byte-identical |
-| **Latency family**: slowdown injection on the testbed | ⬜ After 1:30 PM (needs the testbed free) |
+| **Latency family**: slowdown injection on the testbed | 🟡 Answer key built and tested; Pumba downloaded; ⬜ scenarios after 1:30 PM |
 | Optional: a GitHub token makes it faster (`DRIFTWATCH_GITHUB_TOKEN`, read-only) | You create it later (2 min) |
 
 ## 5. ⏳ Waiting on
