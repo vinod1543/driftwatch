@@ -425,3 +425,22 @@ class ReviewRegressionTests(unittest.TestCase):
             spec(lookback_seconds=10**9)
         with self.assertRaises(SpecError):
             spec(min_coverage="0.9")
+
+
+class PrivateModeTests(unittest.TestCase):
+    def test_private_mode_uses_only_local_model(self):
+        import os
+        from unittest import mock
+
+        from driftwatch.runtime.llm import data_flow, product_client_from_env
+
+        env = {"DRIFTWATCH_PRIVATE_MODE": "true", "DRIFTWATCH_LLM_PROVIDER": "gemini",
+               "DRIFTWATCH_LLM_MODEL": "cloud-model", "DRIFTWATCH_LLM_API_KEY": "k",
+               "DRIFTWATCH_LLM_FALLBACKS": "groq:x", "GROQ_API_KEY": "g"}
+        with mock.patch.dict(os.environ, env, clear=False):
+            client = product_client_from_env()
+            self.assertEqual([c.model for c in client.clients], ["llama3.1:8b"])
+            self.assertIn("127.0.0.1:11434", client.clients[0].base_url)
+            flow = data_flow()
+            self.assertTrue(flow["private_mode"])
+            self.assertTrue(any("runtime metric values" in x for x in flow["never_sent_to_llm"]))

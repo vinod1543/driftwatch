@@ -403,6 +403,12 @@ def create_app(settings: Settings | None = None, runtime_factory=None, github_fa
     def runtime_evaluate(spec_id: str):
         return runtime.evaluate_spec(spec_id)
 
+    @app.get("/api/v1/runtime/privacy", dependencies=[Depends(authorize)])
+    def runtime_privacy():
+        from ..runtime.llm import data_flow
+
+        return data_flow()
+
     @app.get("/api/v1/runtime/alerts", dependencies=[Depends(authorize)])
     def runtime_alerts(include_acknowledged: bool = False):
         return {"items": runtime.alerts(include_acknowledged)}

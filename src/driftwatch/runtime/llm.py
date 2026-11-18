@@ -251,6 +251,12 @@ def product_client_from_env(recording_path: Path | None = None) -> ChatClient:
     OPENROUTER_API_KEY; Ollama needs none (DRIFTWATCH_OLLAMA_URL overrides its URL).
     """
 
+    if private_mode():
+        # Private mode: only a local model; no text ever leaves this machine/network.
+        local = os.environ.get("DRIFTWATCH_OLLAMA_URL") or PRESETS["ollama"]
+        model = os.environ.get("DRIFTWATCH_PRIVATE_MODEL", "llama3.1:8b")
+        return FallbackClient([OpenAICompatibleClient(model, base_url=local, recording_path=recording_path,
+                                                      max_retries=1, timeout=600)])
     clients: list[ChatClient] = []
     try:
         clients.append(OpenAICompatibleClient.from_env(recording_path=recording_path))
@@ -266,3 +272,39 @@ def product_client_from_env(recording_path: Path | None = None) -> ChatClient:
             clients.append(OpenAICompatibleClient(model, base_url=base, api_key=key,
                                                   recording_path=recording_path, max_retries=1))
     return FallbackClient(clients)
+
+
+def private_mode() -> bool:
+    """DRIFTWATCH_PRIVATE_MODE=true restricts the product to a local model."""
+
+    return os.environ.get("DRIFTWATCH_PRIVATE_MODE", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def data_flow() -> dict:
+    """What the product sends to language models, and what it never sends."""
+
+    if private_mode():
+        providers = [{"name": "ollama (local)", "url": os.environ.get("DRIFTWATCH_OLLAMA_URL") or PRESETS["ollama"]}]
+    else:
+        providers = []
+        provider = os.environ.get("DRIFTWATCH_LLM_PROVIDER", "")
+        if os.environ.get("DRIFTWATCH_LLM_MODEL"):
+            providers.append({"name": provider or "custom", "model": os.environ.get("DRIFTWATCH_LLM_MODEL")})
+        for entry in filter(None, (e.strip() for e in os.environ.get("DRIFTWATCH_LLM_FALLBACKS", "").split(","))):
+            name, _, model = entry.partition(":")
+            providers.append({"name": name, "model": model})
+    return {
+        "private_mode": private_mode(),
+        "llm_providers": providers,
+        "sent_to_llm": [
+            "ADR text (to extract or infer assumptions)",
+            "the assumption text and operator context (to draft a check)",
+            "metric names and label names from the Prometheus catalogue",
+        ],
+        "never_sent_to_llm": [
+            "runtime metric values (verdicts are computed locally by deterministic code)",
+            "application source code",
+            "credentials, tokens and API keys",
+        ],
+        "access": "read-only: GitHub (public repositories) and the Prometheus query API",
+    }
