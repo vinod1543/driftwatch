@@ -70,3 +70,6 @@ data/benchmark/llm-recordings-*.jsonl
 # Sock Shop source cache for the Su et al. baseline (manifest is committed)
 data/external/sockshop-src/codebase.json
 data/external/sockshop-src/embeddings-*.json
+
+# Experiment outputs (archived with the paper artifact)
+results/*/llm-recordings.jsonl
