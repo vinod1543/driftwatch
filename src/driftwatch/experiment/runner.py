@@ -195,6 +195,7 @@ def run_benchmark(
                 interpretations[(record["method"], record["assumption_id"])] = record["state"]
     done = _done(results_path, ("method", "assumption_id", "run_id"))
     skipped: set[str] = set()
+    case_cache: dict[tuple[str, str], object] = {}
 
     with interp_path.open("a", encoding="utf-8") as interp_out, results_path.open("a", encoding="utf-8") as out:
         for method in methods:
@@ -215,7 +216,12 @@ def run_benchmark(
                     if (method.name, item.assumption_id, run.run_id) in done:
                         continue
                     try:
-                        built = run.case_for(raw, scopes_by_target, reference, no_bound=context_field == "context_no_bound")
+                        cache_key = (run.run_id, item.assumption_id)
+                        if cache_key not in case_cache:
+                            case_cache[cache_key] = run.case_for(
+                                raw, scopes_by_target, reference, no_bound=context_field == "context_no_bound"
+                            )
+                        built = case_cache[cache_key]
                     except ValueError as exc:  # unscorable run (e.g. load gap): skip, never crash
                         if run.run_id not in skipped:
                             skipped.add(run.run_id)

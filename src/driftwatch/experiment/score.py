@@ -35,10 +35,14 @@ def summarise(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
         tp = sum(r["status"] == label and r["truth"]["warranted_status"] == label for r in scored)
         fp = sum(r["status"] == label and r["truth"]["warranted_status"] != label for r in scored)
         fn = sum(r["status"] != label and r["truth"]["warranted_status"] == label for r in scored)
-        f1s.append(0.0 if tp == 0 else 2 * tp / (2 * tp + fp + fn))
+        if tp + fp + fn:
+            f1s.append(2 * tp / (2 * tp + fp + fn))
     violated = [r for r in rows if r["truth"]["scenario_truth"] == "VIOLATED"]
     warranted_decisive = [r for r in scored if r["truth"]["warranted_status"] != "UNCERTAIN"]
-    abstained = [r for r in scored if r["status"] == "UNCERTAIN"]
+    abstained = [
+        r for r in scored
+        if r["status"] == "UNCERTAIN" and not str(r.get("reason", "")).startswith(FAILURE_PREFIXES)
+    ]
     should_abstain = [r for r in scored if r["truth"]["warranted_status"] == "UNCERTAIN"]
     right_abstain = [r for r in abstained if r["truth"]["warranted_status"] == "UNCERTAIN"]
     failures = [r for r in scored if str(r.get("reason", "")).startswith(FAILURE_PREFIXES)]
@@ -50,7 +54,7 @@ def summarise(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
         "coverage": len(decisive) / len(scored) if scored else None,
         "decisive_error": len(wrong) / len(decisive) if decisive else None,
         "accuracy": correct / len(scored) if scored else None,
-        "macro_f1": sum(f1s) / len(LABELS) if scored else None,
+        "macro_f1": sum(f1s) / len(f1s) if f1s else None,
         "missed_violations": sum(r["status"] == "SUPPORTED" for r in violated),
         "violated_cases": len(violated),
         "unwarranted_abstention": (
@@ -110,11 +114,16 @@ def paired_difference(
     """Point estimate and 95% interval of metric(A) - metric(B), resampling assumptions
     jointly for both methods (paired, clustered). Returns None if undefined."""
 
+    shared = {(r["assumption_id"], r["run_id"]) for r in rows_a} & {
+        (r["assumption_id"], r["run_id"]) for r in rows_b
+    }
     clusters_a, clusters_b = defaultdict(list), defaultdict(list)
     for row in rows_a:
-        clusters_a[row["assumption_id"]].append(row)
+        if (row["assumption_id"], row["run_id"]) in shared:
+            clusters_a[row["assumption_id"]].append(row)
     for row in rows_b:
-        clusters_b[row["assumption_id"]].append(row)
+        if (row["assumption_id"], row["run_id"]) in shared:
+            clusters_b[row["assumption_id"]].append(row)
     keys = sorted(set(clusters_a) & set(clusters_b))
     if len(keys) < 2:
         return None

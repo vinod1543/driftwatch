@@ -169,6 +169,8 @@ def validate_against_catalog(
     for key in spec.scope:
         if key not in labels:
             errors.append(f"label {key!r} is not available on {spec.metric!r}")
+    if spec.aggregation is Aggregation.ERROR_RATIO and spec.error_label not in labels:
+        errors.append(f"error label {spec.error_label!r} is not available on {spec.metric!r}")
     return errors
 
 

@@ -130,7 +130,7 @@ def evaluate(
     samples = sorted(
         (float(ts), float(value))
         for ts, value in raw
-        if start <= float(ts) <= at and math.isfinite(float(value))
+        if start <= float(ts) <= at and not math.isnan(float(value))
     )
     expected = spec.lookback_seconds // spec.step_seconds + 1
     if not samples:
@@ -146,8 +146,10 @@ def evaluate(
         newest_raw = max((float(v) for _, v in raw_times if math.isfinite(float(v))), default=None)
     except QueryError:
         newest_raw = None
-    newest_age = at - (newest_raw if newest_raw is not None else samples[-1][0])
-    stale = newest_age > spec.max_staleness_seconds
+    # Fail closed: without raw scrape timestamps freshness is unknown, so the
+    # evidence is treated as stale (a derived series can hide an outage).
+    newest_age = at - newest_raw if newest_raw is not None else None  # None = unknown
+    stale = newest_age is None or newest_age > spec.max_staleness_seconds
     under_covered = coverage < spec.min_coverage
     runs = _violation_runs(spec, samples)
     longest = max((end - begin + spec.step_seconds for begin, end in runs), default=0.0)

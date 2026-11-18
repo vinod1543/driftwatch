@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from ..experiment.policy import policy_text
 from ..runtime.acs import AssumptionCheckSpec, SpecError
-from ..runtime.evaluator import MetricsSource, evaluate
+from ..runtime.evaluator import MetricsSource, QueryError, evaluate
 from ..runtime.llm import ChatClient, product_client_from_env
 from ..runtime.prometheus import PrometheusSource
 from ..runtime.recommend import recommend
@@ -234,8 +234,10 @@ class RuntimeChecks:
         with Session(self.engine) as session:
             assumption = self._assumption(session, assumption_id)
             text, context = assumption.text, self._context(assumption)
-        source = self.metrics()
-        catalog = source.metric_catalog(exclude_prefixes=CATALOG_NOISE)  # type: ignore[attr-defined]
+        try:
+            catalog = self.metrics().metric_catalog(exclude_prefixes=CATALOG_NOISE)  # type: ignore[attr-defined]
+        except (QueryError, ValueError) as exc:
+            raise RuntimeCheckError(f"metrics backend unavailable: {exc}") from exc
         result = translate(
             self.llm(), assumption_id=assumption_id, assumption_text=text, catalog=catalog, context=context
         )
@@ -265,15 +267,14 @@ class RuntimeChecks:
             spec = AssumptionCheckSpec.from_dict(fields)
         except SpecError as exc:
             raise RuntimeCheckError(str(exc)) from exc
-        source = self.metrics()
+        # Fail closed: a spec is only stored after it validates against the live catalogue.
         try:
-            catalog = source.metric_catalog(exclude_prefixes=CATALOG_NOISE)  # type: ignore[attr-defined]
-        except Exception:  # noqa: BLE001 - catalogue is advisory when Prometheus is down
-            catalog = None
-        if catalog:
-            errors = validate_against_catalog(spec, catalog)
-            if errors:
-                raise RuntimeCheckError("; ".join(errors))
+            catalog = self.metrics().metric_catalog(exclude_prefixes=CATALOG_NOISE)  # type: ignore[attr-defined]
+        except (QueryError, ValueError) as exc:
+            raise RuntimeCheckError(f"cannot validate against metrics catalogue: {exc}") from exc
+        errors = validate_against_catalog(spec, catalog)
+        if errors:
+            raise RuntimeCheckError("; ".join(errors))
         with Session(self.engine) as session, session.begin():
             row = self._add_spec(
                 session, assumption_id, status="DRAFT", origin=origin, spec=spec.to_dict(), note=body.note
@@ -299,7 +300,11 @@ class RuntimeChecks:
                 raise RuntimeCheckError("only APPROVED specs are monitored")
             spec = AssumptionCheckSpec.from_dict(row.spec)
             assumption_id = row.assumption_id
-        verdict = evaluate(spec, self.metrics(), at.timestamp())
+        try:
+            source = self.metrics()
+        except ValueError as exc:  # e.g. a malformed DRIFTWATCH_PROMETHEUS_URL
+            raise RuntimeCheckError(f"metrics backend misconfigured: {exc}") from exc
+        verdict = evaluate(spec, source, at.timestamp())
         with Session(self.engine) as session, session.begin():
             previous = self._latest_verdict(session, assumption_id)
             prev_status = previous.status if previous else None

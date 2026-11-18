@@ -394,3 +394,34 @@ class RecommendTests(unittest.TestCase):
                             "longest_violation_seconds": 300.0, "violation_runs": [[T - 300, T]]}, s,
                            adr_title="ADR-7")
         self.assertIn("Review the decision in 'ADR-7'", broken[0]["action"])
+
+
+class ReviewRegressionTests(unittest.TestCase):
+    def test_infinite_quantile_is_a_breach_not_missing_data(self):
+        verdict = evaluate(spec(), FakeSource(series(lambda ts: float("inf"))), T)
+        self.assertEqual(verdict.status, AggregateStatus.CONTRADICTED)
+
+    def test_freshness_unknown_fails_closed(self):
+        class NoTimestamps(FakeSource):
+            def query_range(self, query, start, end, step):
+                if query.startswith("max(timestamp("):
+                    raise QueryError("down")
+                return self.samples
+
+        verdict = evaluate(spec(), NoTimestamps(series(lambda ts: 80.0)), T)
+        self.assertEqual((verdict.reason, verdict.newest_sample_age_seconds), (ReasonCode.STALE, None))
+
+    def test_error_label_must_exist_on_metric(self):
+        from driftwatch.runtime.translator import validate_against_catalog
+
+        bad = spec(aggregation=Aggregation.ERROR_RATIO, threshold=0.01, unit="ratio",
+                   error_label="status", error_regex="5..")
+        self.assertTrue(any("error label" in e for e in validate_against_catalog(bad, CATALOG)))
+
+    def test_trailing_newline_and_huge_windows_rejected(self):
+        with self.assertRaises(SpecError):
+            spec(metric="http_requests_total\n")
+        with self.assertRaises(SpecError):
+            spec(lookback_seconds=10**9)
+        with self.assertRaises(SpecError):
+            spec(min_coverage="0.9")

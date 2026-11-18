@@ -11,6 +11,7 @@ replayed response is the recorded output of a real call; it is never invented.
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import os
 import time
@@ -26,6 +27,9 @@ PRESETS = {
     "openrouter": "https://openrouter.ai/api/v1",
     "ollama": "http://127.0.0.1:11434/v1",
 }
+
+
+MAX_REPLY_BYTES = 2 * 1024 * 1024
 
 
 class LLMError(RuntimeError):
@@ -131,16 +135,23 @@ class OpenAICompatibleClient:
             )
             try:
                 with urllib.request.urlopen(request, timeout=self.timeout) as response:  # noqa: S310
-                    payload = json.loads(response.read().decode("utf-8"))
+                    raw = response.read(MAX_REPLY_BYTES + 1)
+                if len(raw) > MAX_REPLY_BYTES:
+                    raise LLMError("provider reply too large")
+                payload = json.loads(raw.decode("utf-8"))
+                if not isinstance(payload, dict):
+                    raise LLMError("unexpected provider response shape")
                 break
             except urllib.error.HTTPError as exc:
                 retryable = exc.code in {429, 500, 502, 503, 504}
                 delay = max(delay, 20.0) if exc.code == 429 else delay
                 if not retryable or attempt == self.max_retries:
                     raise LLMError(f"HTTP {exc.code} from provider") from exc
-            except (urllib.error.URLError, TimeoutError) as exc:
+            except (OSError, http.client.HTTPException) as exc:  # URLError/timeouts are OSError
                 if attempt == self.max_retries:
                     raise LLMError(f"provider unreachable: {exc}") from exc
+            except ValueError as exc:  # non-JSON body (e.g. a proxy error page)
+                raise LLMError(f"provider returned invalid JSON: {exc}") from exc
             time.sleep(delay)
             delay *= 2
         try:

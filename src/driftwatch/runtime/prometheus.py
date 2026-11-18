@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import urllib.error
 import urllib.parse
@@ -9,6 +10,8 @@ import urllib.request
 from typing import Any, Sequence
 
 from .evaluator import QueryError
+
+MAX_RESPONSE_BYTES = 32 * 1024 * 1024
 
 
 class PrometheusSource:
@@ -28,9 +31,11 @@ class PrometheusSource:
         url = f"{self.base_url}{path}?{urllib.parse.urlencode(params)}"
         try:
             with urllib.request.urlopen(url, timeout=self.timeout) as response:  # noqa: S310
-                payload = json.loads(response.read().decode("utf-8"))
-        except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+                payload = json.loads(response.read(MAX_RESPONSE_BYTES + 1)[:MAX_RESPONSE_BYTES].decode("utf-8"))
+        except (OSError, ValueError, http.client.HTTPException) as exc:  # URLError is an OSError
             raise QueryError(f"{path}: {exc}") from exc
+        if not isinstance(payload, dict):
+            raise QueryError(f"{path}: unexpected response")
         if payload.get("status") != "success":
             raise QueryError(f"{path}: {payload.get('errorType')}: {payload.get('error')}")
         return payload.get("data")

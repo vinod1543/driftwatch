@@ -21,6 +21,8 @@ ACS_SCHEMA_VERSION = "acs-v1"
 _METRIC_NAME = re.compile(r"^[a-zA-Z_:][a-zA-Z0-9_:]*$")
 _LABEL_NAME = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
 _MAX_LABEL_VALUE = 200
+MAX_WINDOW_SECONDS = 7 * 24 * 3600
+MIN_STEP_SECONDS = 5
 _ERROR_REGEX = re.compile(r"^[0-9A-Za-z.|*+?()\[\]^$-]{1,40}$")
 
 
@@ -130,7 +132,7 @@ class AssumptionCheckSpec:
                 raise SpecError(f"{name} must be a non-empty string")
         if self.schema_version != ACS_SCHEMA_VERSION:
             raise SpecError(f"unsupported schema_version {self.schema_version!r}")
-        if not isinstance(self.metric, str) or not _METRIC_NAME.match(self.metric):
+        if not isinstance(self.metric, str) or not _METRIC_NAME.fullmatch(self.metric):
             raise SpecError(f"invalid metric name {self.metric!r}")
         if self.aggregation is Aggregation.HISTOGRAM_QUANTILE and self.metric.endswith(
             "_bucket"
@@ -141,7 +143,7 @@ class AssumptionCheckSpec:
         if not math.isfinite(float(self.threshold)):
             raise SpecError("threshold must be finite")
         for key, value in self.scope.items():
-            if not isinstance(key, str) or not _LABEL_NAME.match(key) or key.startswith("__"):
+            if not isinstance(key, str) or not _LABEL_NAME.fullmatch(key) or key.startswith("__"):
                 raise SpecError(f"invalid scope label name {key!r}")
             if not isinstance(value, str) or not value or len(value) > _MAX_LABEL_VALUE:
                 raise SpecError(f"invalid scope value for {key!r}")
@@ -164,6 +166,15 @@ class AssumptionCheckSpec:
             or self.persistence_seconds < 0
         ):
             raise SpecError("persistence_seconds must be a non-negative integer")
+        for name in ("rate_window_seconds", "lookback_seconds", "persistence_seconds", "max_staleness_seconds"):
+            if getattr(self, name) > MAX_WINDOW_SECONDS:
+                raise SpecError(f"{name} exceeds {MAX_WINDOW_SECONDS} seconds")
+        if self.step_seconds < MIN_STEP_SECONDS:
+            raise SpecError(f"step_seconds must be at least {MIN_STEP_SECONDS}")
+        for name in ("min_coverage", "quantile"):
+            value = getattr(self, name)
+            if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))):
+                raise SpecError(f"{name} must be a number")
         if self.step_seconds > self.lookback_seconds:
             raise SpecError("step_seconds cannot exceed lookback_seconds")
         if self.persistence_seconds > self.lookback_seconds:
@@ -176,11 +187,11 @@ class AssumptionCheckSpec:
         elif self.quantile is not None:
             raise SpecError("quantile is only valid for HISTOGRAM_QUANTILE")
         if self.aggregation is Aggregation.ERROR_RATIO:
-            if not isinstance(self.error_label, str) or not _LABEL_NAME.match(self.error_label):
+            if not isinstance(self.error_label, str) or not _LABEL_NAME.fullmatch(self.error_label):
                 raise SpecError("ERROR_RATIO requires a valid error_label")
             if self.error_label in self.scope:
                 raise SpecError("error_label must not also be a scope label")
-            if not isinstance(self.error_regex, str) or not _ERROR_REGEX.match(self.error_regex):
+            if not isinstance(self.error_regex, str) or not _ERROR_REGEX.fullmatch(self.error_regex):
                 raise SpecError("ERROR_RATIO requires a simple error_regex (e.g. 5..)")
             if not (0.0 <= float(self.threshold) <= 1.0):
                 raise SpecError("ERROR_RATIO threshold is a fraction in [0, 1]")

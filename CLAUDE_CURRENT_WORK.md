@@ -161,6 +161,10 @@ The app reuses the same engine code, so the demo and the paper match.
 | **Latency family**: slowdown injection on the testbed | 🟡 Answer key, controller delay action, 7 scenario files and template support are done (protocol v9). ⬜ After 1:25 PM: add the staging front-end, test the delay, record the pilot runs |
 | Optional: a GitHub token makes it faster (`DRIFTWATCH_GITHUB_TOKEN`, read-only) | You create it later (2 min) |
 
+## 4d. 🔍 Code review (18 Nov)
+
+12 findings from an independent review. **The serious ones are fixed** (a wrong error label silently showing 0% errors, infinite latency counted as "no data", freshness failing open, transport errors crashing instead of falling back, scoring comparing mismatched cases), with regression tests. **Deferred (low):** caching or rate-limiting of AI extract calls, and a unique constraint on spec versions.
+
 ## 5. ⏳ Waiting on
 
 | What | Who | When |

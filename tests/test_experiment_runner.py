@@ -91,7 +91,7 @@ if __name__ == "__main__":
 class ScoreV2Tests(unittest.TestCase):
     @staticmethod
     def row(aid, status, warranted, reason="X"):
-        return {"assumption_id": aid, "status": status, "reason": reason,
+        return {"assumption_id": aid, "run_id": "r1", "status": status, "reason": reason,
                 "truth": {"warranted_status": warranted, "scenario_truth": "HOLDS"}}
 
     def test_abstaining_everywhere_is_penalised(self):
@@ -104,7 +104,8 @@ class ScoreV2Tests(unittest.TestCase):
         rows = [self.row("a", "UNCERTAIN", "UNCERTAIN", "NO_SPEC:INVALID"),
                 self.row("b", "UNCERTAIN", "UNCERTAIN", "STALE")]
         summary = summarise(rows)
-        self.assertEqual((summary["failure_rate"], summary["abstention_recall"]), (0.5, 1.0))
+        # a tool failure is not an evidence-based abstention (code review fix 6)
+        self.assertEqual((summary["failure_rate"], summary["abstention_recall"]), (0.5, 0.5))
 
     def test_paired_difference(self):
         from driftwatch.experiment.score import paired_difference

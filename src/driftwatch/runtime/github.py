@@ -44,10 +44,10 @@ class AdrFile:
 def parse_repo(text: str) -> tuple[str, str]:
     """Accept 'owner/name' or a github.com URL."""
 
-    text = text.strip().removesuffix(".git").rstrip("/")
+    text = text.strip().rstrip("/").removesuffix(".git").rstrip("/")
     text = re.sub(r"^https?://github\.com/", "", text)
     parts = text.split("/")
-    if len(parts) != 2 or not all(_NAME.match(p) for p in parts):
+    if len(parts) != 2 or not all(_NAME.fullmatch(p) and p.strip(".") for p in parts):
         raise GitHubError("expected 'owner/name' or https://github.com/owner/name")
     return parts[0], parts[1]
 
@@ -97,13 +97,18 @@ class GitHubClient:
     def head(self, owner: str, name: str) -> tuple[str, str]:
         """(default_branch, commit_sha) of the repository's current head."""
 
-        repo = self._get(f"/repos/{owner}/{name}")
-        branch = repo["default_branch"]
-        commit = self._get(f"/repos/{owner}/{name}/commits/{urllib.parse.quote(branch, safe='')}")
-        return branch, commit["sha"]
+        try:
+            repo = self._get(f"/repos/{owner}/{name}")
+            branch = repo["default_branch"]
+            commit = self._get(f"/repos/{owner}/{name}/commits/{urllib.parse.quote(branch, safe='')}")
+            return branch, commit["sha"]
+        except (KeyError, TypeError) as exc:
+            raise GitHubError(f"unexpected GitHub response: {exc}") from exc
 
     def adr_files(self, owner: str, name: str, commit: str) -> list[AdrFile]:
         tree = self._get(f"/repos/{owner}/{name}/git/trees/{commit}?recursive=1")
+        if not isinstance(tree, dict) or not isinstance(tree.get("tree", []), list):
+            raise GitHubError("unexpected GitHub tree response")
         if tree.get("truncated"):
             raise GitHubError("repository tree too large to list in one call")
         return sorted(
