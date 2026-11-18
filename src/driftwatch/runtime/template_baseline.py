@@ -126,12 +126,15 @@ def translate_template(
     """
 
     policy = parse_policy(context)
+    # Claims come only from the operator's statement, never from the policy block
+    # (whose "at least 120 seconds" etc. are tolerances, not assumption bounds).
+    operator = context.split("Monitoring policy", 1)[0]
     error_bound = parse_error_claim(assumption_text)
     if error_bound is None:
-        error_bound = parse_error_claim(context)
+        error_bound = parse_error_claim(operator)
     if error_bound is not None:
         return _error_spec(assumption_id, assumption_text, catalog, scope, error_bound, policy)
-    claim = parse_claim(assumption_text) or parse_claim(context)
+    claim = parse_claim(assumption_text) or parse_claim(operator)
     if claim is None:
         return None
     comparator, threshold, family, unit = claim

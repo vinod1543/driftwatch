@@ -242,6 +242,22 @@ class TemplateBaselineTests(unittest.TestCase):
         self.assertEqual(result.scope, {"service": "orders", "env": "prod"})
 
 
+class TemplatePolicyTests(unittest.TestCase):
+    def test_policy_numbers_are_not_claims(self):
+        from driftwatch.experiment.policy import policy_text
+
+        scope = "This assumption concerns the 'front-end' service in the 'prod' environment."
+        spec_none = translate_template(assumption_id="a", assumption_text="There are no real users yet.",
+                                       catalog=CATALOG, scope={"service": "front-end"},
+                                       context=scope + "\n\n" + policy_text())
+        self.assertIsNone(spec_none)
+        spec = translate_template(assumption_id="a", assumption_text="There are no real users yet.",
+                                  catalog=CATALOG, scope={"service": "front-end"},
+                                  context=scope + " It holds while it receives at most 100 requests per second."
+                                  + "\n\n" + policy_text())
+        self.assertEqual((spec.threshold, spec.persistence_seconds), (100.0, 120))
+
+
 class ScriptedClient:
     """Test double returning fixed replies in order; models no provider behaviour."""
 
