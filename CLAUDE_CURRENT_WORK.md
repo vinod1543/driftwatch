@@ -78,33 +78,27 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ---
 
-## 3. 🟡 Partially done (in progress)
+## 3. 🟡 Partially done (in progress) - updated 19 Nov 2026, 01:50
 
-- [ ] **Screening ADRs for assumptions:** 477 of 697 done. *Paused:* Gemini's free daily limit (500) is used up. It continues **tomorrow after about 1:30 PM**.
-  - So far: 261 runtime assumptions from 189 ADRs (about 40%). Only about 15 contain an actual number.
-- [x] **Traffic scenarios S1–S7 recorded** as *pilot runs*. Quality check: all 7 give exactly the designed correct answer, after fixing 2 measurement problems (protocol v3). The 3 official repetitions will be re-recorded with the fixed load script.
-- [ ] **Two-model filter (OpenAI gpt-oss + Alibaba Qwen):** 135 of 136 judged so far. **74 accepted** (traffic 27, latency 30, errors 17); 36 disagreements go to your audit. Continues after screening finishes.
-- [x] **Error pilot runs verified (18 Nov):** all 7 give their designed answers; S5 really had 90% errors in staging and 0 in prod.
-- [x] Dev dry run of the whole pipeline on real pilot data. It caught and fixed 4 bugs: family mismatch, one bad run crashing everything, the template reading policy numbers as limits, and the translator ignoring the operator's reading.
-- [ ] **OFFICIAL repetitions recording now:** 3 x 7 traffic + 3 x 7 error = 42 runs, about 8 h, finishing around 1:30 PM on 18 Nov. Output goes to `testbed/runs/official/`; progress log is `testbed/runs/official-batch.log`.
-  - The overnight attempt produced 21 empty runs (a path bug, plus Docker stopping when the laptop slept). Both are fixed, and the batch now stops immediately on any failure.
-- [x] **Error family (option B):** error injection verified (stop the database: 100% errors immediately, recovery about 8 s after restart). 7 error scenarios written (`er-s1..s7`). **Pilot recording running** (about 80 min).
-  - Finding for the paper: Sock Shop's front-end hides the catalogue's HTTP 500 errors as HTTP 200, so a monitor watching only the front-end would miss the outage.
+- [x] **Screening ADRs for assumptions: DONE.** 697 of 697 screened (1,438 candidate assumptions, 651 ADRs have at least one).
+- [x] **Two-model filter (OpenAI gpt-oss + Alibaba Qwen): DONE.** 214 candidates judged. 89 accepted by both models, 85 unique after removing duplicates; 53 + 5 disagreements go to your audit.
+- [x] **Benchmark list built:** 85 assumptions = 80 test items (49 latency, 24 traffic, 7 errors) + 5 development items.
+- [x] **Traffic, error and latency pilot runs verified:** all give their designed answers.
+- [x] Dev dry run of the whole pipeline on real pilot data (caught and fixed 4 bugs).
+- [x] **Latency injection fixed** (Pumba did not work with Docker 29; replaced by tc netem) and verified.
+- [ ] **OFFICIAL repetitions (now recording):** 63 runs needed (21 scenarios x 3). 56 valid so far (traffic 21/21, errors 21/21, latency 14/21). About 1 hour left. Log: `artifacts/official-batch.log`.
+- [ ] **Human audit of the AI's choices:** waiting for you (88 rows, 5 questions each, answered in chat). Then I score agreement.
 
 ---
 
 ## 4. ⬜ Not done yet (future work, in order)
 
 ### Next 1–2 days
-- [ ] Finish screening (tomorrow after 1:30 PM).
-- [ ] Finish the two-model filter on all assumptions.
-- [ ] **You:** fill in the audit sheet (about 30–50 yes/no rows; I'll give you a simple guide).
-- [ ] Test error injection and record the 7 error scenarios.
-- [ ] Create the benchmark list: each chosen assumption, adapted to the test app, in a published table.
+- [ ] Finish the official recording (about 1 hour).
+- [ ] **You:** answer the audit (88 rows); I score it.
+- [ ] Freeze the benchmark and the protocol, then run the full experiment.
 
 ### After that (about 1 week)
-- [ ] Latency family: only if slowdown injection works within about 3 days.
-- [ ] Repeat every scenario 3 times, for reliable statistics.
 - [ ] **Run the full experiment:** every method on every assumption in every scenario.
 - [ ] Run the extra tests: stricter and looser rules, and a version with no threshold given.
 - [ ] Score everything and make the tables and graphs.
