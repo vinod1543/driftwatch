@@ -17,6 +17,7 @@ Outputs (resumable): <out>/interpretations.jsonl, <out>/results.jsonl
 from __future__ import annotations
 
 import csv
+import dataclasses
 import gzip
 import json
 from dataclasses import asdict
@@ -94,6 +95,7 @@ class Run:
         item: Mapping[str, Any],
         scopes_by_target: Mapping[str, Mapping[str, str]],
         reference: Mapping[str, float] = REFERENCE,
+        no_bound: bool = False,
     ):
         # A case exists only when the scenario was designed for the item's family.
         if self.spec.get("family") != item.get("family"):
@@ -139,6 +141,10 @@ class Run:
                 unobserved=unobserved,
                 reference=reference,
             )
+        if no_bound:
+            # Without an operator-defined bound the claim is not operationalised, so the
+            # only warranted answer is UNCERTAIN (scenario truth is kept for reference).
+            truth = dataclasses.replace(truth, warranted_status="UNCERTAIN")
         case = Case(self.run_id, self.spec["scenario_id"], float(start), float(start + width))
         return case, truth
 
@@ -197,7 +203,7 @@ def run_benchmark(
                     if (method.name, item.assumption_id, run.run_id) in done:
                         continue
                     try:
-                        built = run.case_for(raw, scopes_by_target, reference)
+                        built = run.case_for(raw, scopes_by_target, reference, no_bound=context_field == "context_no_bound")
                     except ValueError as exc:  # unscorable run (e.g. load gap): skip, never crash
                         if run.run_id not in skipped:
                             skipped.add(run.run_id)

@@ -29,6 +29,25 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BENCH = ROOT / "data" / "benchmark"
 SEED, DEV_SIZE = 20261117, 5
+# Predeclared phrasings of the SAME bound, in the varied forms operators and SRE
+# documents use (units, fractions, error budgets). Fixed before any method is run;
+# each item gets one phrasing chosen by the seed (condition "context_varied").
+PHRASINGS = {
+    "THROUGHPUT": [
+        "receives at most 100 requests per second",
+        "handles no more than 6,000 requests per minute",
+        "stays under 360,000 requests an hour",
+        "keeps peak load below 100 RPS",
+        "must not exceed 100 req/s",
+    ],
+    "ERRORS": [
+        "has at most 1% of its requests failing with a server error (HTTP 5xx)",
+        "stays within an error budget of 1 failed request in 100",
+        "keeps its 5xx rate no higher than 0.01",
+        "succeeds (no HTTP 5xx) for at least 99% of requests",
+        "keeps server errors under one percent of traffic",
+    ],
+}
 BOUNDS = {
     "THROUGHPUT": (100, "receives at most 100 requests per second"),
     "ERRORS": (0.01, "has at most 1% of its requests failing with a server error (HTTP 5xx)"),
@@ -87,9 +106,13 @@ def main() -> int:
                    if row["numeric_original"] else "")
         context = (f"{scope} For this assessment the operator reads the assumption as: it holds "
                    f"while the '{service}' service in 'prod' {phrase}.{rescale}")
+        variant = random.Random(f"{SEED}:{assumption_id}").choice(PHRASINGS[family])
+        context_varied = (f"{scope} For this assessment the operator reads the assumption as: it holds "
+                          f"while the '{service}' service in 'prod' {variant}.{rescale}")
         items.append({
             **row, "text": first["quote"], "service": service, "env": "prod",
-            "context": context, "context_no_bound": scope,
+            "context": context, "context_varied": context_varied, "phrasing": variant,
+            "context_no_bound": scope,
             "testbed_threshold": threshold, "upper": True,
         })
 
