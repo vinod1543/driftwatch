@@ -665,3 +665,12 @@ main, main > * { min-width: 0; }
   color: #65785e;
   font-size: 13px;
 }
+
+.rt-trend { background: #f7e6c2; color: #7a5200; }
+.rt-private { background: #d8ecd5; color: #1f5c1a; }
+.rt-privacy { margin-top: 24px; border: 1px solid #e6eadf; border-radius: 6px; padding: 10px 14px; }
+.rt-privacy summary { cursor: pointer; font-weight: 600; }
+.rt-never { list-style: none; padding-left: 0; }
+.rt-never li span { color: #1f5c1a; font-weight: 700; }
+.rt-spark { display: block; margin: 6px 0; }
+.rt-sched select { margin: 0 4px; }

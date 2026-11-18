@@ -7,7 +7,7 @@ function unitLabel(specs: Spec[]): string {
   return typeof unit === "string" && unit ? ` (${unit})` : "";
 }
 
-type Spec = { id: string; assumption_id: string; version: number; status: string; origin: string; spec: Record<string, unknown> | null; note: string | null; created_at: string; approved_at: string | null; approved_by: string | null };
+type Spec = { id: string; assumption_id: string; version: number; status: string; origin: string; spec: Record<string, unknown> | null; note: string | null; created_at: string; approved_at: string | null; approved_by: string | null; interval_seconds?: number; schedule?: string };
 type Recommendation = { priority: "high" | "medium" | "low" | "info"; kind: string; title: string; action: string; evidence: Record<string, unknown>; version?: string };
 type Summary = { recommendations?: Recommendation[]; id: string; text: string; source_title: string; source_url: string | null; service: string; environment: string; context: string; created_at: string; spec_count: number; approved_spec_id: string | null; monitoring: boolean; latest_verdict: Verdict | null };
 type Detail = Summary & { specs: Spec[] };
@@ -15,6 +15,11 @@ type Api = <T>(path: string, init?: RequestInit) => Promise<T>;
 
 const REASONS: Record<string, string> = { WITHIN_BOUND: "within bound", TRANSIENT_EXCURSIONS_ONLY: "only brief excursions", VIOLATION_PERSISTED: "violation persisted", STALE: "evidence stale", NO_DATA: "no data in window", INSUFFICIENT_COVERAGE: "too few measurements", SCOPE_NOT_OBSERVED: "service/environment never observed", QUERY_FAILED: "query failed" };
 const MARKS: Record<string, string> = { SUPPORTED: "✓", CONTRADICTED: "✗", UNCERTAIN: "?" };
+const SCHEDULES: [string, string][] = [["minute", "Minute"], ["hourly", "Hour"], ["daily", "Day"], ["weekly", "Week"]];
+const schedLabel = (v?: string) => SCHEDULES.find(x => x[0] === v)?.[1]?.toLowerCase() || v || "minute";
+type Forecast = { status?: string; eta_days?: number | null; slope_per_day?: number; r2?: number; threshold?: number; daily?: { day: string; value: number }[] };
+const earlyWarning = (items?: Recommendation[]) => items?.find(r => r.kind === "EARLY_WARNING");
+const forecastOf = (r?: Recommendation) => (r?.evidence?.forecast as Forecast | undefined);
 const reason = (r: string) => REASONS[r] || r;
 const when = (t: string | null | undefined) => (t ? new Date(t).toLocaleString() : "never");
 const safeUrl = (u: string | null) => (u && /^https?:\/\//i.test(u) ? u : null);
@@ -67,8 +72,39 @@ export function RuntimePanel({ apiKey }: { apiKey: string }) {
     {alerts.length > 0 && <div className="rt-alerts" role="region" aria-label="Unacknowledged alerts"><strong>{alerts.length} unacknowledged status change{alerts.length > 1 ? "s" : ""}</strong><ul>{alerts.map(a => { const as = byId(a.assumption_id); return <li key={a.id}><span>{as ? <button className="link" onClick={() => setSelectedId(a.assumption_id)}>{as.source_title}</button> : "Assumption"} ({as ? `${as.service}/${as.environment}` : a.assumption_id.slice(0, 8)}): {a.previous_status || "none"} {"→"} <strong>{a.status}</strong> ({reason(a.reason)}) at {when(a.evaluated_at)}</span><button className="secondary" onClick={() => ack(a.id)}>Acknowledge</button></li>; })}</ul></div>}
     {showForm && <AddForm api={api} onDone={async id => { setShowForm(false); await load(); setSelectedId(id); }}/>}
     {items === null ? <p role="status">Loading assumptions...</p> : items.length === 0 ? <div className="empty"><h3>No runtime assumptions yet.</h3><p>Add an assumption from an architecture decision to start. Nothing is monitored until you approve a check.</p></div> :
-      <div className="rt-scroll"><table className="rt-table"><thead><tr><th>Status</th><th>Assumption</th><th>Reason</th><th>Service / env</th><th>Source ADR</th><th>Last evaluated</th><th>Recs</th></tr></thead><tbody>{items.map(i => <tr key={i.id}><td><Badge verdict={i.latest_verdict} monitored={i.monitoring}/></td><td><button className="link" onClick={() => setSelectedId(i.id)}>{i.text.length > 120 ? i.text.slice(0, 120) + "..." : i.text}</button></td><td>{i.latest_verdict ? reason(i.latest_verdict.reason) : i.monitoring ? "not yet evaluated" : "no approved check"}</td><td>{i.service} / {i.environment}</td><td>{i.source_title}</td><td>{when(i.latest_verdict?.evaluated_at)}</td><td>{i.recommendations?.length || "-"}</td></tr>)}</tbody></table></div>}
+      <div className="rt-scroll"><table className="rt-table"><thead><tr><th>Status</th><th>Assumption</th><th>Reason</th><th>Service / env</th><th>Source ADR</th><th>Last evaluated</th><th>Recs</th></tr></thead><tbody>{items.map(i => <tr key={i.id}><td><Badge verdict={i.latest_verdict} monitored={i.monitoring}/>{(() => { const f = forecastOf(earlyWarning(i.recommendations)); return f && typeof f.eta_days === "number" ? <> <span className="status rt-trend" title="Early warning: daily peak is trending towards the bound">{"⚠"} trending: ~{Math.max(1, Math.round(f.eta_days))} days</span></> : earlyWarning(i.recommendations) ? <> <span className="status rt-trend">{"⚠"} trending</span></> : null; })()}</td><td><button className="link" onClick={() => setSelectedId(i.id)}>{i.text.length > 120 ? i.text.slice(0, 120) + "..." : i.text}</button></td><td>{i.latest_verdict ? reason(i.latest_verdict.reason) : i.monitoring ? "not yet evaluated" : "no approved check"}</td><td>{i.service} / {i.environment}</td><td>{i.source_title}</td><td>{when(i.latest_verdict?.evaluated_at)}</td><td>{i.recommendations?.length || "-"}</td></tr>)}</tbody></table></div>}
+    <PrivacyCard api={api}/>
   </section>;
+}
+
+type Privacy = { private_mode: boolean; llm_providers: { name: string; model?: string; url?: string }[]; sent_to_llm: string[]; never_sent_to_llm: string[]; access: string };
+function PrivacyCard({ api }: { api: Api }) {
+  const [p, setP] = useState<Privacy | null>(null); const [e, setE] = useState("");
+  useEffect(() => { api<Privacy>("/privacy").then(setP).catch(c => setE(msg(c))); }, [api]);
+  return <details className="rt-privacy"><summary>What DriftWatch sends to AI</summary>
+    {e && <ErrorBox text={e}/>}
+    {p && <>
+      <p>{p.private_mode ? <span className="status rt-private">PRIVATE MODE {"—"} local AI only</span> : <span className="status">Cloud AI providers: {p.llm_providers.map(x => x.name).join(", ") || "none configured"}</span>}</p>
+      <h4>Sent to the AI</h4><ul>{p.sent_to_llm.map((x, i) => <li key={i}>{x}</li>)}</ul>
+      <h4>Never sent</h4><ul className="rt-never">{p.never_sent_to_llm.map((x, i) => <li key={i}><span aria-hidden="true">{"✓"} </span>{x} <em>(never sent)</em></li>)}</ul>
+      <p><strong>Access:</strong> {p.access}</p>
+    </>}
+  </details>;
+}
+
+function Sparkline({ f }: { f: Forecast }) {
+  const d = (f.daily || []).filter(x => typeof x.value === "number");
+  if (d.length < 2) return null;
+  const W = 200, H = 50, P = 4;
+  const vals = d.map(x => x.value).concat(typeof f.threshold === "number" ? [f.threshold] : []);
+  const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
+  const y = (v: number) => H - P - ((v - lo) / span) * (H - 2 * P);
+  const x = (i: number) => P + (i / (d.length - 1)) * (W - 2 * P);
+  const label = `Daily peak over ${d.length} days, from ${Number(d[0].value.toPrecision(4))} to ${Number(d[d.length - 1].value.toPrecision(4))}${typeof f.threshold === "number" ? `, bound ${f.threshold}` : ""}`;
+  return <svg role="img" aria-label={label} width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="rt-spark"><title>{label}</title>
+    {typeof f.threshold === "number" && <line x1={0} x2={W} y1={y(f.threshold)} y2={y(f.threshold)} stroke="#b4540a" strokeWidth={1} strokeDasharray="4 3"/>}
+    <polyline fill="none" stroke="#2f5d8a" strokeWidth={1.5} points={d.map((v, i) => `${x(i)},${y(v.value)}`).join(" ")}/>
+  </svg>;
 }
 
 function AddForm({ api, onDone }: { api: Api; onDone: (id: string) => void }) {
@@ -120,6 +156,7 @@ function AssumptionDetail({ api, id, onBack }: { api: Api; id: string; onBack: (
   const [specId, setSpecId] = useState("");
   const [err, setErr] = useState(""); const [info, setInfo] = useState(""); const [busy, setBusy] = useState("");
   const [editing, setEditing] = useState(false); const [json, setJson] = useState(""); const [note, setNote] = useState("");
+  const [approveSched, setApproveSched] = useState("minute"); const [newSched, setNewSched] = useState("");
   const [approver, setApprover] = useState(""); const [approving, setApproving] = useState(false);
 
   const load = useCallback(async () => {
@@ -149,15 +186,16 @@ function AssumptionDetail({ api, id, onBack }: { api: Api; id: string; onBack: (
     {info && <p role="status">{info}</p>}
     <div className="section-heading"><h3>Check spec versions</h3><span>{a.specs.length} {a.specs.length === 1 ? "version" : "versions"}</span></div>
     {a.specs.length === 0 ? <div className="empty"><p>No spec yet. Draft one with AI or write one by hand (Edit as new version).</p></div> :
-      <ul className="rt-specs">{a.specs.map(s => <li key={s.id}><button className={`run-row ${s.id === specId ? "selected" : ""}`} onClick={() => { setSpecId(s.id); setEditing(false); setApproving(false); }} aria-pressed={s.id === specId}><div className="run-main"><strong>v{s.version} {"·"} {s.origin}</strong><span>{when(s.created_at)}{s.note ? ` — ${s.note}` : ""}</span></div><span className="status">{s.status}</span></button></li>)}</ul>}
+      <ul className="rt-specs">{a.specs.map(s => <li key={s.id}><button className={`run-row ${s.id === specId ? "selected" : ""}`} onClick={() => { setSpecId(s.id); setEditing(false); setApproving(false); }} aria-pressed={s.id === specId}><div className="run-main"><strong>v{s.version} {"·"} {s.origin}</strong><span>{when(s.created_at)}{s.status === "APPROVED" && s.schedule ? ` · every ${schedLabel(s.schedule)}` : ""}{s.note ? ` — ${s.note}` : ""}</span></div><span className="status">{s.status}</span></button></li>)}</ul>}
     <div className="actions rt-actions">
       <button disabled={!!busy} onClick={() => run("draft", async () => { const s = await api<Spec>(`/assumptions/${id}/draft`, { method: "POST" }); setSpecId(s.id); setInfo(s.status === "DRAFT" ? "AI draft created. Review it carefully, then approve." : `AI could not produce a usable check (${s.status}). See the note below.`); })}>{busy === "draft" ? "Drafting..." : "Draft with AI"}</button>
       <button className="secondary" disabled={!!busy} onClick={() => { setEditing(e => !e); setJson(JSON.stringify(spec?.spec || {}, null, 2)); setNote(""); }}>Edit as new version</button>
       {spec?.status === "DRAFT" && <button className="secondary" disabled={!!busy} onClick={() => setApproving(x => !x)}>Approve</button>}
       {spec?.status === "APPROVED" && <button disabled={!!busy} onClick={() => run("eval", async () => { await api(`/specs/${spec.id}/evaluate`, { method: "POST" }); setInfo("Evaluation recorded."); })}>{busy === "eval" ? "Evaluating..." : "Evaluate now"}</button>}
     </div>
-    {approving && spec && <form className="rt-form" onSubmit={e => { e.preventDefault(); void run("approve", async () => { await api(`/specs/${spec.id}/approve`, { method: "POST", body: JSON.stringify({ approved_by: approver }) }); setApproving(false); setInfo("Approved. This check is now monitored."); }); }}>
+    {approving && spec && <form className="rt-form" onSubmit={e => { e.preventDefault(); void run("approve", async () => { await api(`/specs/${spec.id}/approve`, { method: "POST", body: JSON.stringify({ approved_by: approver, schedule: approveSched }) }); setApproving(false); setInfo("Approved. This check is now monitored."); }); }}>
       <label htmlFor="rt-approver">Your name (recorded as approver)</label><input id="rt-approver" required maxLength={100} value={approver} onChange={e => setApprover(e.target.value)}/>
+      <label htmlFor="rt-sched">Check every</label><select id="rt-sched" value={approveSched} onChange={e => setApproveSched(e.target.value)}>{SCHEDULES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
       <p>By approving you confirm you have read the check below and that it faithfully tests the assumption.</p><button disabled={!!busy}>Confirm approval</button></form>}
     {editing && <form className="rt-form" onSubmit={e => { e.preventDefault(); void run("save", async () => { let parsed: unknown; try { parsed = JSON.parse(json); } catch { throw new Error("The spec is not valid JSON."); } const s = await api<Spec>(`/assumptions/${id}/specs`, { method: "POST", body: JSON.stringify({ spec: parsed, note }) }); setSpecId(s.id); setEditing(false); setInfo("New DRAFT version saved. It still needs approval."); }); }}>
       <label htmlFor="rt-json">Spec JSON</label><textarea id="rt-json" className="rt-json" rows={16} spellCheck={false} value={json} onChange={e => setJson(e.target.value)} required/>
@@ -166,6 +204,9 @@ function AssumptionDetail({ api, id, onBack }: { api: Api; id: string; onBack: (
     {spec && <>
       {spec.status !== "DRAFT" && spec.status !== "APPROVED" && <div className={spec.status === "SUPERSEDED" ? "notice" : "error"} role="status"><strong>{spec.status}</strong><p>{spec.note || "No further explanation was recorded."}</p></div>}
       {(spec.status === "DRAFT" || spec.status === "APPROVED") && spec.note && <p><strong>Note:</strong> {spec.note}</p>}
+      {spec.status === "APPROVED" && <p className="rt-sched">Checked every <strong>{schedLabel(spec.schedule)}</strong>{" "}
+        <select aria-label="New check schedule" value={newSched || spec.schedule || "minute"} onChange={e => setNewSched(e.target.value)}>{SCHEDULES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>{" "}
+        <button className="secondary" disabled={!!busy} onClick={() => run("sched", async () => { await api(`/specs/${spec.id}/schedule`, { method: "POST", body: JSON.stringify({ schedule: newSched || spec.schedule || "minute" }) }); setNewSched(""); setInfo("Schedule updated."); })}>{busy === "sched" ? "Updating..." : "Update"}</button></p>}
       {spec.approved_by && <p>Approved by <strong>{spec.approved_by}</strong> at {when(spec.approved_at)}.</p>}
       {hasSpec ? <div className="rt-scroll"><table className="rt-table"><tbody>{acsRows(spec.spec!).map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table></div> : <p>This version has no check spec to display.</p>}
     </>}
@@ -185,6 +226,7 @@ function Recommendations({ items }: { items?: Recommendation[] }) {
     <ul className="rt-specs">{items.map((r, i) => <li key={i} className="rt-card" style={{ border: "1px solid #e6eadf", borderRadius: 6, padding: "12px 14px", marginBottom: 10, background: "#fff" }}>
       <p><span className="status" style={PRIORITY_STYLE[r.priority] || { background: "#e8ebe5", color: "#4b5a46" }}>{r.priority.toUpperCase()}</span> <strong>{r.title}</strong></p>
       <p>{r.action}</p>
+      {r.kind === "EARLY_WARNING" && forecastOf(r) && <><Sparkline f={forecastOf(r)!}/><p className="rt-note">{typeof forecastOf(r)!.eta_days === "number" ? `~${Math.round(forecastOf(r)!.eta_days!)} days to the bound at ${Number((forecastOf(r)!.slope_per_day ?? 0).toPrecision(3))}/day` : "Trend towards the bound"}{typeof forecastOf(r)!.r2 === "number" ? ` (R² ${forecastOf(r)!.r2!.toFixed(2)})` : ""}. Dashed line = bound.</p></>}
       <details><summary>Evidence</summary><dl>{EVIDENCE_KEYS.filter(k => r.evidence?.[k] !== undefined && r.evidence[k] !== null).map(k => <div key={k}><dt>{k}</dt><dd>{typeof r.evidence[k] === "number" ? Number((r.evidence[k] as number).toPrecision(5)) : String(r.evidence[k])}</dd></div>)}</dl></details>
     </li>)}</ul>
   </section>;
