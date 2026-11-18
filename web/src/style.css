@@ -657,3 +657,6 @@ button.link { background: none; border: 0; color: #235d4d; padding: 0; text-alig
 /* Let the main column shrink so only the table scrolls, never the page. */
 main, main > * { min-width: 0; }
 .rt-scroll { max-width: 100%; }
+/* Cards for extracted assumptions and recommendations */
+.rt-card { background: #fff; border: 1px solid #e6eadf; border-left: 3px solid #9fb59a; border-radius: 6px; padding: 12px 14px; margin: 10px 0; }
+.rt-card p { margin: 6px 0; }

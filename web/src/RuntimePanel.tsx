@@ -8,7 +8,8 @@ function unitLabel(specs: Spec[]): string {
 }
 
 type Spec = { id: string; assumption_id: string; version: number; status: string; origin: string; spec: Record<string, unknown> | null; note: string | null; created_at: string; approved_at: string | null; approved_by: string | null };
-type Summary = { id: string; text: string; source_title: string; source_url: string | null; service: string; environment: string; context: string; created_at: string; spec_count: number; approved_spec_id: string | null; monitoring: boolean; latest_verdict: Verdict | null };
+type Recommendation = { priority: "high" | "medium" | "low" | "info"; kind: string; title: string; action: string; evidence: Record<string, unknown>; version?: string };
+type Summary = { recommendations?: Recommendation[]; id: string; text: string; source_title: string; source_url: string | null; service: string; environment: string; context: string; created_at: string; spec_count: number; approved_spec_id: string | null; monitoring: boolean; latest_verdict: Verdict | null };
 type Detail = Summary & { specs: Spec[] };
 type Api = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -66,7 +67,7 @@ export function RuntimePanel({ apiKey }: { apiKey: string }) {
     {alerts.length > 0 && <div className="rt-alerts" role="region" aria-label="Unacknowledged alerts"><strong>{alerts.length} unacknowledged status change{alerts.length > 1 ? "s" : ""}</strong><ul>{alerts.map(a => { const as = byId(a.assumption_id); return <li key={a.id}><span>{as ? <button className="link" onClick={() => setSelectedId(a.assumption_id)}>{as.source_title}</button> : "Assumption"} ({as ? `${as.service}/${as.environment}` : a.assumption_id.slice(0, 8)}): {a.previous_status || "none"} {"→"} <strong>{a.status}</strong> ({reason(a.reason)}) at {when(a.evaluated_at)}</span><button className="secondary" onClick={() => ack(a.id)}>Acknowledge</button></li>; })}</ul></div>}
     {showForm && <AddForm api={api} onDone={async id => { setShowForm(false); await load(); setSelectedId(id); }}/>}
     {items === null ? <p role="status">Loading assumptions...</p> : items.length === 0 ? <div className="empty"><h3>No runtime assumptions yet.</h3><p>Add an assumption from an architecture decision to start. Nothing is monitored until you approve a check.</p></div> :
-      <div className="rt-scroll"><table className="rt-table"><thead><tr><th>Status</th><th>Assumption</th><th>Reason</th><th>Service / env</th><th>Source ADR</th><th>Last evaluated</th></tr></thead><tbody>{items.map(i => <tr key={i.id}><td><Badge verdict={i.latest_verdict} monitored={i.monitoring}/></td><td><button className="link" onClick={() => setSelectedId(i.id)}>{i.text.length > 120 ? i.text.slice(0, 120) + "..." : i.text}</button></td><td>{i.latest_verdict ? reason(i.latest_verdict.reason) : i.monitoring ? "not yet evaluated" : "no approved check"}</td><td>{i.service} / {i.environment}</td><td>{i.source_title}</td><td>{when(i.latest_verdict?.evaluated_at)}</td></tr>)}</tbody></table></div>}
+      <div className="rt-scroll"><table className="rt-table"><thead><tr><th>Status</th><th>Assumption</th><th>Reason</th><th>Service / env</th><th>Source ADR</th><th>Last evaluated</th><th>Recs</th></tr></thead><tbody>{items.map(i => <tr key={i.id}><td><Badge verdict={i.latest_verdict} monitored={i.monitoring}/></td><td><button className="link" onClick={() => setSelectedId(i.id)}>{i.text.length > 120 ? i.text.slice(0, 120) + "..." : i.text}</button></td><td>{i.latest_verdict ? reason(i.latest_verdict.reason) : i.monitoring ? "not yet evaluated" : "no approved check"}</td><td>{i.service} / {i.environment}</td><td>{i.source_title}</td><td>{when(i.latest_verdict?.evaluated_at)}</td><td>{i.recommendations?.length || "-"}</td></tr>)}</tbody></table></div>}
   </section>;
 }
 
@@ -168,8 +169,23 @@ function AssumptionDetail({ api, id, onBack }: { api: Api; id: string; onBack: (
       {spec.approved_by && <p>Approved by <strong>{spec.approved_by}</strong> at {when(spec.approved_at)}.</p>}
       {hasSpec ? <div className="rt-scroll"><table className="rt-table"><tbody>{acsRows(spec.spec!).map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table></div> : <p>This version has no check spec to display.</p>}
     </>}
+    <Recommendations items={a.recommendations}/>
     <div className="section-heading"><h3>Verdict history</h3><span>{verdicts.length} evaluations</span></div>
     {verdicts.length === 0 ? <div className="empty"><p>No evaluations yet. Approve a spec, then evaluate it (or wait for the monitor).</p></div> :
       <div className="rt-scroll"><table className="rt-table"><thead><tr><th>Time</th><th>Status</th><th>Reason</th><th>Observed max{unitLabel(a.specs)}</th><th>Coverage</th><th>Changed</th></tr></thead><tbody>{verdicts.map(v => <tr key={v.id}><td>{when(v.evaluated_at)}</td><td><Badge verdict={v}/></td><td>{reason(v.reason)}</td><td>{v.detail?.observed_max != null ? Number(v.detail.observed_max.toPrecision(4)) : "-"}</td><td>{v.detail?.coverage != null ? `${Math.round(v.detail.coverage * 100)}%` : "-"}</td><td>{v.changed ? `yes (${v.previous_status || "none"} → ${v.status})` : "no"}</td></tr>)}</tbody></table></div>}
+  </section>;
+}
+
+const PRIORITY_STYLE: Record<string, { background: string; color: string }> = { high: { background: "#f6d9d5", color: "#8a1f11" }, medium: { background: "#f7e6c2", color: "#7a5200" } };
+const EVIDENCE_KEYS = ["observed_min", "observed_max", "coverage", "newest_sample_age_seconds", "window_start", "evaluated_at", "query"];
+function Recommendations({ items }: { items?: Recommendation[] }) {
+  if (!items || items.length === 0) return null;
+  return <section aria-label="Recommendations">
+    <div className="section-heading"><h3>Recommendations</h3><span>{items.length}</span></div>
+    <ul className="rt-specs">{items.map((r, i) => <li key={i} className="rt-card" style={{ border: "1px solid #e6eadf", borderRadius: 6, padding: "12px 14px", marginBottom: 10, background: "#fff" }}>
+      <p><span className="status" style={PRIORITY_STYLE[r.priority] || { background: "#e8ebe5", color: "#4b5a46" }}>{r.priority.toUpperCase()}</span> <strong>{r.title}</strong></p>
+      <p>{r.action}</p>
+      <details><summary>Evidence</summary><dl>{EVIDENCE_KEYS.filter(k => r.evidence?.[k] !== undefined && r.evidence[k] !== null).map(k => <div key={k}><dt>{k}</dt><dd>{typeof r.evidence[k] === "number" ? Number((r.evidence[k] as number).toPrecision(5)) : String(r.evidence[k])}</dd></div>)}</dl></details>
+    </li>)}</ul>
   </section>;
 }
