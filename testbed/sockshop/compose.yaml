@@ -108,6 +108,13 @@ services:
     networks:
       staging:
         aliases: [catalogue]
+  front-end-staging:
+    image: weaveworksdemos/front-end:0.3.12
+    restart: unless-stopped
+    mem_limit: 300m
+    networks:
+      staging:
+        aliases: [front-end-staging]
   catalogue-db-staging:
     image: weaveworksdemos/catalogue-db:0.3.0
     restart: unless-stopped

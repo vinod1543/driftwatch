@@ -37,6 +37,7 @@ REJECTED = ROOT / "testbed" / "runs" / "rejected"
 PY = str(ROOT / ".venv" / "Scripts" / "python.exe") if (ROOT / ".venv").exists() else sys.executable
 RUN_SECONDS = 600 + 90 + 120  # window + idle gap + start/teardown margin
 MAX_GAP = 5
+EXPECTED_TARGETS = 6  # prod: front-end, catalogue, user, payment; staging: catalogue, front-end
 DOCKER_DESKTOP = r"C:\Program Files\Docker\Docker\Docker Desktop.exe"
 
 
@@ -85,7 +86,7 @@ def ensure_testbed() -> None:
         try:
             with urllib.request.urlopen("http://127.0.0.1:9090/api/v1/targets", timeout=5) as r:
                 targets = json.loads(r.read())["data"]["activeTargets"]
-            if sum(t["health"] == "up" for t in targets) == 5:
+            if sum(t["health"] == "up" for t in targets) == EXPECTED_TARGETS:
                 return
         except OSError:
             pass
@@ -115,6 +116,20 @@ def run_is_valid(run_dir: Path) -> tuple[bool, str]:
     return True, "ok"
 
 
+def reject(run_dir: Path) -> None:
+    """Move an invalid run aside; retry while Windows/OneDrive still holds a file open."""
+
+    for _ in range(12):
+        try:
+            shutil.move(str(run_dir), REJECTED / run_dir.name)
+            return
+        except PermissionError:
+            time.sleep(5)
+    # Still locked: drop its manifest so it can never be counted as valid.
+    (run_dir / "manifest.json").unlink(missing_ok=True)
+    log(f"could not move {run_dir.name} (file locked); it will be retried next start")
+
+
 def valid_count(scenario_id: str) -> int:
     return sum(
         1 for d in OFFICIAL.glob(f"{scenario_id}-2*") if (d / "manifest.json").exists()
@@ -136,7 +151,7 @@ def main() -> int:
     for d in OFFICIAL.iterdir():  # leftovers from an interrupted batch
         if d.is_dir() and not run_is_valid(d)[0]:
             log(f"rejecting leftover {d.name}")
-            shutil.move(str(d), REJECTED / d.name)
+            reject(d)
 
     specs = [p for f in args.families.split(",") for p in sorted(SPECS.glob(f"{f}-*.json"))]
     while True:
@@ -165,7 +180,7 @@ def main() -> int:
             ok, why = run_is_valid(newest)
             if not ok:
                 log(f"REJECTED {newest.name}: {why}")
-                shutil.move(str(newest), REJECTED / newest.name)
+                reject(newest)
             else:
                 log(f"valid {newest.name}")
 

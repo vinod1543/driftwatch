@@ -1,0 +1,13 @@
+{
+  "scenario_id": "smoke-latency",
+  "purpose": "ENGINEERING_SMOKE - does Pumba add 2000 ms to catalogue responses as seen through front-end; not research data",
+  "family": "LATENCY",
+  "window_seconds": 120,
+  "loads": [
+    {"name": "prod-front-end", "network": "prod", "target": "http://front-end:8079", "paths": ["/catalogue"],
+     "scopes": [{"service": "front-end", "env": "prod"}], "phases": [{"rate": 20, "seconds": 120}]}
+  ],
+  "telemetry_actions": [
+    {"at_seconds": 20, "action": "delay", "service": "catalogue", "ms": 2000, "seconds": 40}
+  ]
+}

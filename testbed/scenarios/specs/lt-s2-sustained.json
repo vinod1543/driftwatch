@@ -20,10 +20,11 @@
       ],
       "phases": [
         {
-          "rate": 50,
+          "rate": 20,
           "seconds": 600
         }
-      ]
+      ],
+      "max_vu_factor": 15
     }
   ],
   "telemetry_actions": [

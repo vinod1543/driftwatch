@@ -1,3 +1,20 @@
 [
-  {"targets": ["catalogue-staging:80"], "labels": {"env": "staging", "service": "catalogue"}}
+  {
+    "targets": [
+      "catalogue-staging:80"
+    ],
+    "labels": {
+      "env": "staging",
+      "service": "catalogue"
+    }
+  },
+  {
+    "targets": [
+      "front-end-staging:8079"
+    ],
+    "labels": {
+      "env": "staging",
+      "service": "front-end"
+    }
+  }
 ]

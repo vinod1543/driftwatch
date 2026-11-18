@@ -38,8 +38,17 @@ RUNS_DIR = Path(os.environ.get("DW_RUNS_DIR") or ROOT / "testbed" / "runs").reso
 K6_IMAGE = "grafana/k6:1.3.0"
 NETWORK_PREFIX = "dwtestbed_"
 COMPOSE_PROJECT = "dwtestbed"
-PUMBA_IMAGE = "gaiaadm/pumba:0.11.2"
-PUMBA_TC_IMAGE = "ghcr.io/alexei-led/pumba-alpine-nettools:latest"
+NETTOOLS_IMAGE = "ghcr.io/alexei-led/pumba-alpine-nettools:latest"  # provides tc
+
+
+def netem(container: str, op: str, delay_ms: int = 0) -> None:
+    """Add (op="add") or remove (op="del") a fixed egress delay on a container's eth0."""
+
+    cmd = ["docker", "run", "--rm", "--net", f"container:{container}", "--cap-add", "NET_ADMIN",
+           "--entrypoint", "tc", NETTOOLS_IMAGE, "qdisc", op, "dev", "eth0", "root"]
+    if op == "add":
+        cmd += ["netem", "delay", f"{delay_ms}ms"]
+    subprocess.run(cmd, capture_output=True, timeout=120, check=(op == "add"))
 
 
 def utc_now() -> str:
@@ -110,6 +119,7 @@ def run(spec_path: Path) -> Path:
             "-e", f"PHASES={json.dumps(load['phases'])}",
             "-e", f"TARGET={load['target']}",
             "-e", f"PATHS={','.join(load.get('paths', ['/']))}",
+            "-e", f"MAX_VU_FACTOR={int(load.get('max_vu_factor', 8))}",
             K6_IMAGE, "run", "--quiet",
             "--out", f"json=/out/k6-{name}.json",
             "--summary-export", f"/out/k6-{name}-summary.json",
@@ -126,19 +136,15 @@ def run(spec_path: Path) -> Path:
             elif action["action"] == "restore":
                 targets.restore()
             elif action["action"] == "delay":
-                # Latency injection: add a fixed network delay to a container's egress for
-                # a bounded duration (Pumba netem; reverts automatically when it ends).
+                # Latency injection: tc netem on the target container's egress, applied from
+                # a helper container sharing its network namespace; removed after `seconds`.
                 target = f"{COMPOSE_PROJECT}-{action['service']}-1"
-                pumba = f"dw-pumba-{action['service']}"
-                subprocess.run(["docker", "rm", "-f", pumba], capture_output=True)
-                subprocess.run(
-                    ["docker", "run", "-d", "--name", pumba,
-                     "-v", "/var/run/docker.sock:/var/run/docker.sock", PUMBA_IMAGE,
-                     "netem", "--duration", f"{int(action['seconds'])}s", "--tc-image", PUMBA_TC_IMAGE,
-                     "delay", "--time", str(int(action["ms"])), target],
-                    check=True, capture_output=True,
-                )
-                delayed.add(pumba)
+                netem(target, "add", int(action["ms"]))
+                delayed.add(target)
+                timer = threading.Timer(float(action["seconds"]), netem, args=(target, "del"))
+                timer.daemon = True
+                timer.start()
+                timers.append(timer)
             elif action["action"] in ("stop", "start"):
                 # Fault injection: stop/start a testbed container (e.g. a database).
                 name = f"{COMPOSE_PROJECT}-{action['service']}-1"
@@ -154,6 +160,7 @@ def run(spec_path: Path) -> Path:
     processes: dict[str, subprocess.Popen] = {}
     stopped: set[str] = set()
     delayed: set[str] = set()
+    timers: list[threading.Timer] = []
     try:
         manifest["load_started_unix"] = time.time()
         manifest["load_started_at"] = utc_now()
@@ -177,9 +184,10 @@ def run(spec_path: Path) -> Path:
             if proc.poll() is None:
                 proc.kill()
         targets.restore()
-        for name in sorted(delayed):  # SIGTERM lets Pumba remove its netem rules
-            subprocess.run(["docker", "stop", "-t", "15", name], capture_output=True)
-            subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+        for timer in timers:
+            timer.cancel()
+        for name in sorted(delayed):  # always remove injected delays
+            netem(name, "del")
         for name in sorted(stopped):  # never leave the testbed broken
             subprocess.run(["docker", "start", name], capture_output=True)
         manifest["containers_restarted"] = sorted(stopped)

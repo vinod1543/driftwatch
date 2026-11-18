@@ -10,6 +10,7 @@ import http from "k6/http";
 const phases = JSON.parse(__ENV.PHASES || '[{"rate": 10, "seconds": 60}]');
 const target = __ENV.TARGET || "http://front-end:8079";
 const paths = (__ENV.PATHS || "/catalogue").split(",");
+const maxVuFactor = Number(__ENV.MAX_VU_FACTOR || 8);
 
 const scenarios = {};
 let offset = 0;
@@ -22,7 +23,7 @@ phases.forEach((phase, index) => {
       duration: `${phase.seconds}s`,
       startTime: `${offset}s`,
       preAllocatedVUs: Math.max(20, phase.rate * 2),  // avoid start-time bunching after stalls
-      maxVUs: Math.max(100, phase.rate * 8),
+      maxVUs: Math.max(100, phase.rate * maxVuFactor),  // latency scenarios raise this (slow responses hold VUs)
       gracefulStop: "0s",
     };
   }
