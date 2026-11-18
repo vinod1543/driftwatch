@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..runtime.extract import extract_assumptions
+from ..runtime.extract import extract_assumptions, infer_assumptions
 from ..runtime.github import GitHubClient, GitHubError, line_of, parse_repo
 from ..runtime.llm import ChatClient, LLMError
 from .models import GitHubAdrDocument, GitHubRepository, iso, utcnow
@@ -130,6 +130,33 @@ class GitHubSources:
         with Session(self.engine) as session:
             repo = self._repo(session, repo_id)
             return [doc_public(d, repo) for d in self._docs(session, repo_id)]
+
+    def infer(self, doc_id: str) -> dict:
+        """Implied assumptions (INFERRED), each anchored to a verified ADR passage."""
+
+        owner, name, path, commit, blob = self._doc_ref(doc_id)
+        try:
+            text = self.github().read(owner, name, blob)
+            items, completion = infer_assumptions(self.llm(), text)
+        except (GitHubError, LLMError, ValueError) as exc:
+            raise RuntimeCheckError(f"inference failed: {exc}") from exc
+        for item in items:
+            line = line_of(text, item["anchor_quote"]) if item["anchor_verified"] else None
+            item["line"] = line
+            item["source_url"] = GitHubClient.blob_url(owner, name, commit, path, line)
+        return {"document": {"path": path, "commit": commit,
+                             "url": GitHubClient.blob_url(owner, name, commit, path)},
+                "title": path.rsplit("/", 1)[-1], "model": completion.model, "inferred": items}
+
+    def _doc_ref(self, doc_id: str) -> tuple[str, str, str, str, str]:
+        with Session(self.engine) as session:
+            doc = session.get(GitHubAdrDocument, doc_id)
+            if doc is None:
+                raise RuntimeNotFound("ADR document not found")
+            repo = self._repo(session, doc.repo_id)
+            if doc.change == "DELETED":
+                raise RuntimeCheckError("this ADR was deleted in the latest commit")
+            return repo.owner, repo.name, doc.path, doc.commit, doc.blob_sha
 
     def extract(self, doc_id: str) -> dict:
         with Session(self.engine) as session:

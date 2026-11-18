@@ -423,6 +423,10 @@ def create_app(settings: Settings | None = None, runtime_factory=None, github_fa
     def github_adrs(repo_id: str):
         return {"items": github.documents(repo_id)}
 
+    @app.post("/api/v1/github/adrs/{doc_id}/infer", dependencies=[Depends(authorize)])
+    def github_infer(doc_id: str):
+        return github.infer(doc_id)
+
     @app.post("/api/v1/github/adrs/{doc_id}/extract", dependencies=[Depends(authorize)])
     def github_extract(doc_id: str):
         return github.extract(doc_id)

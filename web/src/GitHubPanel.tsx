@@ -5,6 +5,8 @@ type Repo = { id: string; owner: string; name: string; default_branch: string | 
 type Adr = { id: string; path: string; commit: string; change: "NEW" | "CHANGED" | "UNCHANGED" | "DELETED"; synced_at: string | null; url: string };
 type Extracted = { quote: string; paraphrase: string; evidence_source: string; runtime_family: string | null; quantitative: boolean; quote_verified: boolean; line: number | null; source_url: string | null };
 type Extraction = { document: { path: string; commit: string; url: string }; title: string; model: string; assumptions: Extracted[] };
+type Inferred = { statement: string; anchor_quote: string; anchor_verified: boolean; runtime_family: string | null; rationale: string; origin: "INFERRED"; infer_version?: string | number; line: number | null; source_url: string | null };
+type Inference = { document: { path: string; commit: string; url: string }; title: string; model: string; inferred: Inferred[] };
 
 const when = (t: string | null | undefined) => (t ? new Date(t).toLocaleString() : "never");
 const safeUrl = (u: string | null | undefined) => (u && /^https?:\/\//i.test(u) ? u : null);
@@ -24,6 +26,8 @@ export function GitHubPanel({ apiKey }: { apiKey: string }) {
   const [busy, setBusy] = useState("");
   const [extractingId, setExtractingId] = useState("");
   const [extraction, setExtraction] = useState<{ adrId: string; data: Extraction } | null>(null);
+  const [inferringId, setInferringId] = useState("");
+  const [inference, setInference] = useState<{ adrId: string; data: Inference } | null>(null);
 
   const api = useCallback(async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
     const response = await fetch(`/api/v1/github${path}`, { ...init, headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", ...init.headers } });
@@ -61,6 +65,11 @@ export function GitHubPanel({ apiKey }: { apiKey: string }) {
     try { setExtraction({ adrId, data: await api<Extraction>(`/adrs/${adrId}/extract`, { method: "POST" }) }); } catch (c) { setError(msg(c)); } finally { setExtractingId(""); }
   }
 
+  async function infer(adrId: string) {
+    setInferringId(adrId); setError(""); setInference(null);
+    try { setInference({ adrId, data: await api<Inference>(`/adrs/${adrId}/infer`, { method: "POST" }) }); } catch (c) { setError(msg(c)); } finally { setInferringId(""); }
+  }
+
   const selected = repos?.find(r => r.id === selectedId);
   return <section className="runtime" aria-label="GitHub sources">
     <div className="notice"><span className="notice-label">READ-ONLY</span><p>Read-only. DriftWatch reads ADR files at a pinned commit; AI suggestions are drafts and only exact quotes from the ADR can be tracked.</p></div>
@@ -89,12 +98,70 @@ export function GitHubPanel({ apiKey }: { apiKey: string }) {
           <td>{a.change === "NEW" || a.change === "CHANGED" ? <span className="status status-uncertain">{a.change}</span> : <span className="status">{a.change}</span>}</td>
           <td><code>{a.commit.slice(0, 7)}</code></td>
           <td>{when(a.synced_at)}</td>
-          <td><button disabled={a.change === "DELETED" || !!extractingId} onClick={() => extract(a.id)} aria-label={`Extract assumptions from ${a.path}`}>{extractingId === a.id ? "Reading..." : "Extract assumptions"}</button></td>
+          <td><div className="actions"><button disabled={a.change === "DELETED" || !!extractingId || !!inferringId} onClick={() => extract(a.id)} aria-label={`Extract assumptions from ${a.path}`}>{extractingId === a.id ? "Reading..." : "Extract assumptions"}</button>
+            <button className="secondary" disabled={a.change === "DELETED" || !!extractingId || !!inferringId} onClick={() => infer(a.id)} aria-label={`Find implied assumptions in ${a.path}`}>{inferringId === a.id ? "Looking..." : "Find implied assumptions"}</button></div></td>
         </tr>)}</tbody></table></div>}
     </>}
     {extractingId && <p role="status">Reading ADR with AI… this can take up to a minute.</p>}
     {extraction && <ExtractionView data={extraction.data} apiKey={apiKey}/>}
+    {inferringId && <p role="status">Looking for implied assumptions… this can take up to a minute.</p>}
+    {inference && <InferenceView data={inference.data} apiKey={apiKey}/>}
   </section>;
+}
+
+function InferenceView({ data, apiKey }: { data: Inference; apiKey: string }) {
+  const title = data.title || data.document.path;
+  return <div aria-label="Implied assumptions result">
+    <div className="section-heading"><h3>Implied assumptions (inferred by AI — not written in the ADR)</h3><span>{data.inferred.length}</span></div>
+    <p className="muted">These are suggestions. A person must confirm or rewrite them; DriftWatch never tracks an AI inference on its own.</p>
+    <p>Draft by <code>{data.model}</code> from <Link href={data.document.url}>{data.document.path}</Link> at <code>{data.document.commit.slice(0, 7)}</code>.</p>
+    {data.inferred.length === 0 && <div className="empty"><p>No implied assumptions were suggested for this ADR.</p></div>}
+    <ul className="rt-specs">{data.inferred.map((a, i) => <InferredCard key={i} a={a} title={title} apiKey={apiKey}/>)}</ul>
+  </div>;
+}
+
+function InferredCard({ a, title, apiKey }: { a: Inferred; title: string; apiKey: string }) {
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ text: a.statement, name: "", service: "", environment: "prod", context: "" });
+  const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [done, setDone] = useState(false);
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setBusy(true); setErr("");
+    try {
+      const name = f.name.trim();
+      const context = `INFERRED assumption confirmed by ${name}. Anchor passage (line ${a.line ?? "unknown"}): "${a.anchor_quote}". ${f.context}`.trim();
+      const body: Record<string, string> = { text: f.text.trim(), source_title: `${title} (inferred)`, service: f.service, environment: f.environment, context };
+      if (safeUrl(a.source_url)) body.source_url = a.source_url as string;
+      const response = await fetch("/api/v1/runtime/assumptions", { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!response.ok) {
+        const b = await response.json().catch(() => ({}));
+        const d = b.detail;
+        throw new Error(typeof d === "string" ? d : d ? JSON.stringify(d, null, 2) : `Request failed (${response.status}).`);
+      }
+      setDone(true); setOpen(false);
+    } catch (c) { setErr(msg(c)); } finally { setBusy(false); }
+  }
+  const id = `gh-inf-${Math.random().toString(36).slice(2, 8)}`;
+  return <li className="rt-card">
+    <p><span className="status status-uncertain">INFERRED</span> {a.runtime_family && <span className="status">RUNTIME: {a.runtime_family}</span>}</p>
+    <p><strong>{a.statement}</strong></p>
+    <p>Based on:</p>
+    <blockquote className="source-text">{a.anchor_quote}</blockquote>
+    <p>{a.line != null && <><Link href={a.source_url}>line {a.line}</Link>{" "}</>}{a.anchor_verified ? <span className="status status-supported">✓ passage found in ADR</span> : <span className="status status-failed">✗ passage not found — cannot be tracked</span>}</p>
+    {a.rationale && <p className="muted">{a.rationale}</p>}
+    {a.anchor_verified && (done ? <p role="status">Tracked. Open the Runtime assumptions tab to draft and approve a check.</p> : <>
+      <button className="secondary" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? "Cancel" : "Confirm & track"}</button>
+      {open && <form className="rt-form" onSubmit={submit}>
+        <label htmlFor={id + "-t"}>Assumption (edit to rewrite)</label><textarea id={id + "-t"} required rows={3} maxLength={4000} value={f.text} onChange={set("text")}/>
+        <label htmlFor={id + "-n"}>Confirmed by</label><input id={id + "-n"} required maxLength={200} value={f.name} onChange={set("name")}/>
+        <label htmlFor={id + "-s"}>Service</label><input id={id + "-s"} required pattern="[A-Za-z0-9_.:\-]+" title="Letters, digits, _ . : - only" value={f.service} onChange={set("service")}/>
+        <label htmlFor={id + "-e"}>Environment</label><input id={id + "-e"} required pattern="[A-Za-z0-9_.:\-]+" title="Letters, digits, _ . : - only" value={f.environment} onChange={set("environment")}/>
+        <label htmlFor={id + "-c"}>Operator context (optional)</label><textarea id={id + "-c"} rows={2} maxLength={3000} value={f.context} onChange={set("context")}/>
+        <ErrorBox text={err}/>
+        <button disabled={busy}>{busy ? "Saving..." : "Save as tracked assumption"}</button>
+      </form>}
+    </>)}
+  </li>;
 }
 
 function ExtractionView({ data, apiKey }: { data: Extraction; apiKey: string }) {

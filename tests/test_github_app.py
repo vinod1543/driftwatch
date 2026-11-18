@@ -44,6 +44,13 @@ class ScriptedLLM:
     model = "scripted"
 
     def complete(self, messages, *, temperature=0.0):
+        if "IMPLIED" in messages[0].content:
+            reply = {"inferred": [
+                {"statement": "Traffic stays low enough for one database.", "anchor_quote": "# 3. Use one database",
+                 "runtime_family": "THROUGHPUT", "rationale": "single instance"},
+                {"statement": "x", "anchor_quote": "a passage that is not in the ADR", "runtime_family": "LATENCY"},
+            ]}
+            return Completion(json.dumps(reply), "scripted", "h2", 0.0, {})
         reply = {"assumptions": [
             {"quote": "We expect low traffic for the first year.", "paraphrase": "Traffic stays low.",
              "evidence_source": "RUNTIME", "runtime_family": "THROUGHPUT", "quantitative": False},
@@ -91,6 +98,15 @@ class GitHubAppTests(unittest.TestCase):
         self.assertFalse(result["assumptions"][1]["quote_verified"])  # invented text is flagged
         deleted = self.client.post(f"/api/v1/github/adrs/{docs[1]['id']}/extract", headers=self.h)
         self.assertEqual(deleted.status_code, 422)
+
+    def test_inferred_assumptions_are_anchored(self):
+        repo = self.client.post("/api/v1/github/repositories", headers=self.h, json={"repository": "acme/shop"}).json()
+        docs = self.client.get(f"/api/v1/github/repositories/{repo['id']}/adrs", headers=self.h).json()["items"]
+        result = self.client.post(f"/api/v1/github/adrs/{docs[0]['id']}/infer", headers=self.h).json()
+        first, second = result["inferred"]
+        self.assertEqual((first["origin"], first["anchor_verified"], first["line"]), ("INFERRED", True, 1))
+        self.assertFalse(second["anchor_verified"])  # unanchored inference cannot be tracked
+        self.assertIsNone(second["line"])
 
     def test_invalid_repository_and_auth(self):
         self.assertEqual(self.client.post("/api/v1/github/repositories", headers=self.h,
