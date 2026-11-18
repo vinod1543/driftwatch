@@ -18,6 +18,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .config import Settings
 from .contracts import AssessmentInput
 from .demo import demo_input
+from .github_sources import GitHubSources, RepoInput
 from .local_git import LocalRepositoryError, RepositoryImport, registry, resolve_head
 from .models import Job
 from .operations import Operations
@@ -109,13 +110,14 @@ class RequestBoundary:
         return await self.app(scope, receive, send)
 
 
-def create_app(settings: Settings | None = None, runtime_factory=None) -> FastAPI:
+def create_app(settings: Settings | None = None, runtime_factory=None, github_factory=None) -> FastAPI:
     settings = settings or Settings.from_env()
     store = JobStore(settings)
     operations = Operations(store)
     reviews = Reviews(store)
     reviewed_assessments = ReviewedAssessments(store)
     runtime = (runtime_factory or RuntimeChecks)(store)
+    github = (github_factory or GitHubSources)(store)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -403,6 +405,27 @@ def create_app(settings: Settings | None = None, runtime_factory=None) -> FastAP
     @app.post("/api/v1/runtime/alerts/{verdict_id}/acknowledge", dependencies=[Depends(authorize)])
     def runtime_ack(verdict_id: str):
         return runtime.acknowledge(verdict_id)
+
+    # ---------- GitHub ADR sources (read-only) ----------
+    @app.get("/api/v1/github/repositories", dependencies=[Depends(authorize)])
+    def github_list():
+        return {"items": github.list()}
+
+    @app.post("/api/v1/github/repositories", status_code=201, dependencies=[Depends(authorize)])
+    def github_connect(body: RepoInput):
+        return github.connect(body)
+
+    @app.post("/api/v1/github/repositories/{repo_id}/sync", dependencies=[Depends(authorize)])
+    def github_sync(repo_id: str):
+        return github.sync(repo_id)
+
+    @app.get("/api/v1/github/repositories/{repo_id}/adrs", dependencies=[Depends(authorize)])
+    def github_adrs(repo_id: str):
+        return {"items": github.documents(repo_id)}
+
+    @app.post("/api/v1/github/adrs/{doc_id}/extract", dependencies=[Depends(authorize)])
+    def github_extract(doc_id: str):
+        return github.extract(doc_id)
 
     @app.get("/health/live")
     def live():

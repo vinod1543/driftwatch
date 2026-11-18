@@ -283,3 +283,33 @@ class RuntimeVerdict(Base):
     changed: Mapped[bool] = mapped_column(Boolean, default=False)
     acknowledged: Mapped[bool] = mapped_column(Boolean, default=False)
     detail: Mapped[dict] = mapped_column(JSON)
+
+
+class GitHubRepository(Base):
+    """A GitHub repository connected read-only for ADR discovery."""
+
+    __tablename__ = "github_repositories"
+    __table_args__ = (UniqueConstraint("workspace_id", "owner", "name", name="uq_github_repo"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(String(100), index=True)
+    owner: Mapped[str] = mapped_column(String(100))
+    name: Mapped[str] = mapped_column(String(100))
+    default_branch: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    last_commit: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class GitHubAdrDocument(Base):
+    """One ADR file as seen at the repository's last synced commit."""
+
+    __tablename__ = "github_adr_documents"
+    __table_args__ = (UniqueConstraint("repo_id", "path", name="uq_github_adr_path"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    repo_id: Mapped[str] = mapped_column(String(36), ForeignKey("github_repositories.id", ondelete="CASCADE"))
+    path: Mapped[str] = mapped_column(String(1000))
+    commit: Mapped[str] = mapped_column(String(64))
+    blob_sha: Mapped[str] = mapped_column(String(64))
+    change: Mapped[str] = mapped_column(String(20))  # NEW|CHANGED|UNCHANGED|DELETED
+    synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
