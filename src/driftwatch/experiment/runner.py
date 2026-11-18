@@ -102,7 +102,8 @@ class Run:
         start = min(active)
         width = int(self.spec["window_seconds"])
         counts = [sum(self.truth[name].get(start + i, 0.0) for name in loads) for i in range(width)]
-        longest_gap = max((len(g) for g in "".join("0" if c == 0 else "1" for c in counts).split("1")), default=0)
+        pattern = "".join("0" if c == 0 else "1" for c in counts).strip("0")  # internal gaps only
+        longest_gap = max((len(g) for g in pattern.split("1")), default=0)
         if longest_gap > MAX_LOAD_GAP_SECONDS:
             raise ValueError(f"{self.run_id}: {longest_gap}s without sent requests (host sleep?); not scorable")
         scope = {"service": item["service"], "env": item["env"]}
