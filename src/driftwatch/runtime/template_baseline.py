@@ -14,7 +14,7 @@ from typing import Any, Mapping, Sequence
 
 from .acs import Aggregation, AssumptionCheckSpec, Comparator, SpecError
 
-TEMPLATE_VERSION = "template-v1"
+TEMPLATE_VERSION = "template-v2"  # reads the operator context and the stated policy
 
 _UPPER = r"(?:at most|no more than|not (?:exceed|more than)|up to|maximum of|max(?:imum)?|under|below|less than|fewer than|lower than|within|<=|<|does not exceed|won't exceed|will not exceed)"
 _LOWER = r"(?:at least|no less than|minimum of|min(?:imum)?|above|over|more than|greater than|exceed(?:s|ing)?|>=|>)"
@@ -67,13 +67,45 @@ def parse_claim(text: str) -> tuple[Comparator, float, str, str] | None:
     return None
 
 
+_ERROR_CLAIM = re.compile(
+    r"(?:at most|no more than|under|below|less than|fewer than|<=?)\s*(\d+(?:\.\d+)?)\s*%"
+    r"[^.]{0,80}?(?:fail|error|5xx|unavailab)",
+    re.IGNORECASE,
+)
+_POLICY = {
+    "persistence_seconds": re.compile(r"at least (\d+) seconds; shorter excursions", re.I),
+    "max_staleness_seconds": re.compile(r"more than (\d+) seconds older", re.I),
+    "min_coverage": re.compile(r"at least (\d+)% of the window", re.I),
+}
+_STATUS_LABELS = ("status_code", "code", "status")
+
+
+def parse_error_claim(text: str) -> float | None:
+    """Upper bound on the failure share, e.g. "at most 1% ... fail" -> 0.01."""
+
+    match = _ERROR_CLAIM.search(text)
+    return float(match.group(1)) / 100 if match else None
+
+
+def parse_policy(text: str) -> dict[str, Any]:
+    found: dict[str, Any] = {}
+    for key, pattern in _POLICY.items():
+        match = pattern.search(text)
+        if match:
+            value = int(match.group(1))
+            found[key] = value / 100 if key == "min_coverage" else value
+    return found
+
+
 def pick_metric(family: str, catalog: Sequence[Mapping[str, Any]]) -> Mapping[str, Any] | None:
-    best, best_score = None, 0
+    best, best_score = None, 0.0
     for entry in catalog:
         if str(entry.get("type", "")).lower() not in _FAMILY_TYPES[family]:
             continue
         name = str(entry["name"]).lower()
-        score = sum(keyword in name for keyword in _FAMILY_KEYWORDS[family])
+        score = float(sum(keyword in name for keyword in _FAMILY_KEYWORDS[family]))
+        if family == "rate" and score and name.endswith(("_count", "_total")):
+            score += 0.5  # an event counter, not a sum of observed values
         if score > best_score:
             best, best_score = entry, score
     return best
@@ -85,10 +117,21 @@ def translate_template(
     assumption_text: str,
     catalog: Sequence[Mapping[str, Any]],
     scope: Mapping[str, str],
+    context: str = "",
 ) -> AssumptionCheckSpec | None:
-    """Return a spec, or None when the template cannot interpret the assumption."""
+    """Return a spec, or None when the template cannot interpret the assumption.
 
-    claim = parse_claim(assumption_text)
+    The claim is parsed from the assumption text first, then from the operator
+    context (which every method receives). Tolerances come from the stated policy.
+    """
+
+    policy = parse_policy(context)
+    error_bound = parse_error_claim(assumption_text)
+    if error_bound is None:
+        error_bound = parse_error_claim(context)
+    if error_bound is not None:
+        return _error_spec(assumption_id, assumption_text, catalog, scope, error_bound, policy)
+    claim = parse_claim(assumption_text) or parse_claim(context)
     if claim is None:
         return None
     comparator, threshold, family, unit = claim
@@ -110,6 +153,7 @@ def translate_template(
         global_scope=not usable_scope,
         origin=f"TEMPLATE_BASELINE:{TEMPLATE_VERSION}",
         interpretation_notes="template match; peak claims read as the evaluated step value",
+        **policy,
     )
     if metric_type == "counter":
         fields.update(metric=name, aggregation=Aggregation.RATE_SUM)
@@ -123,3 +167,32 @@ def translate_template(
         return AssumptionCheckSpec(**fields)
     except SpecError:
         return None
+
+
+def _error_spec(assumption_id, assumption_text, catalog, scope, bound, policy):
+    for entry in catalog:
+        labels = set(entry.get("labels", []))
+        status = next((label for label in _STATUS_LABELS if label in labels), None)
+        if str(entry.get("type", "")).lower() == "counter" and status and not str(entry["name"]).endswith("_sum"):
+            usable_scope = {k: v for k, v in scope.items() if k in labels}
+            try:
+                return AssumptionCheckSpec(
+                    spec_id=f"{assumption_id}:template",
+                    assumption_id=assumption_id,
+                    assumption_text=assumption_text,
+                    metric=str(entry["name"]),
+                    aggregation=Aggregation.ERROR_RATIO,
+                    comparator=Comparator.LE,
+                    threshold=bound,
+                    unit="ratio",
+                    scope=usable_scope,
+                    global_scope=not usable_scope,
+                    error_label=status,
+                    error_regex="5..",
+                    origin=f"TEMPLATE_BASELINE:{TEMPLATE_VERSION}",
+                    interpretation_notes="template error-share match; 5xx responses count as errors",
+                    **policy,
+                )
+            except SpecError:
+                return None
+    return None

@@ -143,6 +143,7 @@ class Template(SpecMethod):
             assumption_text=item.text,
             catalog=self.catalog,
             scope={"service": item.service, "env": item.env},
+            context=item.context,
         )
         return {"status": "SPEC" if spec else "NO_MATCH", "spec": spec.to_dict() if spec else None}
 

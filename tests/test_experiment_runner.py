@@ -40,7 +40,7 @@ class RateSource:
 def make_run(root: Path, rate: int) -> Run:
     run_dir = root / f"run-{rate}"
     run_dir.mkdir()
-    spec = {"scenario_id": f"s-{rate}", "window_seconds": 600, "telemetry_actions": [],
+    spec = {"scenario_id": f"s-{rate}", "family": "THROUGHPUT", "window_seconds": 600, "telemetry_actions": [],
             "loads": [{"name": "fe", "scopes": [{"service": "front-end", "env": "prod"}], "phases": []}]}
     (run_dir / "manifest.json").write_text(json.dumps({
         "run_id": f"run-{rate}", "scenario": spec, "load_started_unix": START,

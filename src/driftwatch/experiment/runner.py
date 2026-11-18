@@ -95,6 +95,9 @@ class Run:
         scopes_by_target: Mapping[str, Mapping[str, str]],
         reference: Mapping[str, float] = REFERENCE,
     ):
+        # A case exists only when the scenario was designed for the item's family.
+        if self.spec.get("family") != item.get("family"):
+            return None
         loads = self.in_scope_loads(item["service"], item["env"])
         if not loads:
             return None
@@ -173,6 +176,7 @@ def run_benchmark(
                 record = json.loads(line)
                 interpretations[(record["method"], record["assumption_id"])] = record["state"]
     done = _done(results_path, ("method", "assumption_id", "run_id"))
+    skipped: set[str] = set()
 
     with interp_path.open("a", encoding="utf-8") as interp_out, results_path.open("a", encoding="utf-8") as out:
         for method in methods:
@@ -192,7 +196,13 @@ def run_benchmark(
                 for run in runs:
                     if (method.name, item.assumption_id, run.run_id) in done:
                         continue
-                    built = run.case_for(raw, scopes_by_target, reference)
+                    try:
+                        built = run.case_for(raw, scopes_by_target, reference)
+                    except ValueError as exc:  # unscorable run (e.g. load gap): skip, never crash
+                        if run.run_id not in skipped:
+                            skipped.add(run.run_id)
+                            log(f"  skipping run: {exc}")
+                        continue
                     if built is None:
                         continue
                     case, truth = built
