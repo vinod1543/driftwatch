@@ -31,12 +31,28 @@ from driftwatch.runtime.prometheus import PrometheusSource  # noqa: E402
 NOISE = ("go_", "process_", "nodejs_", "prometheus_", "scrape_", "net_conntrack", "promhttp", "up")
 
 
+def su_method(source, catalog, client, items):
+    """Su et al. (2026) static baseline over the pinned Sock Shop source."""
+
+    import json as _json
+
+    from driftwatch.experiment.su2026 import CodeIndex, Embedder, Su2026Static
+
+    src = ROOT / "data/external/sockshop-src"
+    records = _json.loads((src / "codebase.json").read_text(encoding="utf-8"))
+    embedder = Embedder()
+    index = CodeIndex(records, embedder, cache=src / f"embeddings-{embedder.name.replace(':', '_')}.json")
+    sources = {i["assumption_id"]: i.get("candidate_ids", "").split(";")[0].split("#")[0] for i in items}
+    return Su2026Static(source, catalog, client, index=index,
+                        adr_root=ROOT / "data/corpus/su2026/raw", sources=sources)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--items", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--runs", default="testbed/runs/official/*", help="pilot runs live in testbed/runs/pilot/ and are never scored")
-    parser.add_argument("--methods", default=",".join(ALL_METHODS))
+    parser.add_argument("--methods", default=",".join([*ALL_METHODS, "su2026-static"]))
     parser.add_argument("--prometheus", default="http://127.0.0.1:9090")
     parser.add_argument("--replay", action="store_true")
     parser.add_argument("--first-repetition", action="store_true",
@@ -52,7 +68,7 @@ def main() -> int:
     recordings = args.out / "llm-recordings.jsonl"
     client = None
     names = [n.strip() for n in args.methods.split(",") if n.strip()]
-    if any(not issubclass(ALL_METHODS[n], Template) for n in names):
+    if any(n == "su2026-static" or not issubclass(ALL_METHODS[n], Template) for n in names):
         if args.replay:
             import os
 
@@ -60,7 +76,11 @@ def main() -> int:
         else:
             client = OpenAICompatibleClient.from_env(recording_path=recordings)
     methods = []
+    items = load_items(args.items)
     for name in names:
+        if name == "su2026-static":
+            methods.append(su_method(source, catalog, client, items))
+            continue
         cls = ALL_METHODS[name]
         methods.append(cls(source, catalog) if cls is Template else cls(source, catalog, client))
     runs = [Run(p) for p in sorted(ROOT.glob(args.runs)) if (p / "manifest.json").exists()]
@@ -69,7 +89,6 @@ def main() -> int:
         for run in sorted(runs, key=lambda r: r.run_id):
             first.setdefault(run.spec["scenario_id"], run)
         runs = list(first.values())
-    items = load_items(args.items)
     print(f"{len(items)} items x {len(runs)} runs x {len(methods)} methods")
     run_benchmark(
         items=items,

@@ -1,0 +1,42 @@
+{
+  "front-end": {
+    "tag": "0.3.12",
+    "commit": "b2308a3ecc70b9ac97b93ce73985e57d5d0c186b",
+    "files": 60
+  },
+  "catalogue": {
+    "tag": "0.3.5",
+    "commit": "93452255c62cac6e44f5d86376d7cb3c5409e162",
+    "files": 22
+  },
+  "user": {
+    "tag": "0.4.4",
+    "commit": "1714eca3ba643b9e2b9cd6c7e5a384bf89a20d8b",
+    "files": 39
+  },
+  "payment": {
+    "tag": "0.4.3",
+    "commit": "923c8b030364fd4e217c54cd1e30150b7cad4266",
+    "files": 22
+  },
+  "carts": {
+    "tag": "0.4.8",
+    "commit": "d0a55c9f483269034ab9f2473c1a738b2d7d422b",
+    "files": 53
+  },
+  "orders": {
+    "tag": "0.4.7",
+    "commit": "e97ec6530811c92babbcb4227cf2d77896b5c26d",
+    "files": 42
+  },
+  "shipping": {
+    "tag": "0.4.8",
+    "commit": "c3bc9015fdbfce1265370502c4fd19b45120550e",
+    "files": 24
+  },
+  "queue-master": {
+    "tag": "0.3.1",
+    "commit": "ca72773d51ca4676306e6c5f25835990f3753748",
+    "files": 28
+  }
+}
