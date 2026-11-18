@@ -207,3 +207,51 @@ def _append_recording(
     }
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+class FallbackClient:
+    """Tries several providers in order; the Completion records which model answered.
+
+    For the PRODUCT only (so a free-tier quota never blocks a user). Research runs use
+    one fixed model per method and must not use this class.
+    """
+
+    def __init__(self, clients: Sequence[ChatClient]) -> None:
+        if not clients:
+            raise LLMError("no LLM provider configured")
+        self.clients = list(clients)
+        self.model = "fallback:" + ",".join(c.model for c in self.clients)
+
+    def complete(self, messages: Sequence[Message], *, temperature: float = 0.0) -> Completion:
+        errors = []
+        for client in self.clients:
+            try:
+                return client.complete(messages, temperature=temperature)
+            except LLMError as exc:
+                errors.append(f"{client.model}: {exc}")
+        raise LLMError("all providers failed: " + "; ".join(errors))
+
+
+def product_client_from_env(recording_path: Path | None = None) -> ChatClient:
+    """Primary provider from DRIFTWATCH_LLM_*, then DRIFTWATCH_LLM_FALLBACKS.
+
+    DRIFTWATCH_LLM_FALLBACKS is a comma list of provider:model, e.g.
+    "groq:openai/gpt-oss-120b,ollama:llama3.1:8b". Keys: GROQ_API_KEY,
+    OPENROUTER_API_KEY; Ollama needs none (DRIFTWATCH_OLLAMA_URL overrides its URL).
+    """
+
+    clients: list[ChatClient] = []
+    try:
+        clients.append(OpenAICompatibleClient.from_env(recording_path=recording_path))
+    except LLMError:
+        pass
+    keys = {"groq": "GROQ_API_KEY", "openrouter": "OPENROUTER_API_KEY", "gemini": "DRIFTWATCH_LLM_API_KEY"}
+    for entry in filter(None, (e.strip() for e in os.environ.get("DRIFTWATCH_LLM_FALLBACKS", "").split(","))):
+        provider, _, model = entry.partition(":")
+        base = os.environ.get("DRIFTWATCH_OLLAMA_URL") if provider == "ollama" else None
+        base = base or PRESETS.get(provider)
+        key = os.environ.get(keys.get(provider, ""), "") or None
+        if base and model and (key or provider == "ollama"):
+            clients.append(OpenAICompatibleClient(model, base_url=base, api_key=key,
+                                                  recording_path=recording_path, max_retries=1))
+    return FallbackClient(clients)

@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 from ..experiment.policy import policy_text
 from ..runtime.acs import AssumptionCheckSpec, SpecError
 from ..runtime.evaluator import MetricsSource, evaluate
-from ..runtime.llm import ChatClient, OpenAICompatibleClient
+from ..runtime.llm import ChatClient, product_client_from_env
 from ..runtime.prometheus import PrometheusSource
 from ..runtime.translator import translate, validate_against_catalog
 from .models import RuntimeAssumption, RuntimeCheckSpec, RuntimeVerdict, iso, utcnow
@@ -64,7 +64,7 @@ def default_metrics() -> MetricsSource:
 
 
 def default_llm() -> ChatClient:
-    return OpenAICompatibleClient.from_env()
+    return product_client_from_env()
 
 
 class RuntimeChecks:

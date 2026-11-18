@@ -352,3 +352,24 @@ class ReplayTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FallbackTests(unittest.TestCase):
+    def test_falls_through_to_next_provider(self):
+        from driftwatch.runtime.llm import FallbackClient, LLMError
+
+        class Down:
+            model = "down"
+
+            def complete(self, messages, *, temperature=0.0):
+                raise LLMError("HTTP 429 from provider")
+
+        class Up:
+            model = "up"
+
+            def complete(self, messages, *, temperature=0.0):
+                return Completion("ok", "up", "h", 0.0, {})
+
+        self.assertEqual(FallbackClient([Down(), Up()]).complete([Message("user", "x")]).model, "up")
+        with self.assertRaises(LLMError):
+            FallbackClient([Down()]).complete([Message("user", "x")])

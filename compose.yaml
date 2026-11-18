@@ -12,6 +12,9 @@ x-application: &application
     DRIFTWATCH_LLM_PROVIDER: ${DRIFTWATCH_LLM_PROVIDER:-}
     DRIFTWATCH_LLM_MODEL: ${DRIFTWATCH_LLM_MODEL:-}
     DRIFTWATCH_LLM_API_KEY: ${DRIFTWATCH_LLM_API_KEY:-}
+    DRIFTWATCH_LLM_FALLBACKS: ${DRIFTWATCH_LLM_FALLBACKS:-}
+    GROQ_API_KEY: ${GROQ_API_KEY:-}
+    DRIFTWATCH_OLLAMA_URL: ${DRIFTWATCH_OLLAMA_URL:-http://host.docker.internal:11434/v1}
   extra_hosts:
     - "host.docker.internal:host-gateway"
   volumes:
