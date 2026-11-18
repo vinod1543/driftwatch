@@ -21,6 +21,7 @@ jobs:
           python-version: "3.13"
       - run: pip install -r requirements-app.lock
       - run: pip install -e ".[dev]"
+      - run: ruff check src/driftwatch/runtime src/driftwatch/experiment scripts/research testbed tests/test_runtime_acs.py tests/test_runtime_app.py tests/test_github.py tests/test_github_app.py tests/test_experiment_runner.py tests/test_experiment_truth.py
       - run: ruff check src/driftwatch/application tests/test_application.py scripts/browser_smoke.py scripts/verify_local.py scripts/check_foundation.py scripts/verify_recovery.py scripts/verify_review_recovery.py tests/test_operations.py tests/test_local_repository.py tests/test_source_reviews.py tests/test_reviewed_bridge.py scripts/browser_bridge_smoke.py
       - run: python -m unittest discover -s tests -v
         env:
