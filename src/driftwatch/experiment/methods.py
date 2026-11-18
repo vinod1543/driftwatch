@@ -25,7 +25,15 @@ from ..runtime.acs import AssumptionCheckSpec, SpecError
 from ..runtime.evaluator import MetricsSource, QueryError, evaluate
 from ..runtime.llm import ChatClient, LLMError, Message
 from ..runtime.template_baseline import translate_template
-from ..runtime.translator import extract_json, render_catalog, translate
+from ..runtime.translator import TranslationStatus, extract_json, render_catalog, translate
+
+
+class ProviderUnavailable(RuntimeError):
+    """The model provider could not answer (quota, 5xx, unreachable).
+
+    runner-v2 (protocol-v16): this is NOT a method result. It stops the stage so the
+    case is retried on resume, instead of being recorded as a method failure.
+    """
 
 METHODS_VERSION = "methods-v1"
 STATUSES = {"SUPPORTED", "CONTRADICTED", "UNCERTAIN"}
@@ -116,6 +124,8 @@ class DriftWatch(SpecMethod):
             context=item.context,
             max_repairs=self.max_repairs,
         )
+        if result.status == TranslationStatus.PROVIDER_ERROR:
+            raise ProviderUnavailable(result.reason)
         return result.to_dict()
 
 
@@ -181,7 +191,9 @@ class LLMPromQL:
                 raise ValueError("bad comparator")
             return {"status": "SPEC", "check": check, "request_hash": completion.request_hash,
                     "usage": completion.usage}
-        except (LLMError, ValueError, KeyError, TypeError) as exc:
+        except LLMError as exc:
+            raise ProviderUnavailable(str(exc)) from exc
+        except (ValueError, KeyError, TypeError) as exc:
             return {"status": "INVALID", "error": str(exc)[:300]}
 
     def assess(self, item: Item, state: Mapping[str, Any], case: Case) -> Assessment:
@@ -282,7 +294,9 @@ class LLMDirect:
             return Assessment(status, "LLM_JUDGEMENT", {"reason": str(payload.get("reason", ""))[:300],
                                                          "request_hash": completion.request_hash,
                                                          "usage": completion.usage})
-        except (LLMError, ValueError) as exc:
+        except LLMError as exc:
+            raise ProviderUnavailable(str(exc)) from exc
+        except ValueError as exc:
             return Assessment("UNCERTAIN", "LLM_FAILED", {"error": str(exc)[:200]})
 
 

@@ -22,7 +22,7 @@ try:  # load API keys from the project .env safely (never via shell `source`)
 except ImportError:
     pass
 
-from driftwatch.experiment.methods import ALL_METHODS, Template  # noqa: E402
+from driftwatch.experiment.methods import ALL_METHODS, ProviderUnavailable, Template  # noqa: E402
 from driftwatch.experiment.policy import SENSITIVITY  # noqa: E402
 from driftwatch.experiment.runner import Run, load_items, run_benchmark, target_scopes  # noqa: E402
 from driftwatch.runtime.llm import OpenAICompatibleClient, ReplayClient  # noqa: E402
@@ -90,15 +90,19 @@ def main() -> int:
             first.setdefault(run.spec["scenario_id"], run)
         runs = list(first.values())
     print(f"{len(items)} items x {len(runs)} runs x {len(methods)} methods")
-    run_benchmark(
-        items=items,
-        runs=runs,
-        methods=methods,
-        scopes_by_target=target_scopes(ROOT / "testbed/sockshop/prometheus/targets"),
-        out_dir=args.out,
-        reference=SENSITIVITY[args.reference],
-        context_field=args.context_field,
-    )
+    try:
+        run_benchmark(
+            items=items,
+            runs=runs,
+            methods=methods,
+            scopes_by_target=target_scopes(ROOT / "testbed/sockshop/prometheus/targets"),
+            out_dir=args.out,
+            reference=SENSITIVITY[args.reference],
+            context_field=args.context_field,
+        )
+    except ProviderUnavailable:
+        print("STOPPED: model provider unavailable (quota?). Progress is saved; rerun the same command to resume.")
+        return 75
     return 0
 
 

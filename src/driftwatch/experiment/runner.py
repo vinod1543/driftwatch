@@ -24,7 +24,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
-from .methods import Case, Item, dumps
+from .methods import Case, Item, ProviderUnavailable, dumps
 from .policy import REFERENCE, policy_text
 from .truth import derive, derive_latency, derive_ratio
 
@@ -207,7 +207,11 @@ def run_benchmark(
                 owner = getattr(method, "interpretation_key", method.name)
                 key = (owner, item.assumption_id)
                 if key not in interpretations:
-                    state = method.prepare(item)
+                    try:
+                        state = method.prepare(item)
+                    except ProviderUnavailable as exc:
+                        log(f"provider unavailable ({exc}); nothing recorded for {item.assumption_id}")
+                        raise
                     interpretations[key] = state
                     interp_out.write(dumps({"method": owner, "assumption_id": item.assumption_id,
                                             "state": state}) + "\n")
@@ -230,7 +234,11 @@ def run_benchmark(
                     if built is None:
                         continue
                     case, truth = built
-                    assessment = method.assess(item, interpretations[key], case)
+                    try:
+                        assessment = method.assess(item, interpretations[key], case)
+                    except ProviderUnavailable as exc:
+                        log(f"provider unavailable ({exc}); nothing recorded for this case")
+                        raise
                     out.write(dumps({
                         "method": method.name,
                         "assumption_id": item.assumption_id,

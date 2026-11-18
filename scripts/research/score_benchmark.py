@@ -29,6 +29,18 @@ def fmt(value) -> str:
 def main() -> int:
     out = Path(sys.argv[1])
     rows = [json.loads(line) for line in (out / "results.jsonl").open(encoding="utf-8") if line.strip()]
+    # protocol-v16: provider outages must never be scored as method behaviour.
+    interp = out / "interpretations.jsonl"
+    leaked = [r for r in rows if r.get("reason") == "LLM_FAILED" and "HTTP" in str(r.get("detail", ""))]
+    if interp.exists():
+        for line in interp.open(encoding="utf-8"):
+            if line.strip():
+                state = json.loads(line)["state"]
+                text = str(state.get("error", "")) + str(state.get("status", "")) + str(state.get("reason", ""))
+                if state.get("status") == "PROVIDER_ERROR" or "HTTP 4" in text or "HTTP 5" in text or "unreachable" in text:
+                    leaked.append(state)
+    if leaked:
+        raise SystemExit(f"protocol-v16: {len(leaked)} provider-error records found in {out}; delete them and rerun the stage")
     summary = {}
     print(f"{'method':24s} cases  cov   err   [95% CI]      acc   mF1  unwAbs  fail  missed")
     for name, group in sorted(by_method(rows).items()):

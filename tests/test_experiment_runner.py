@@ -162,6 +162,27 @@ class LLMBaselineTests(unittest.TestCase):
         state = method.prepare(self.item())
         self.assertEqual(method.assess(self.item(), state, self.case()).reason, "NO_SPEC:INVALID")
 
+    def test_provider_outage_is_not_a_method_result(self):
+        from driftwatch.experiment.methods import (
+            DriftWatch,
+            LLMDirect,
+            LLMPromQL,
+            ProviderUnavailable,
+        )
+        from driftwatch.runtime.llm import LLMError
+
+        class Down:
+            def complete(self, messages, **kwargs):
+                raise LLMError("HTTP 429 from provider")
+
+        for method, call in (
+            (LLMPromQL(self.Source(50.0), CATALOG, Down()), lambda m: m.prepare(self.item())),
+            (DriftWatch(self.Source(50.0), CATALOG, Down()), lambda m: m.prepare(self.item())),
+            (LLMDirect(self.Source(50.0), CATALOG, Down()), lambda m: m.assess(self.item(), {}, self.case())),
+        ):
+            with self.assertRaises(ProviderUnavailable):
+                call(method)
+
     def test_direct_judge_sees_evidence_and_validates_status(self):
         from driftwatch.experiment.methods import LLMDirect
 
