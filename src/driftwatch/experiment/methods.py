@@ -120,7 +120,13 @@ class DriftWatch(SpecMethod):
 
 
 def ablation(name: str, **overrides: Any) -> type[DriftWatch]:
-    return type(name.replace("-", "_"), (DriftWatch,), {"name": name, "overrides": overrides})
+    # Ablations reuse DriftWatch's interpretation of each assumption, so they differ
+    # only in the evaluation step being ablated (and cost no extra model calls).
+    return type(
+        name.replace("-", "_"),
+        (DriftWatch,),
+        {"name": name, "overrides": overrides, "interpretation_key": "driftwatch"},
+    )
 
 
 DriftWatchNoFresh = ablation("driftwatch-no-fresh", no_freshness=True)

@@ -181,11 +181,12 @@ def run_benchmark(
                 # that defines the reference, so no method relies on hidden grader rules.
                 context = "\n\n".join(x for x in (raw.get(context_field, ""), policy_text(reference)) if x)
                 item = Item(raw["assumption_id"], raw["text"], raw["service"], raw["env"], context)
-                key = (method.name, item.assumption_id)
+                owner = getattr(method, "interpretation_key", method.name)
+                key = (owner, item.assumption_id)
                 if key not in interpretations:
                     state = method.prepare(item)
                     interpretations[key] = state
-                    interp_out.write(dumps({"method": method.name, "assumption_id": item.assumption_id,
+                    interp_out.write(dumps({"method": owner, "assumption_id": item.assumption_id,
                                             "state": state}) + "\n")
                     interp_out.flush()
                 for run in runs:
