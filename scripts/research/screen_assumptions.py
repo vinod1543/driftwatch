@@ -27,6 +27,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
+try:  # load API keys from the project .env safely (never via shell `source`)
+    from dotenv import load_dotenv
+
+    load_dotenv(ROOT / ".env", override=False)
+except ImportError:
+    pass
+
 from driftwatch.runtime.llm import LLMError, Message, OpenAICompatibleClient  # noqa: E402
 from driftwatch.runtime.translator import extract_json  # noqa: E402
 

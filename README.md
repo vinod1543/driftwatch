@@ -1,67 +1,112 @@
 # DriftWatch
 
-DriftWatch will monitor whether the assumptions behind architectural decisions remain supported by repository changes and runtime evidence. The final college product includes every component of the original pitch: GitHub inputs, six analysis stages, relational/vector storage, scheduled monitoring, external LLM integration, and a web application with evidence, history, recommendations and alerts.
+DriftWatch checks whether the runtime assumptions behind architectural decisions still hold. Architecture Decision Records (ADRs) often rest on statements such as "the service stays under 100 requests per second" or "errors stay below 1%". DriftWatch turns such an assumption into an executable check, runs it against live Prometheus metrics, and returns one of three verdicts: **SUPPORTED**, **CONTRADICTED** or **UNCERTAIN**. Every verdict carries a reason code (for example `VIOLATION_PERSISTED`, `STALE`, `NO_DATA`, `SCOPE_NOT_OBSERVED`), so "I cannot tell" is an honest answer rather than a guess. AI only drafts: a human approves every check before it runs.
 
-**Research and publication are required.** Research begins in week one alongside implementation. Requirement RP-01 remains open until at least one peer-reviewed DriftWatch paper is published through a credible open-access route. Completing the product or submitting a manuscript alone does not close it.
+This is a final-year project that also feeds a research paper. The research part is described in section 5. No benchmark results exist yet.
 
-## Start here
+## How it works
 
-1. [Master plan](docs/planning/MASTER_PLAN.md): what we are building and why.
-2. [Delivery plan](docs/planning/FULL_SYSTEM_DELIVERY_PLAN.md): phases, 32 requirements and 13 acceptance scenarios.
-3. [Architecture](docs/architecture/FULL_SYSTEM_ARCHITECTURE.md): components, contracts, deployment and failure handling.
-4. [Research plan](docs/research/FULL_SYSTEM_RESEARCH_PLAN.md): candidate contribution, fair baselines, evaluation and publication.
-5. [Project status](PROJECT_STATUS.md): implemented code, current checks and next work.
+1. **Discover.** Read-only GitHub access lists ADR files in a repository, always at a pinned commit, so each passage can be cited by an immutable link and line number.
+2. **Extract.** An LLM proposes assumptions from the ADR text. Each one must carry a verbatim quote, and the quote is checked against the document; unverifiable quotes are flagged and not trusted. Inferred assumptions are anchored to verified passages.
+3. **Approve.** A human reviews the draft and approves an Assumption Check Specification (ACS): metric, service, environment, comparator and limit, time window, freshness and persistence rules. The model never writes raw PromQL; queries are built deterministically from the validated ACS.
+4. **Evaluate.** The monitor evaluates approved specs against Prometheus every 60 seconds (default). A deterministic evaluator abstains when data is stale, missing, under-covered or about the wrong scope.
+5. **Act.** Verdicts raise alerts that can be acknowledged. Recommendations are produced by fixed rules from the verdict and its recorded evidence. A contradicted assumption means "review the decision", never "the decision is wrong".
 
-Use the [detailed phase guide](docs/planning/FULL_SYSTEM_DELIVERY_PLAN.md) to execute the project and the [gate log](docs/planning/PHASE_GATE_LOG.md) to track evidence. Each dependent step starts only after its prerequisites pass; P0/P1a/P1b are passed; P2a real local-Git ingestion/review is in progress.
-
-The [documentation guide](docs/README.md) distinguishes the current product plan, the original repository-study protocol and archived history. Earlier plans are retained in the [archive](docs/archive/2026-11-03/README.md); they do not override the current product scope.
-
-## What works today
-
-A local React/FastAPI application imports DriftWatch's real committed Git history through a durable PostgreSQL job. Inspect exact source documents, commit IDs, fingerprints, unreviewed patches and visible exclusions, then export the actual snapshot. The dashboard shows real imports. Durable schedules, retries, attempt history and a local outbox receipt sink are implemented. GitHub, LLM, telemetry and external notifications remain planned.
-
-The current history contains no assumptions in the exact format supported by the extractor. The app keeps human interpretations in a separate source-linked review workflow, preserving originals, revisions and adjudication. AI-authored judgments do not count as human agreement. Frozen assessment checks block a conclusion when specifications, human relations, timing or coverage are incomplete. The current real case is BLOCKED with no assumption status. Positive finalized-human evaluation and the full P2a gate remain unfinished.
-
-You can also import actual earlier commits and compare exact source-file versions. Comparisons retain before/after object IDs and ancestry; they never automatically transfer review labels to another snapshot.
-
-The Python core supports local Git evidence discovery, explicit-assumption extraction, provenance-preserving patch materialization, candidate/review exports, annotation/adjudication ingestion and conservative offline assessment. The demonstration uses labeled synthetic fixtures.
-
-## Start the local application
-
-With Docker Desktop's Linux engine running, use PowerShell from the repository root:
-
-```powershell
-.\scripts\dev.ps1
+```
+GitHub ADRs --> AI extraction --> human-approved ACS --> monitor --> verdict + alert
+ (pinned       (verbatim quote    (scope, limit,          (Prometheus,  (reason code,
+  commit)       verified)          window, freshness)      every 60 s)   recommendation)
 ```
 
-Open **http://127.0.0.1:8010** and connect with `DRIFTWATCH_API_KEY` from your ignored `.env` file. Select `driftwatch` and import the committed repository. Setup preserves existing credentials/data; stop with `.\scripts\dev.ps1 -Stop`. No GitHub or LLM key is needed yet.
+## Quick start (Windows, PowerShell, Docker Desktop)
 
-See the [development guide](docs/development/LOCAL_DEVELOPMENT.md) for prerequisites, manual setup, API behavior, tests and limitations. The remaining plan includes a GitHub App, vector retrieval, external model provider and Prometheus connector.
+1. Create the local settings file. This generates an ignored `.env` with random credentials:
+   ```powershell
+   python -m driftwatch.application.cli init-local
+   ```
+   (Run with `$env:PYTHONPATH="src"` if the package is not installed.) You can also copy `.env.example` to `.env` and edit it by hand.
+2. Edit `.env`. Variables, from `.env.example`:
+   - `DRIFTWATCH_API_KEY`, `DRIFTWATCH_DB_PASSWORD`, `DRIFTWATCH_DATABASE_URL`, `DRIFTWATCH_WORKSPACE_ID`, `DRIFTWATCH_WEB_DIR`: required; API auth key, Postgres password and connection, workspace name, built web UI location.
+   - `DRIFTWATCH_PROMETHEUS_URL`: Prometheus to read evidence from (default `http://127.0.0.1:9090`).
+   - `DRIFTWATCH_LLM_PROVIDER`, `DRIFTWATCH_LLM_MODEL`, `DRIFTWATCH_LLM_API_KEY`: optional; the main LLM (for example a free Gemini key). Without it, AI drafting is unavailable.
+   - `DRIFTWATCH_LLM_FALLBACKS` and `GROQ_API_KEY`: optional fallback chain (default: Groq, then a local Ollama model). `DRIFTWATCH_OLLAMA_URL` points Docker at a host Ollama.
+   - `DRIFTWATCH_GITHUB_TOKEN`: optional read-only fine-grained token for ADR discovery. Public repositories also work without it at GitHub's lower rate limit.
+3. Start everything:
+   ```powershell
+   docker compose up -d --build
+   ```
+   This starts Postgres (pgvector), a migration job, the API, worker, scheduler, dispatcher and monitor.
+4. Open http://127.0.0.1:8010.
+5. For a local demo with live metrics, start the Sock Shop testbed (needs about 1.6 GB RAM; Prometheus then listens on 127.0.0.1:9090):
+   ```powershell
+   docker compose -f testbed/sockshop/compose.yaml up -d
+   ```
 
-The [real repository import guide](docs/development/REAL_REPOSITORY_IMPORT.md) explains read-only access, committed versus uncommitted files, provenance, limits and current review gaps. Existing synthetic fixtures are retained only for isolated automated engineering tests and historical baseline reproduction; they are not product evidence or paper results.
+**Never commit `.env`.** It holds your API key, database password and LLM tokens.
 
-## Run the existing core
+## Features and status
 
-From the repository root in PowerShell, run:
+Built:
+- GitHub ADR discovery at pinned commits, plus extraction and inference of assumptions with verbatim-quote verification.
+- ACS schema, catalogue validation, deterministic PromQL construction and a deterministic evaluator with reason codes and abstention.
+- Human approval step, scheduled monitoring, alert list with acknowledge, grounded recommendations.
+- Provider-neutral LLM access (Gemini, Groq, OpenRouter, local Ollama) with record and offline replay of every call.
+- Web UI (React) with panels for GitHub, review, runtime assumptions and source lineage; FastAPI backend; job, schedule and outbox operations endpoints.
+- Research testbed: Sock Shop, Prometheus, k6 load, scenario controller, ground truth from k6 and the controller log.
+
+Deliberately out of scope:
+- GitHub App and webhooks (discovery is by manual sync with a read-only token).
+- Multi-user authentication (a single API key and one workspace).
+- External notifications (alerts appear in the app only).
+
+## Research artifact
+
+- Protocol, written before results: [docs/research/EVALUATION_PROTOCOL.md](docs/research/EVALUATION_PROTOCOL.md)
+- Testbed and ground truth: [testbed/README.md](testbed/README.md)
+- Paper draft (all quantitative results are placeholders): [docs/paper/DRAFT.md](docs/paper/DRAFT.md)
+
+Pipeline, in order (from the repository root; LLM steps need the `DRIFTWATCH_LLM_*` settings):
 
 ```powershell
-$env:PYTHONPATH = "src"
-$env:PYTHONDONTWRITEBYTECODE = "1"
-python -m unittest discover -s tests -v
-python examples/synthetic_offline_demo/run_demo.py
+python scripts/research/build_corpus.py                 # pin and download ADRs from the Su et al. package
+python scripts/research/screen_assumptions.py           # LLM screening, quotes verified
+python scripts/research/select_benchmark.py             # two-model selection and audit sheet
+python scripts/research/make_items.py                   # mechanical benchmark items, dev/test split
+python scripts/research/official_batch.py --reps 3 --families tp,er,lt   # record scenario runs (see --blackout, --until)
+python testbed/scenarios/ledger.py <run-dir>            # build the sent-load ledger for a run
+python scripts/research/run_benchmark.py --items <items.jsonl> --out <dir> [--context-field <field>] [--first-repetition] [--replay]
+python scripts/research/score_benchmark.py <dir>        # per-method table and summary.json
 ```
 
-The existing core uses the Python standard library. See the [offline demo instructions](examples/synthetic_offline_demo/README.md) for its inputs and limitations. Install app/dev dependencies as described in the development guide to run the additional application tests.
+`--context-field` selects which item field is used as context; `--first-repetition` restricts to the first repetition (the protocol's call-budget rule); `--replay` serves LLM calls only from recordings. `official_batch.py` already builds ledgers after each run. The research scripts load API keys from `.env` themselves (python-dotenv); never `source` the `.env` file in a shell. Check each script's `--help` for the exact options. The benchmark needs the testbed's Prometheus running. **Results are not yet available.**
 
-## Implementation sequence
+## Repository layout
 
-1. Establish the baseline, package the core, and define explicit time/scope contracts.
-2. Build the API, database, durable jobs and minimal web interface around one complete local assessment.
-3. Connect GitHub and cover ADRs, code, commits, PRs, issues, discussions, permitted configuration, docs and tests.
-4. Run an owned instrumented application and generate controlled traffic; connect measurements to reviewed assumptions.
-5. Add lexical/vector retrieval, grounded model analysis, explanations and versioned aggregation.
-6. Complete recommendations, dashboard/history, schedules and notifications.
-7. Exercise failures, permissions, recovery and reproducible installation; finish the full acceptance matrix.
-8. Continue the research started alongside steps 1–7: freeze the protocol before confirmatory evaluation, collect defensible reference cases, compare strong baselines, analyze results and complete the paper; pursue submission, revisions and publication.
+| Path | Contents |
+|---|---|
+| `src/driftwatch/runtime/` | ACS, evaluator, PromQL, translator, extraction, GitHub, LLM, Prometheus, recommendations, template baseline |
+| `src/driftwatch/application/` | FastAPI app, CLI, persistence, worker and monitor |
+| `src/driftwatch/experiment/` | Benchmark methods, runner, truth and scoring |
+| `web/` | React and Vite front end |
+| `scripts/research/` | Corpus, screening, selection, item and benchmark scripts |
+| `testbed/` | Sock Shop compose, k6 load, scenario controller and specs |
+| `data/` | Corpus manifest and benchmark data |
+| `docs/` | Protocol, planning, paper draft, architecture notes |
+| `tests/` | Unit and integration tests |
+| `compose.yaml`, `Dockerfile` | Product stack |
 
-Target four weeks for an integrated solo prototype plus initial research deliverables, with a protected integration reserve. Expanded evaluation/manuscript completion is provisionally 8–10 further weeks plus externally timed peer review. Reforecast from actual progress. Novelty and publication acceptance are not established outcomes; publication remains a required pending milestone.
+## Tests and build
+
+```powershell
+$env:PYTHONPATH="src"; python -m unittest discover -s tests
+cd web; npm ci; npm run build
+```
+
+The Docker image builds the web UI itself, so the manual build is only needed for development (`npm run dev`).
+
+## Data and licensing
+
+- The ADR collection comes from the replication package of Su et al. (ICSA 2026), licensed CC BY 4.0.
+- Raw ADR text is not committed; only a manifest (URLs, pinned commits, hashes, licences) is. Raw files are downloaded locally and gitignored.
+- Only ADRs under an open licence are sent to AI models.
+- The repository has no LICENSE file yet.

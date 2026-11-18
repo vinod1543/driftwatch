@@ -15,6 +15,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
+try:  # load API keys from the project .env safely (never via shell `source`)
+    from dotenv import load_dotenv
+
+    load_dotenv(ROOT / ".env", override=False)
+except ImportError:
+    pass
+
 from driftwatch.experiment.methods import ALL_METHODS, Template  # noqa: E402
 from driftwatch.experiment.policy import SENSITIVITY  # noqa: E402
 from driftwatch.experiment.runner import Run, load_items, run_benchmark, target_scopes  # noqa: E402
