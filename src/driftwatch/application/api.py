@@ -33,6 +33,7 @@ from .runtime_checks import (
     RuntimeNotFound,
     SpecInput,
 )
+from .runtime_checks import ScheduleInput as RuntimeScheduleInput
 from .source_lineage import LineageRequest, prepare_lineage
 from .storage import CapacityExceeded, IdempotencyConflict, JobStateConflict, JobStore
 
@@ -393,6 +394,10 @@ def create_app(settings: Settings | None = None, runtime_factory=None, github_fa
     @app.post("/api/v1/runtime/specs/{spec_id}/approve", dependencies=[Depends(authorize)])
     def runtime_approve(spec_id: str, body: ApproveInput):
         return runtime.approve(spec_id, body)
+
+    @app.post("/api/v1/runtime/specs/{spec_id}/schedule", dependencies=[Depends(authorize)])
+    def runtime_schedule(spec_id: str, body: RuntimeScheduleInput):
+        return runtime.set_schedule(spec_id, body)
 
     @app.post("/api/v1/runtime/specs/{spec_id}/evaluate", dependencies=[Depends(authorize)])
     def runtime_evaluate(spec_id: str):

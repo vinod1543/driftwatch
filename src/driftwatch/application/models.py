@@ -249,7 +249,10 @@ class RuntimeCheckSpec(Base):
     """One versioned interpretation (ACS) of an assumption; humans approve before monitoring."""
 
     __tablename__ = "runtime_check_specs"
-    __table_args__ = (Index("ix_spec_assumption", "assumption_id", "version"),)
+    __table_args__ = (
+        Index("ix_spec_assumption", "assumption_id", "version"),
+        UniqueConstraint("assumption_id", "version", name="uq_spec_version"),
+    )
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     workspace_id: Mapped[str] = mapped_column(String(100), index=True)
     assumption_id: Mapped[str] = mapped_column(
@@ -263,6 +266,8 @@ class RuntimeCheckSpec(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     approved_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # How often the monitor evaluates this check once approved (seconds).
+    interval_seconds: Mapped[int] = mapped_column(Integer, default=60)
 
 
 class RuntimeVerdict(Base):

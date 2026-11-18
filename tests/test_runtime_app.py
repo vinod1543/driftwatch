@@ -145,6 +145,30 @@ class RuntimeAppTests(unittest.TestCase):
         specs = self.client.get(f"/api/v1/runtime/assumptions/{aid}", headers=self.h).json()["specs"]
         self.assertEqual([s["status"] for s in specs], ["RETIRED", "APPROVED"])
 
+    def test_schedule_controls_monitoring(self):
+        from driftwatch.application.runtime_checks import RuntimeChecks as RC
+
+        aid = self.client.post("/api/v1/runtime/assumptions", headers=self.h, json={
+            "text": "Under 100 rps.", "source_title": "ADR-2", "service": "front-end",
+            "environment": "prod"}).json()["id"]
+        sid = self.client.post(f"/api/v1/runtime/assumptions/{aid}/specs", headers=self.h,
+                               json={"spec": DRAFT["spec"]}).json()["id"]
+        approved = self.client.post(f"/api/v1/runtime/specs/{sid}/approve", headers=self.h,
+                                    json={"approved_by": "s", "schedule": "hourly"}).json()
+        self.assertEqual((approved["schedule"], approved["interval_seconds"]), ("hourly", 3600))
+        store = self.client.app.state.store
+        monitor = RC(store, metrics=Metrics, llm=ScriptedLLM, clock=lambda: self.clock[0])
+        self.assertEqual(monitor.evaluate_due(), 1)            # never evaluated -> due
+        self.clock[0] = NOW + timedelta(minutes=10)
+        self.assertEqual(monitor.evaluate_due(), 0)            # hourly: not due yet
+        self.clock[0] = NOW + timedelta(minutes=61)
+        self.assertEqual(monitor.evaluate_due(), 1)            # due again
+        weekly = self.client.post(f"/api/v1/runtime/specs/{sid}/schedule", headers=self.h,
+                                  json={"schedule": "weekly"}).json()
+        self.assertEqual(weekly["interval_seconds"], 604800)
+        bad = self.client.post(f"/api/v1/runtime/specs/{sid}/schedule", headers=self.h, json={"schedule": "yearly"})
+        self.assertEqual(bad.status_code, 422)
+
     def test_auth_and_missing(self):
         self.assertEqual(self.client.get("/api/v1/runtime/assumptions").status_code, 401)
         self.assertEqual(self.client.get("/api/v1/runtime/assumptions/nope", headers=self.h).status_code, 404)

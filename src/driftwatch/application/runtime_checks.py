@@ -27,7 +27,7 @@ from ..runtime.llm import ChatClient, product_client_from_env
 from ..runtime.prometheus import PrometheusSource
 from ..runtime.recommend import recommend
 from ..runtime.translator import translate, validate_against_catalog
-from .models import RuntimeAssumption, RuntimeCheckSpec, RuntimeVerdict, iso, utcnow
+from .models import RuntimeAssumption, RuntimeCheckSpec, RuntimeVerdict, aware, iso, utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -56,8 +56,16 @@ class SpecInput(BaseModel):
     note: str = Field(default="", max_length=2000)
 
 
+SCHEDULES = {"minute": 60, "hourly": 3600, "daily": 86400, "weekly": 604800}
+
+
 class ApproveInput(BaseModel):
     approved_by: str = Field(min_length=1, max_length=100)
+    schedule: str = Field(default="minute", pattern="^(minute|hourly|daily|weekly)$")
+
+
+class ScheduleInput(BaseModel):
+    schedule: str = Field(pattern="^(minute|hourly|daily|weekly)$")
 
 
 def default_metrics() -> MetricsSource:
@@ -290,6 +298,15 @@ class RuntimeChecks:
                 if other.status == "APPROVED":
                     other.status = "RETIRED"
             row.status, row.approved_at, row.approved_by = "APPROVED", self.clock(), body.approved_by
+            row.interval_seconds = SCHEDULES[body.schedule]
+            return spec_public(row)
+
+    def set_schedule(self, spec_id: str, body: ScheduleInput) -> dict:
+        with Session(self.engine) as session, session.begin():
+            row = self._spec(session, spec_id)
+            if row.status != "APPROVED":
+                raise RuntimeCheckError("only APPROVED specs have a monitoring schedule")
+            row.interval_seconds = SCHEDULES[body.schedule]
             return spec_public(row)
 
     def evaluate_spec(self, spec_id: str, at: datetime | None = None) -> dict:
@@ -332,12 +349,20 @@ class RuntimeChecks:
         on the next cycle. Evidence problems are verdicts (UNCERTAIN), not failures.
         """
 
+        now = self.clock()
         with Session(self.engine) as session:
-            ids = session.scalars(
-                select(RuntimeCheckSpec.id).where(
+            specs = session.scalars(
+                select(RuntimeCheckSpec).where(
                     RuntimeCheckSpec.workspace_id == self.workspace, RuntimeCheckSpec.status == "APPROVED"
                 )
             ).all()
+            ids = []
+            for spec in specs:  # only checks whose schedule interval has elapsed
+                last = session.scalar(
+                    select(func.max(RuntimeVerdict.evaluated_at)).where(RuntimeVerdict.spec_id == spec.id)
+                )
+                if last is None or (now - aware(last)).total_seconds() >= (spec.interval_seconds or 60) - 1:
+                    ids.append(spec.id)
         done = 0
         for spec_id in ids:
             try:
@@ -368,6 +393,8 @@ def spec_public(row: RuntimeCheckSpec) -> dict:
         "created_at": iso(row.created_at),
         "approved_at": iso(row.approved_at),
         "approved_by": row.approved_by,
+        "interval_seconds": row.interval_seconds,
+        "schedule": next((k for k, v in SCHEDULES.items() if v == row.interval_seconds), "custom"),
     }
 
 
