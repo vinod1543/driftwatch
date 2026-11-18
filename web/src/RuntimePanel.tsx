@@ -35,6 +35,7 @@ function ErrorBox({ text }: { text: string }) {
 }
 
 export function RuntimePanel({ apiKey }: { apiKey: string }) {
+  const [showAllAlerts, setShowAllAlerts] = useState(false);
   const [items, setItems] = useState<Summary[] | null>(null);
   const [alerts, setAlerts] = useState<Verdict[]>([]);
   const [selectedId, setSelectedId] = useState("");
@@ -69,7 +70,7 @@ export function RuntimePanel({ apiKey }: { apiKey: string }) {
   return <section className="runtime" aria-label="Runtime assumptions">
     <div className="toolbar"><div><h2>Runtime assumptions</h2><p>Each assumption is checked against measured metrics. AI may only draft a check; a human must approve it before anything is monitored.</p></div><div className="actions"><button className="secondary" onClick={() => void load()}>Refresh</button><button onClick={() => setShowForm(s => !s)} aria-expanded={showForm}>{showForm ? "Close form" : "Add assumption"}</button></div></div>
     <ErrorBox text={error}/>
-    {alerts.length > 0 && <div className="rt-alerts" role="region" aria-label="Unacknowledged alerts"><strong>{alerts.length} unacknowledged status change{alerts.length > 1 ? "s" : ""}</strong><ul>{alerts.map(a => { const as = byId(a.assumption_id); return <li key={a.id}><span>{as ? <button className="link" onClick={() => setSelectedId(a.assumption_id)}>{as.source_title}</button> : "Assumption"} ({as ? `${as.service}/${as.environment}` : a.assumption_id.slice(0, 8)}): {a.previous_status || "none"} {"→"} <strong>{a.status}</strong> ({reason(a.reason)}) at {when(a.evaluated_at)}</span><button className="secondary" onClick={() => ack(a.id)}>Acknowledge</button></li>; })}</ul></div>}
+    {alerts.length > 0 && <div className="rt-alerts" role="region" aria-label="Unacknowledged alerts"><strong>{alerts.length} unacknowledged status change{alerts.length > 1 ? "s" : ""}</strong><ul>{(showAllAlerts ? alerts : alerts.slice(0, 3)).map(a => { const as = byId(a.assumption_id); return <li key={a.id}><span>{as ? <button className="link" onClick={() => setSelectedId(a.assumption_id)}>{as.source_title}</button> : "Assumption"} ({as ? `${as.service}/${as.environment}` : a.assumption_id.slice(0, 8)}): {a.previous_status || "none"} {"→"} <strong>{a.status}</strong> ({reason(a.reason)}) at {when(a.evaluated_at)}</span><button className="secondary" onClick={() => ack(a.id)}>Acknowledge</button></li>; })}</ul>{alerts.length > 3 && <button className="link" onClick={() => setShowAllAlerts(v => !v)}>{showAllAlerts ? "Show latest 3" : `Show all ${alerts.length}`}</button>}</div>}
     {showForm && <AddForm api={api} onDone={async id => { setShowForm(false); await load(); setSelectedId(id); }}/>}
     {items === null ? <p role="status">Loading assumptions...</p> : items.length === 0 ? <div className="empty"><h3>No runtime assumptions yet.</h3><p>Add an assumption from an architecture decision to start. Nothing is monitored until you approve a check.</p></div> :
       <div className="rt-scroll"><table className="rt-table"><thead><tr><th>Status</th><th>Assumption</th><th>Reason</th><th>Service / env</th><th>Source ADR</th><th>Last evaluated</th><th>Recs</th></tr></thead><tbody>{items.map(i => <tr key={i.id}><td><Badge verdict={i.latest_verdict} monitored={i.monitoring}/>{(() => { const f = forecastOf(earlyWarning(i.recommendations)); return f && typeof f.eta_days === "number" ? <> <span className="status rt-trend" title="Early warning: daily peak is trending towards the bound">{"⚠"} trending: ~{Math.max(1, Math.round(f.eta_days))} days</span></> : earlyWarning(i.recommendations) ? <> <span className="status rt-trend">{"⚠"} trending</span></> : null; })()}</td><td><button className="link" onClick={() => setSelectedId(i.id)}>{i.text.length > 120 ? i.text.slice(0, 120) + "..." : i.text}</button></td><td>{i.latest_verdict ? reason(i.latest_verdict.reason) : i.monitoring ? "not yet evaluated" : "no approved check"}</td><td>{i.service} / {i.environment}</td><td>{i.source_title}</td><td>{when(i.latest_verdict?.evaluated_at)}</td><td>{i.recommendations?.length || "-"}</td></tr>)}</tbody></table></div>}
@@ -84,7 +85,7 @@ function PrivacyCard({ api }: { api: Api }) {
   return <details className="rt-privacy"><summary>What DriftWatch sends to AI</summary>
     {e && <ErrorBox text={e}/>}
     {p && <>
-      <p>{p.private_mode ? <span className="status rt-private">PRIVATE MODE {"—"} local AI only</span> : <span className="status">Cloud AI providers: {p.llm_providers.map(x => x.name).join(", ") || "none configured"}</span>}</p>
+      <p>{p.private_mode ? <span className="status rt-private">PRIVATE MODE {"—"} local AI only</span> : <span className="status">AI providers (in fallback order): {p.llm_providers.map(x => x.name).join(", ") || "none configured"}</span>}</p>
       <h4>Sent to the AI</h4><ul>{p.sent_to_llm.map((x, i) => <li key={i}>{x}</li>)}</ul>
       <h4>Never sent</h4><ul className="rt-never">{p.never_sent_to_llm.map((x, i) => <li key={i}><span aria-hidden="true">{"✓"} </span>{x} <em>(never sent)</em></li>)}</ul>
       <p><strong>Access:</strong> {p.access}</p>
