@@ -11,10 +11,12 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import time
 import uuid
 from datetime import datetime
 from typing import Any, Callable
+from urllib.parse import unquote
 
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
@@ -28,7 +30,16 @@ from ..runtime.llm import ChatClient, product_client_from_env
 from ..runtime.prometheus import PrometheusSource
 from ..runtime.recommend import recommend
 from ..runtime.translator import translate, validate_against_catalog
-from .models import RuntimeAssumption, RuntimeCheckSpec, RuntimeVerdict, aware, iso, utcnow
+from .models import (
+    GitHubAdrDocument,
+    GitHubRepository,
+    RuntimeAssumption,
+    RuntimeCheckSpec,
+    RuntimeVerdict,
+    aware,
+    iso,
+    utcnow,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -197,10 +208,39 @@ class RuntimeChecks:
         }
 
     def _recommendations(self, session: Session, row: RuntimeAssumption, latest) -> list[dict]:
+        recs = self._adr_change_recommendations(session, row)
         if latest is None:
-            return []
+            return recs
         spec = session.scalar(select(RuntimeCheckSpec).where(RuntimeCheckSpec.id == latest.spec_id))
-        return recommend(latest.detail or {}, (spec.spec or {}) if spec else {}, adr_title=row.source_title)
+        return recs + recommend(latest.detail or {}, (spec.spec or {}) if spec else {}, adr_title=row.source_title)
+
+    def _adr_change_recommendations(self, session: Session, row: RuntimeAssumption) -> list[dict]:
+        """If the ADR this assumption was taken from changed or was deleted on GitHub after the
+        commit it was read at, ask a human to re-confirm the assumption."""
+
+        match = _BLOB.match(row.source_url or "")
+        if not match:
+            return []
+        owner, name, commit, path = match.groups()
+        doc = session.scalar(
+            select(GitHubAdrDocument)
+            .join(GitHubRepository, GitHubRepository.id == GitHubAdrDocument.repo_id)
+            .where(GitHubRepository.workspace_id == self.workspace, GitHubRepository.owner == owner,
+                   GitHubRepository.name == name, GitHubAdrDocument.path == unquote(path))
+        )
+        if doc is None or doc.commit == commit or doc.change == "UNCHANGED":
+            return []
+        verb = "was deleted" if doc.change == "DELETED" else "changed"
+        return [{
+            "priority": "high" if doc.change == "DELETED" else "medium",
+            "kind": "ADR_CHANGED",
+            "title": f"The source ADR {verb} after this assumption was recorded",
+            "action": f"'{unquote(path)}' {verb} in commit {doc.commit[:10]} (assumption read at {commit[:10]}). "
+                      "Re-read the ADR and re-confirm or retire this assumption; the approved check is unchanged.",
+            "evidence": {"recorded_commit": commit, "latest_commit": doc.commit, "change": doc.change,
+                         "url": f"https://github.com/{owner}/{name}/blob/{doc.commit}/{path}"},
+            "version": "recommend-v1",
+        }]
 
     # ---------- commands ----------
     def create_assumption(self, body: AssumptionInput) -> dict:
@@ -418,14 +458,33 @@ def verdict_public(row: RuntimeVerdict) -> dict:
 
 
 
+GITHUB_SYNC_SECONDS = 3600
+_BLOB = re.compile(r"^https://github\.com/([^/]+)/([^/]+)/blob/([0-9a-f]{7,64})/([^#]+)")
+
+
+def _sync_github(store) -> None:
+    from .github_sources import GitHubSources
+
+    sources = GitHubSources(store)
+    for repo in sources.list():
+        try:
+            sources.sync(repo["id"])
+        except Exception:  # noqa: BLE001 - one repository never stops monitoring
+            logger.exception("GitHub sync failed for %s/%s", repo.get("owner"), repo.get("name"))
+
+
 def run_monitor(store, *, interval: int = 60, once: bool = False) -> None:
     """Evaluate approved checks every ``interval`` seconds until interrupted."""
 
     service = RuntimeChecks(store)
+    last_sync = 0.0
     while True:
         started = time.monotonic()
         count = service.evaluate_due()
         logger.info("runtime monitor evaluated %d approved checks", count)
+        if started - last_sync >= GITHUB_SYNC_SECONDS or once:  # ADRs drift too: re-sync hourly
+            last_sync = started
+            _sync_github(store)
         if once:
             return
         time.sleep(max(1.0, interval - (time.monotonic() - started)))

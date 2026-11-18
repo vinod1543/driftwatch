@@ -108,6 +108,23 @@ class GitHubAppTests(unittest.TestCase):
         self.assertFalse(second["anchor_verified"])  # unanchored inference cannot be tracked
         self.assertIsNone(second["line"])
 
+    def test_changed_source_adr_asks_to_reconfirm(self):
+        FakeGitHub.commit = "a1b2c3d4e5f6"  # realistic hex commit ids
+        repo = self.client.post("/api/v1/github/repositories", headers=self.h, json={"repository": "acme/shop"}).json()
+        docs = self.client.get(f"/api/v1/github/repositories/{repo['id']}/adrs", headers=self.h).json()["items"]
+        found = self.client.post(f"/api/v1/github/adrs/{docs[0]['id']}/extract", headers=self.h).json()
+        quote = next(a for a in found["assumptions"] if a["quote_verified"])
+        aid = self.client.post("/api/v1/runtime/assumptions", headers=self.h, json={
+            "text": quote["quote"], "source_title": found["title"], "source_url": quote["source_url"],
+            "service": "front-end", "environment": "prod"}).json()["id"]
+        detail = self.client.get(f"/api/v1/runtime/assumptions/{aid}", headers=self.h).json()
+        self.assertEqual(detail["recommendations"], [])          # unchanged ADR: nothing to re-confirm
+        FakeGitHub.commit, FakeGitHub.files = "f9e8d7c6b5a4", {"docs/adr/0003-db.md": "b1-edited"}
+        self.client.post(f"/api/v1/github/repositories/{repo['id']}/sync", headers=self.h)
+        recs = self.client.get(f"/api/v1/runtime/assumptions/{aid}", headers=self.h).json()["recommendations"]
+        self.assertEqual(recs[0]["kind"], "ADR_CHANGED")
+        self.assertIn("f9e8d7c6b5", recs[0]["action"])
+
     def test_invalid_repository_and_auth(self):
         self.assertEqual(self.client.post("/api/v1/github/repositories", headers=self.h,
                                           json={"repository": "not a repo"}).status_code, 422)
