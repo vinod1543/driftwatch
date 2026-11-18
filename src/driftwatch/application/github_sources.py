@@ -10,17 +10,20 @@ chooses which ones to track (which creates a runtime assumption).
 from __future__ import annotations
 
 import uuid
+from collections import OrderedDict
 from typing import Callable
 
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..runtime.extract import extract_assumptions, infer_assumptions
+from ..runtime.extract import INFER_VERSION, SCREEN_VERSION, extract_assumptions, infer_assumptions
 from ..runtime.github import GitHubClient, GitHubError, line_of, parse_repo
 from ..runtime.llm import ChatClient, LLMError
 from .models import GitHubAdrDocument, GitHubRepository, iso, utcnow
 from .runtime_checks import RuntimeCheckError, RuntimeNotFound, default_llm
+
+CACHE_SIZE = 256
 
 
 class RepoInput(BaseModel):
@@ -57,6 +60,19 @@ class GitHubSources:
     ) -> None:
         self.engine, self.workspace = store.engine, store.settings.workspace_id
         self.github, self.llm = github, llm
+        # (kind, blob sha, prompt version) -> result; blob SHAs are content hashes, so a
+        # changed ADR always misses the cache. Bounded to avoid unbounded growth.
+        self._cache: OrderedDict[tuple[str, str, str], dict] = OrderedDict()
+
+    def _cached(self, key: tuple[str, str, str], compute) -> dict:
+        if key in self._cache:
+            self._cache.move_to_end(key)
+            return {**self._cache[key], "cached": True}
+        result = compute()
+        self._cache[key] = result
+        if len(self._cache) > CACHE_SIZE:
+            self._cache.popitem(last=False)
+        return {**result, "cached": False}
 
     def _repo(self, session: Session, repo_id: str) -> GitHubRepository:
         row = session.scalar(select(GitHubRepository).where(
@@ -135,6 +151,9 @@ class GitHubSources:
         """Implied assumptions (INFERRED), each anchored to a verified ADR passage."""
 
         owner, name, path, commit, blob = self._doc_ref(doc_id)
+        return self._cached(("infer", blob, INFER_VERSION), lambda: self._infer(owner, name, path, commit, blob))
+
+    def _infer(self, owner: str, name: str, path: str, commit: str, blob: str) -> dict:
         try:
             text = self.github().read(owner, name, blob)
             items, completion = infer_assumptions(self.llm(), text)
@@ -167,6 +186,9 @@ class GitHubSources:
             if doc.change == "DELETED":
                 raise RuntimeCheckError("this ADR was deleted in the latest commit")
             owner, name, path, commit, blob = repo.owner, repo.name, doc.path, doc.commit, doc.blob_sha
+        return self._cached(("extract", blob, SCREEN_VERSION), lambda: self._extract(owner, name, path, commit, blob))
+
+    def _extract(self, owner: str, name: str, path: str, commit: str, blob: str) -> dict:
         try:
             text = self.github().read(owner, name, blob)
             items, completion = extract_assumptions(self.llm(), text)

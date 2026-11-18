@@ -169,6 +169,21 @@ class RuntimeAppTests(unittest.TestCase):
         bad = self.client.post(f"/api/v1/runtime/specs/{sid}/schedule", headers=self.h, json={"schedule": "yearly"})
         self.assertEqual(bad.status_code, 422)
 
+    def test_evidence_report(self):
+        aid = self.client.post("/api/v1/runtime/assumptions", headers=self.h, json={
+            "text": "Traffic stays low.", "source_title": "ADR-5", "service": "front-end",
+            "environment": "prod"}).json()["id"]
+        sid = self.client.post(f"/api/v1/runtime/assumptions/{aid}/specs", headers=self.h,
+                               json={"spec": DRAFT["spec"]}).json()["id"]
+        self.client.post(f"/api/v1/runtime/specs/{sid}/approve", headers=self.h, json={"approved_by": "s"})
+        self.client.post(f"/api/v1/runtime/specs/{sid}/evaluate", headers=self.h)
+        report = self.client.get(f"/api/v1/runtime/assumptions/{aid}/report", headers=self.h)
+        self.assertEqual(report.status_code, 200)
+        self.assertIn("text/markdown", report.headers["content-type"])
+        for part in ("# DriftWatch evidence report: ADR-5", "## Approved check", "**SUPPORTED**",
+                     "## Verdict history", "deterministic code"):
+            self.assertIn(part, report.text)
+
     def test_auth_and_missing(self):
         self.assertEqual(self.client.get("/api/v1/runtime/assumptions").status_code, 401)
         self.assertEqual(self.client.get("/api/v1/runtime/assumptions/nope", headers=self.h).status_code, 404)

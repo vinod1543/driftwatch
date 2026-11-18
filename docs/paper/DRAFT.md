@@ -22,9 +22,10 @@ We do not claim that any single component is new. Assumption management, tempora
 
 **Contributions.**
 
-- **Method.** The Assumption Check Specification (ACS), an LLM translation step with catalogue validation and at most one repair, and a deterministic evaluator with explicit reason codes that abstains when evidence is unwarranted.
-- **Benchmark.** An execution-grounded benchmark built from real ADR assumptions, with two separate references per case: `scenario_truth` (what happened) and `warranted_status` (what the evidence justified). It needs no human annotators.
-- **Empirical comparison.** DriftWatch against a template baseline, an LLM-generated alert-rule baseline and a direct LLM judge, with three ablations, across [RESULT: number of models] models. The primary metric is decisive error against `warranted_status` at reported coverage. The decision rule is predeclared and allows a negative result.
+- **Claim A (runtime-dependent assumptions).** DriftWatch assesses ADR assumptions that depend on runtime or deployment behaviour, which a code-only LLM judge cannot. We evaluate this head-to-head against a reproduction of the pipeline of Su et al. [REF:su2026] (their prompts, chunking and retrieval, with declared deviations) on shared cases, with per-scenario and family slices. [RESULT: Claim A comparison]
+- **Claim B (trustworthiness under degraded telemetry).** On stale, missing and wrong-environment evidence, the method abstains with UNCERTAIN and a reason code instead of fabricating a verdict, and does not confuse environments. We report false-decisive rates and UNCERTAIN precision against a direct LLM judge and an LLM-generated alert-rule baseline. [RESULT: Claim B comparison]
+- **Claim C (privacy, reproducibility and cost).** No runtime metric values reach the LLM (prompt-content audit); given an approved check, verdicts are deterministic (verdict flip rate over k = 3 repeats); interpretation is a one-off cost (call and token accounting); and we measure detection latency after fault onset. [RESULT: Claim C measurements]
+- **Method and benchmark.** The Assumption Check Specification (ACS), an LLM translation step with catalogue validation and at most one repair, and a deterministic evaluator with explicit reason codes. The execution-grounded benchmark has two references per case, `scenario_truth` and `warranted_status`, and needs no human annotators. The decision rule is predeclared and allows a negative result.
 - **Open artifact.** The frozen protocol with its amendment log, the corpus manifest, scenario specifications, prompts, LLM recordings and one-command reproduction scripts.
 
 ## 2. Terminology
@@ -42,6 +43,12 @@ An *assumption* is a statement in an ADR about the system's operating environmen
 **Natural language to monitors and queries.** nl2spec [REF:nl2spec] translates natural language to temporal logic. Cohen and Peled [REF:cohenpeled] (AISoLA proceedings, LNCS 14129, DOI 10.1007/978-3-031-73741-1_23) translate natural language to runtime monitors. PromCopilot [REF:promcopilot] (arXiv:2503.03114) generates PromQL from natural language. VLTL-Bench [REF:vltlbench] provides sample traces for validating natural-language-to-LTL translations. We take from it the idea of judging a translation by its behaviour on traces. We differ by (i) grading against what the evidence justified, not only against what happened, (ii) enforcing scope, freshness, persistence and sample support, which raw query generation omits, and (iii) using real ADR assumptions.
 
 **Claim verification with abstention.** FEVER [REF:fever] introduced Supported / Refuted / NotEnoughInfo labels, and TSVer [REF:tsver] verifies claims against time series. The three-way label set is not new. What we add is a reason-coded abstention grounded in measurable properties of the evidence (staleness, coverage, scope), and a reference that penalises abstention when the evidence was in fact sufficient.
+
+**Runtime traces versus design-time models.** De Angelis et al. [REF:deangelis2026] compare runtime traces with design-time sequence diagrams, using deterministic diffing and an LLM only to write reports [VERIFY: details from a secondary description]. Their object is structural drift between behaviour and model, not the assumptions behind a decision.
+
+**LLMs for alerting and SLOs.** AlertGuardian [REF:alertguardian] uses LLM multi-agent refinement of Prometheus alert rules, evaluates by SRE acceptance, and avoids generating new rules because of LLM randomness [VERIFY]. It has no execution ground truth. SRE-Llama [REF:srellama] generates SLOs and alerts without a correctness evaluation [VERIFY]. Our `llm-promql` baseline is of this kind, and our benchmark supplies the missing ground truth.
+
+**Reliability of LLM judges over telemetry.** Gopal and Krishnan [REF:gopal2026] report that root-cause-analysis agents fail to follow grounded reasoning chains and that offline rules help [VERIFY]. Dussert [REF:dussert2026] reports 51.5 to 69.1 percent agreement between LLM judges and position bias [VERIFY: setting and exact figures]. These results motivate deterministic evaluation and abstention in our design.
 
 ## 4. Approach
 
@@ -113,10 +120,13 @@ Three scenario families, with seven scenarios each, are used. The *traffic* fami
 - **`template`** (`template-v2`, extended to `template-v3` for latency): a deterministic reference, not a competitor to beat. It parses comparator, number, unit and, in v3, quantile wording (p95, 95th percentile) from the operator statement only, with a metric-type and name lookup, sharing the same evaluator. Parity with it is reported as a finding.
 - **`llm-promql`**: the model writes a Prometheus alert rule with a `for:` duration; a firing alert means CONTRADICTED, with no scope or freshness checks.
 - **`llm-direct`**: the model reads a per-service, per-environment evidence table and returns a status.
+- **`su2026-static`** (protocol v12): a reproduction of Su et al. [REF:su2026] from their replication package, keeping their judge prompts, chunking (800/200), top-5 retrieval, temperature 0.1 and three labels (mapped to SUPPORTED, CONTRADICTED, UNCERTAIN), with declared deviations (the primary experiment model, local embeddings, the assumption as the rule, the Sock Shop source at the deployed tags). It is a secondary comparison with one call per assumption.
 
 All methods receive the same assumption text, operator context, policy text and catalogue. The ACS methods and `template` share one evaluator, interpretation happens once per assumption, and the harness fixes window and assessment time.
 
 Three input conditions are used. In `context` (primary) the operator context states the canonical bound. In `context_varied` (secondary, interpretation robustness) the same bound is phrased in one of five predeclared phrasings per family (units, fractions, error budgets), seeded per item. In `context_no_bound` (secondary, abstention) only the scope sentence is given, the warranted status is UNCERTAIN for every case, and any decisive output is an error. The first condition showed on a development check that interpretation is trivial when the bound is canonical, which is why the other two exist.
+
+For Claim C (protocol v13) we add three measurements: (i) a prompt-content audit counting runtime metric values present in recorded LLM prompts per method; (ii) repeatability, the verdict-flip rate when the LLM step is repeated k = 3 times on a seeded random subset of 10 test items in the canonical condition; and (iii) detection latency, evaluating every 30 s after the known fault onset until the first CONTRADICTED, censored when never reached. Call and token counts give the interpretation cost.
 
 ### 5.7 Metrics and analysis
 
@@ -189,6 +199,11 @@ All in-text keys are placeholders. Bibliographic details below were checked agai
 - [REF:promcopilot] VERIFIED. C. Zhang, B. Zhang, D. Yang, X. Peng, M. Chen, S. Xie, G. Chen, W. Bi, W. Li, "PromCopilot: Simplifying Prometheus Metric Querying in Cloud Native Online Service Systems via Large Language Models," arXiv:2503.03114 (v3, Mar 2026; related DOI 10.1145/3797910; no venue named on arXiv). https://arxiv.org/abs/2503.03114. Knowledge-graph-assisted LLM turning plain-language questions into PromQL (69.1% accuracy with GPT-4 on a 280-question benchmark).
 - [REF:vltlbench] VERIFIED (preprint). W. H. English, C. Walker, D. Simon, S. K. Jha, R. Ewetz, "Verifiable Natural Language to Linear Temporal Logic Translation: A Benchmark Dataset and Evaluation Suite," arXiv:2507.00877 (v2, Dec 2025), https://arxiv.org/abs/2507.00877. Benchmark of NL specs paired with LTL across four state spaces, with sample traces to validate formulas.
 - [REF:tsver] VERIFIED. M. Strong, A. Vlachos, "TSVer: A Benchmark for Fact Verification Against Time-Series Evidence," EMNLP 2025 (main), pp. 29906-29926. DOI 10.18653/v1/2025.emnlp-main.1519; arXiv:2511.01101, https://arxiv.org/abs/2511.01101. Dataset of ~300 real-world claims linked to time series with verdicts and justifications.
+- [REF:deangelis2026] De Angelis et al., ICSME 2026, arXiv:2607.03135, https://arxiv.org/abs/2607.03135 [VERIFY: authors, title, venue].
+- [REF:alertguardian] Yu et al., AlertGuardian, arXiv:2601.14912, https://arxiv.org/abs/2601.14912 [VERIFY: full author list, title, venue].
+- [REF:gopal2026] Gopal and Krishnan, arXiv:2607.13548, https://arxiv.org/abs/2607.13548 [VERIFY: title, claims].
+- [REF:dussert2026] Dussert, arXiv:2605.24737, https://arxiv.org/abs/2605.24737 [VERIFY: title, figures].
+- [REF:srellama] SRE-Llama, arXiv:2511.08282, https://arxiv.org/abs/2511.08282 [VERIFY: authors, title, claims].
 
 ### Review notes
 

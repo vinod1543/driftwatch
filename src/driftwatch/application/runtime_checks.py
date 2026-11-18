@@ -165,6 +165,50 @@ class RuntimeChecks:
             ).all()
             return [verdict_public(v) for v in rows]
 
+    def report_markdown(self, assumption_id: str) -> str:
+        """A self-contained evidence report for a decision review (no new computation)."""
+
+        a = self.get_assumption(assumption_id)
+        history = self.history(assumption_id, limit=50)
+        lines = [f"# DriftWatch evidence report: {a['source_title']}", "",
+                 f"- **Assumption:** {a['text']}",
+                 f"- **Source:** {a['source_url'] or 'n/a'}",
+                 f"- **Scope:** service `{a['service']}`, environment `{a['environment']}`",
+                 f"- **Generated:** {iso(self.clock())}", ""]
+        approved = next((s for s in reversed(a["specs"]) if s["status"] == "APPROVED"), None)
+        if approved:
+            spec = approved["spec"] or {}
+            lines += ["## Approved check", "",
+                      f"- Version {approved['version']} ({approved['origin']}), approved by "
+                      f"{approved['approved_by']} at {approved['approved_at']}; checked every {approved.get('schedule')}",
+                      f"- Must hold: `{spec.get('metric')}` ({spec.get('aggregation')}) "
+                      f"{spec.get('comparator')} {spec.get('threshold')} {spec.get('unit')}",
+                      f"- Scope labels: {spec.get('scope')}; violation must persist "
+                      f"{spec.get('persistence_seconds')} s; stale after {spec.get('max_staleness_seconds')} s; "
+                      f"minimum coverage {spec.get('min_coverage')}", ""]
+        else:
+            lines += ["## Approved check", "", "_No approved check: this assumption is not monitored._", ""]
+        latest = a.get("latest_verdict")
+        lines += ["## Current status", "",
+                  f"**{latest['status']}** ({latest['reason']}) at {latest['evaluated_at']}" if latest
+                  else "_Never evaluated._", ""]
+        if a.get("recommendations"):
+            lines += ["## Recommendations", ""]
+            lines += [f"- **[{r['priority']}] {r['title']}**: {r['action']}" for r in a["recommendations"]]
+            lines.append("")
+        if history:
+            lines += ["## Verdict history (latest 50)", "", "| Time | Status | Reason | Observed max | Coverage |",
+                      "|---|---|---|---|---|"]
+            for v in history:
+                d = v.get("detail") or {}
+                cov = d.get("coverage")
+                lines.append(f"| {v['evaluated_at']} | {v['status']} | {v['reason']} | {d.get('observed_max')} | "
+                             f"{'' if cov is None else f'{cov:.0%}'} |")
+            lines.append("")
+        lines += ["---", "Verdicts are computed by deterministic code from measured metrics; the AI only drafted "
+                  "the check, which a person approved. UNCERTAIN means the evidence could not decide."]
+        return "\n".join(lines) + "\n"
+
     def alerts(self, include_acknowledged: bool = False) -> list[dict]:
         with Session(self.engine) as session:
             query = select(RuntimeVerdict).where(

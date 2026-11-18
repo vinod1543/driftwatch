@@ -373,6 +373,12 @@ def create_app(settings: Settings | None = None, runtime_factory=None, github_fa
     def runtime_get(assumption_id: str):
         return runtime.get_assumption(assumption_id)
 
+    @app.get("/api/v1/runtime/assumptions/{assumption_id}/report", dependencies=[Depends(authorize)])
+    def runtime_report(assumption_id: str):
+        from fastapi.responses import PlainTextResponse
+
+        return PlainTextResponse(runtime.report_markdown(assumption_id), media_type="text/markdown")
+
     @app.get("/api/v1/runtime/assumptions/{assumption_id}/verdicts", dependencies=[Depends(authorize)])
     def runtime_history(assumption_id: str, limit: int = 200):
         return {"items": runtime.history(assumption_id, limit)}

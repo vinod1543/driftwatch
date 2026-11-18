@@ -42,8 +42,10 @@ class FakeGitHub:
 
 class ScriptedLLM:
     model = "scripted"
+    calls = 0
 
     def complete(self, messages, *, temperature=0.0):
+        ScriptedLLM.calls += 1
         if "IMPLIED" in messages[0].content:
             reply = {"inferred": [
                 {"statement": "Traffic stays low enough for one database.", "anchor_quote": "# 3. Use one database",
@@ -124,6 +126,16 @@ class GitHubAppTests(unittest.TestCase):
         recs = self.client.get(f"/api/v1/runtime/assumptions/{aid}", headers=self.h).json()["recommendations"]
         self.assertEqual(recs[0]["kind"], "ADR_CHANGED")
         self.assertIn("f9e8d7c6b5", recs[0]["action"])
+
+    def test_unchanged_adr_is_not_sent_to_the_llm_twice(self):
+        repo = self.client.post("/api/v1/github/repositories", headers=self.h, json={"repository": "acme/shop"}).json()
+        doc = self.client.get(f"/api/v1/github/repositories/{repo['id']}/adrs", headers=self.h).json()["items"][0]
+        before = ScriptedLLM.calls
+        first = self.client.post(f"/api/v1/github/adrs/{doc['id']}/extract", headers=self.h).json()
+        second = self.client.post(f"/api/v1/github/adrs/{doc['id']}/extract", headers=self.h).json()
+        self.assertEqual((first["cached"], second["cached"]), (False, True))
+        self.assertEqual(ScriptedLLM.calls - before, 1)
+        self.assertEqual(first["assumptions"], second["assumptions"])
 
     def test_invalid_repository_and_auth(self):
         self.assertEqual(self.client.post("/api/v1/github/repositories", headers=self.h,
