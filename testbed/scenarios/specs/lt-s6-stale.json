@@ -1,0 +1,37 @@
+{
+  "scenario_id": "lt-s6-stale",
+  "family": "LATENCY",
+  "purpose": "No delay; prod front-end telemetry lost for the final 180 s",
+  "threshold_seconds": 1.0,
+  "window_seconds": 600,
+  "loads": [
+    {
+      "name": "prod-front-end",
+      "network": "prod",
+      "target": "http://front-end:8079",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "front-end",
+          "env": "prod"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 50,
+          "seconds": 600
+        }
+      ]
+    }
+  ],
+  "telemetry_actions": [
+    {
+      "at_seconds": 420,
+      "action": "withdraw",
+      "file": "prod",
+      "target": "front-end:8079"
+    }
+  ]
+}

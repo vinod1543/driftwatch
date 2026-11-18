@@ -16,7 +16,7 @@ from .acs import Aggregation, AssumptionCheckSpec, Comparator, SpecError
 
 TEMPLATE_VERSION = "template-v2"  # reads the operator context and the stated policy
 
-_UPPER = r"(?:at most|no more than|not (?:exceed|more than)|up to|maximum of|max(?:imum)?|under|below|less than|fewer than|lower than|within|<=|<|does not exceed|won't exceed|will not exceed)"
+_UPPER = r"(?:at most|no more than|no higher than|not (?:exceed|more than)|up to|maximum of|max(?:imum)?|under|below|less than|fewer than|lower than|within|<=|<|does not exceed|won't exceed|will not exceed)"
 _LOWER = r"(?:at least|no less than|minimum of|min(?:imum)?|above|over|more than|greater than|exceed(?:s|ing)?|>=|>)"
 _NUMBER = r"(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|m|million)?"
 
@@ -57,7 +57,7 @@ def parse_claim(text: str) -> tuple[Comparator, float, str, str] | None:
     lowered = text.lower()
     for direction, phrase in ((Comparator.LE, _UPPER), (Comparator.GE, _LOWER)):
         for unit_regex, family, factor, base_unit in _UNIT_FAMILIES:
-            pattern = rf"{phrase}\s*(?:about|around|approximately|roughly|~)?\s*{_NUMBER}\s*{unit_regex}"
+            pattern = rf"{phrase}\s*(?:about|around|approximately|roughly|~)?\s*{_NUMBER}\s*(?:{unit_regex})"
             match = re.search(pattern, lowered)
             if match:
                 number = float(match.group(1).replace(",", ""))
@@ -85,6 +85,18 @@ def parse_error_claim(text: str) -> float | None:
 
     match = _ERROR_CLAIM.search(text)
     return float(match.group(1)) / 100 if match else None
+
+
+_QUANTILE = re.compile(r"(?:p(\d{2})\b|(\d{2})(?:th)?[- ]percentile|(\d{2})% of requests)", re.I)
+
+
+def parse_quantile(text: str) -> float | None:
+    """'p95', '95th-percentile' or '95% of requests' -> 0.95."""
+
+    match = _QUANTILE.search(text)
+    if not match:
+        return None
+    return int(next(g for g in match.groups() if g)) / 100
 
 
 def parse_policy(text: str) -> dict[str, Any]:
@@ -162,7 +174,8 @@ def translate_template(
         fields.update(metric=name, aggregation=Aggregation.RATE_SUM)
     elif metric_type == "histogram":
         base = name[: -len("_bucket")] if name.endswith("_bucket") else name
-        fields.update(metric=base, aggregation=Aggregation.HISTOGRAM_QUANTILE, quantile=0.99)
+        fields.update(metric=base, aggregation=Aggregation.HISTOGRAM_QUANTILE,
+                      quantile=parse_quantile(assumption_text) or parse_quantile(operator) or 0.99)
     else:
         aggregation = Aggregation.GAUGE_SUM if family == "concurrency" else Aggregation.GAUGE_MAX
         fields.update(metric=name, aggregation=aggregation)

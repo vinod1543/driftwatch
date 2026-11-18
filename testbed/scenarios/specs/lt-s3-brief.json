@@ -1,0 +1,38 @@
+{
+  "scenario_id": "lt-s3-brief",
+  "family": "LATENCY",
+  "purpose": "Catalogue responses delayed +2 s for 30 s (ambiguity/persistence case)",
+  "threshold_seconds": 1.0,
+  "window_seconds": 600,
+  "loads": [
+    {
+      "name": "prod-front-end",
+      "network": "prod",
+      "target": "http://front-end:8079",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "front-end",
+          "env": "prod"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 50,
+          "seconds": 600
+        }
+      ]
+    }
+  ],
+  "telemetry_actions": [
+    {
+      "at_seconds": 270,
+      "action": "delay",
+      "service": "catalogue",
+      "ms": 2000,
+      "seconds": 30
+    }
+  ]
+}

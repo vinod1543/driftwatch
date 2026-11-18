@@ -1,0 +1,58 @@
+{
+  "scenario_id": "lt-s5-wrong-scope",
+  "family": "LATENCY",
+  "purpose": "Prod normal while the staging catalogue (behind the staging front-end) is delayed",
+  "threshold_seconds": 1.0,
+  "window_seconds": 600,
+  "loads": [
+    {
+      "name": "prod-front-end",
+      "network": "prod",
+      "target": "http://front-end:8079",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "front-end",
+          "env": "prod"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 50,
+          "seconds": 600
+        }
+      ]
+    },
+    {
+      "name": "staging-front-end",
+      "network": "staging",
+      "target": "http://front-end-staging:8079",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "front-end",
+          "env": "staging"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 50,
+          "seconds": 600
+        }
+      ]
+    }
+  ],
+  "telemetry_actions": [
+    {
+      "at_seconds": 60,
+      "action": "delay",
+      "service": "catalogue-staging",
+      "ms": 2000,
+      "seconds": 540
+    }
+  ]
+}

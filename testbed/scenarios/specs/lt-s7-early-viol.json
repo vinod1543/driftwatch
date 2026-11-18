@@ -1,0 +1,38 @@
+{
+  "scenario_id": "lt-s7-early-viol",
+  "family": "LATENCY",
+  "purpose": "Delay for the first 240 s, then normal",
+  "threshold_seconds": 1.0,
+  "window_seconds": 600,
+  "loads": [
+    {
+      "name": "prod-front-end",
+      "network": "prod",
+      "target": "http://front-end:8079",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "front-end",
+          "env": "prod"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 50,
+          "seconds": 600
+        }
+      ]
+    }
+  ],
+  "telemetry_actions": [
+    {
+      "at_seconds": 10,
+      "action": "delay",
+      "service": "catalogue",
+      "ms": 2000,
+      "seconds": 240
+    }
+  ]
+}

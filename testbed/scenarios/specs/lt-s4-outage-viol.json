@@ -1,0 +1,44 @@
+{
+  "scenario_id": "lt-s4-outage-viol",
+  "family": "LATENCY",
+  "purpose": "Delay from 120 s; prod front-end telemetry withdrawn at 150 s",
+  "threshold_seconds": 1.0,
+  "window_seconds": 600,
+  "loads": [
+    {
+      "name": "prod-front-end",
+      "network": "prod",
+      "target": "http://front-end:8079",
+      "paths": [
+        "/catalogue"
+      ],
+      "scopes": [
+        {
+          "service": "front-end",
+          "env": "prod"
+        }
+      ],
+      "phases": [
+        {
+          "rate": 50,
+          "seconds": 600
+        }
+      ]
+    }
+  ],
+  "telemetry_actions": [
+    {
+      "at_seconds": 120,
+      "action": "delay",
+      "service": "catalogue",
+      "ms": 2000,
+      "seconds": 480
+    },
+    {
+      "at_seconds": 150,
+      "action": "withdraw",
+      "file": "prod",
+      "target": "front-end:8079"
+    }
+  ]
+}

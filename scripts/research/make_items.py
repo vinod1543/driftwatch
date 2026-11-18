@@ -8,7 +8,8 @@ Rules (protocol section 4):
   catalogue fails, so its status codes cannot show the fault); THROUGHPUT ->
   front-end for WHOLE_SYSTEM_OR_API/OTHER subjects, catalogue for BACKEND_COMPONENT;
 * environment prod;
-* LATENCY items are recorded but deferred (no delay injection yet);
+* LATENCY -> front-end (the delay is injected on catalogue egress, so it appears in
+  front-end response times; catalogue's own handler histogram does not include it);
 * identical quotes (copied ADRs) are merged: one item, all sources listed;
 * seeded split: DEV_SIZE items (stratified by family) for prompt checks, rest test.
 
@@ -47,10 +48,18 @@ PHRASINGS = {
         "succeeds (no HTTP 5xx) for at least 99% of requests",
         "keeps server errors under one percent of traffic",
     ],
+    "LATENCY": [
+        "keeps its 95th-percentile response time at or below 1 second",
+        "answers 95% of requests within 1,000 ms",
+        "has a p95 latency no higher than 1s",
+        "responds in under one second for at least 95% of requests",
+        "keeps p95 response time under 1000 milliseconds",
+    ],
 }
 BOUNDS = {
     "THROUGHPUT": (100, "receives at most 100 requests per second"),
     "ERRORS": (0.01, "has at most 1% of its requests failing with a server error (HTTP 5xx)"),
+    "LATENCY": (1.0, "keeps its 95th-percentile response time at or below 1 second"),
 }
 
 
@@ -61,6 +70,8 @@ def norm(text: str) -> str:
 def service_for(family: str, subject: str) -> str:
     if family == "ERRORS":
         return "catalogue"
+    if family == "LATENCY":
+        return "front-end"  # injected catalogue delay is visible in front-end response times
     return "catalogue" if subject == "BACKEND_COMPONENT" else "front-end"
 
 

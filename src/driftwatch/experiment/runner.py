@@ -26,7 +26,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from .methods import Case, Item, dumps
 from .policy import REFERENCE, policy_text
-from .truth import derive, derive_ratio
+from .truth import derive, derive_latency, derive_ratio
 
 TARGET_FILES = ("prod", "staging")
 MAX_LOAD_GAP_SECONDS = 5  # every scenario sends load continuously
@@ -62,6 +62,7 @@ class Run:
         self.truth = {}
         self.server_errors: dict[str, dict[int, float]] = {}
         self.failures: dict[str, dict[int, float]] = {}
+        self.durations: dict[str, dict[int, list[float]]] = {}
         for load in self.spec["loads"]:
             ledger = run_dir / f"ledger-{load['name']}.csv.gz"
             if not ledger.exists():
@@ -69,11 +70,13 @@ class Run:
             counts: dict[int, float] = {}
             server_errors: dict[int, float] = {}
             failures: dict[int, float] = {}
+            durations: dict[int, list[float]] = {}
             with gzip.open(ledger, "rt", encoding="utf-8") as handle:
                 for row in csv.DictReader(handle):
                     second = int((int(row["unix_ms"]) - float(row["duration_ms"])) // 1000)
                     status = int(row["status"])
                     counts[second] = counts.get(second, 0.0) + 1.0
+                    durations.setdefault(second, []).append(float(row["duration_ms"]) / 1000.0)
                     if status >= 500:
                         server_errors[second] = server_errors.get(second, 0.0) + 1.0
                     if status >= 500 or status == 0:
@@ -81,6 +84,7 @@ class Run:
             self.truth[load["name"]] = counts
             self.server_errors[load["name"]] = server_errors
             self.failures[load["name"]] = failures
+            self.durations[load["name"]] = durations
 
     @property
     def run_id(self) -> str:
@@ -119,7 +123,15 @@ class Run:
             for a in self.actions
             if a["action"] == "withdraw" and dict(scopes_by_target.get(a["target"], {})) == scope
         ]
-        if item.get("family") == "ERRORS":
+        if item.get("family") == "LATENCY":
+            truth = derive_latency(
+                durations=[[d for n in loads for d in self.durations[n].get(start + i, [])] for i in range(width)],
+                window_start=start,
+                threshold=float(item["testbed_threshold"]),
+                unobserved=unobserved,
+                reference=reference,
+            )
+        elif item.get("family") == "ERRORS":
             def per_second(table):
                 return [sum(table[n].get(start + i, 0.0) for n in loads) for i in range(width)]
 
