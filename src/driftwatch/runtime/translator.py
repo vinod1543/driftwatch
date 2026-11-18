@@ -23,7 +23,7 @@ from typing import Any, Mapping, Sequence
 from .acs import Aggregation, AssumptionCheckSpec, SpecError
 from .llm import ChatClient, Completion, LLMError, Message
 
-PROMPT_VERSION = "translate-v2"
+PROMPT_VERSION = "translate-v3"
 # Tolerances must come from the model (e.g. the stated policy), never from defaults.
 EXPLICIT_FIELDS = ("persistence_seconds", "max_staleness_seconds", "min_coverage", "comparator", "threshold")
 
@@ -66,9 +66,14 @@ Rules: counters use RATE_SUM for rates, or ERROR_RATIO for a failure fraction
 (threshold is a fraction, e.g. 1% -> 0.01); gauges use GAUGE_SUM (totals) or GAUGE_MAX (worst
 instance); histograms use HISTOGRAM_QUANTILE. Use only labels listed for the chosen
 metric. Restrict scope to the service/environment the assumption is about. Convert
-units (e.g. ms to seconds, MB to bytes, per-minute to per-second). If the claim
-concerns something no metric measures (cost, team skills, vendor plans, code
-structure), answer checkable=false."""
+units (e.g. ms to seconds, MB to bytes, per-minute to per-second).
+If the operator context states how the assumption is to be read (a bound on a
+measurable quantity), that reading is the human-approved interpretation: implement
+exactly that reading, and mention any mismatch with the assumption text in
+interpretation_notes. Use the monitoring policy's tolerances for persistence,
+staleness and coverage. Answer checkable=false only when neither the assumption nor
+the operator's reading can be measured with the listed metrics (e.g. cost, team
+skills, vendor plans, code structure)."""
 
 
 class TranslationStatus(str, Enum):

@@ -86,6 +86,9 @@ class OpenAICompatibleClient:
         self.timeout = timeout
         self.recording_path = recording_path
         self.max_retries = max_retries
+        # Free tiers limit requests per minute; space calls out (seconds, 0 = off).
+        self.min_interval = float(os.environ.get("DRIFTWATCH_LLM_MIN_INTERVAL", "0") or 0)
+        self._last_call = 0.0
 
     @classmethod
     def from_env(cls, recording_path: Path | None = None) -> "OpenAICompatibleClient":
@@ -116,6 +119,10 @@ class OpenAICompatibleClient:
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
         digest = request_hash(self.model, messages, temperature)
+        wait = self.min_interval - (time.monotonic() - self._last_call)
+        if wait > 0:
+            time.sleep(wait)
+        self._last_call = time.monotonic()
         delay = 2.0
         for attempt in range(self.max_retries + 1):
             started = time.monotonic()
@@ -128,6 +135,7 @@ class OpenAICompatibleClient:
                 break
             except urllib.error.HTTPError as exc:
                 retryable = exc.code in {429, 500, 502, 503, 504}
+                delay = max(delay, 20.0) if exc.code == 429 else delay
                 if not retryable or attempt == self.max_retries:
                     raise LLMError(f"HTTP {exc.code} from provider") from exc
             except (urllib.error.URLError, TimeoutError) as exc:
