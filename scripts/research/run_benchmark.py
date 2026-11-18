@@ -32,6 +32,8 @@ def main() -> int:
     parser.add_argument("--methods", default=",".join(ALL_METHODS))
     parser.add_argument("--prometheus", default="http://127.0.0.1:9090")
     parser.add_argument("--replay", action="store_true")
+    parser.add_argument("--first-repetition", action="store_true",
+                        help="keep only the earliest run of each scenario (llm-direct budget rule)")
     parser.add_argument("--context-field", default="context",
                         help="item field with the operator context (e.g. context_no_bound)")
     parser.add_argument("--reference", default="reference", choices=sorted(SENSITIVITY),
@@ -55,6 +57,11 @@ def main() -> int:
         cls = ALL_METHODS[name]
         methods.append(cls(source, catalog) if cls is Template else cls(source, catalog, client))
     runs = [Run(p) for p in sorted(ROOT.glob(args.runs)) if (p / "manifest.json").exists()]
+    if args.first_repetition:  # protocol-v10 budget rule for per-assessment methods
+        first: dict[str, Run] = {}
+        for run in sorted(runs, key=lambda r: r.run_id):
+            first.setdefault(run.spec["scenario_id"], run)
+        runs = list(first.values())
     items = load_items(args.items)
     print(f"{len(items)} items x {len(runs)} runs x {len(methods)} methods")
     run_benchmark(
