@@ -80,10 +80,14 @@ def main() -> int:
         j["candidate_id"]: j
         for j in map(json.loads, (BENCH / "judgements-select-v2.jsonl").open(encoding="utf-8"))
     }
+    excluded_path = BENCH / "audit_exclusions.txt"  # written by score_audit.py
+    excluded = set(excluded_path.read_text(encoding="utf-8").split()) if excluded_path.exists() else set()
     included = [
         r for r in csv.DictReader((BENCH / "selection.csv").open(encoding="utf-8"))
-        if r["decision"] == "INCLUDE"
+        if r["decision"] == "INCLUDE" and r["candidate_id"] not in excluded
     ]
+    if excluded:
+        print(f"{len(excluded)} candidates excluded by the author audit")
     groups: dict[str, list[dict]] = defaultdict(list)
     for row in included:
         groups[norm(row["quote"])].append(row)
