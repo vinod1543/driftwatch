@@ -113,3 +113,60 @@ class ScoreV2Tests(unittest.TestCase):
         bad = [self.row(a, "CONTRADICTED", "SUPPORTED") for a in "abcd"]
         point, low, high = paired_difference(good, bad, "decisive_error")
         self.assertEqual((point, low, high), (-1.0, -1.0, -1.0))
+
+
+class LLMBaselineTests(unittest.TestCase):
+    """Engineering tests of the LLM baselines with a scripted client (no network)."""
+
+    class Scripted:
+        model = "scripted"
+
+        def __init__(self, reply):
+            self.reply, self.calls = reply, 0
+
+        def complete(self, messages, *, temperature=0.0):
+            from driftwatch.runtime.llm import Completion
+
+            self.calls += 1
+            return Completion(self.reply, "scripted", f"h{self.calls}", 0.0, {"total_tokens": 10})
+
+    class Source(RateSource):
+        def query_range_by_series(self, query, start, end, step):
+            return [({"service": "front-end", "env": "prod"}, self.query_range(query, start, end, step))]
+
+    def item(self):
+        from driftwatch.experiment.methods import Item
+
+        return Item("a1", "Traffic stays low.", "front-end", "prod", "bound: at most 100 requests/s")
+
+    def case(self):
+        from driftwatch.experiment.methods import Case
+
+        return Case("r", "s", float(START), float(START + 600))
+
+    def test_alert_rule_respects_for_duration(self):
+        from driftwatch.experiment.methods import LLMPromQL
+
+        reply = '{"promql": "sum(rate(x[1m]))", "comparator": "<=", "threshold": 100, "for_seconds": 120}'
+        for rate, expected in ((50.0, "SUPPORTED"), (250.0, "CONTRADICTED")):
+            method = LLMPromQL(self.Source(rate), CATALOG, self.Scripted(reply))
+            state = method.prepare(self.item())
+            self.assertEqual(state["usage"], {"total_tokens": 10})
+            self.assertEqual(method.assess(self.item(), state, self.case()).status, expected)
+
+    def test_alert_rule_invalid_output_is_a_failure(self):
+        from driftwatch.experiment.methods import LLMPromQL
+
+        method = LLMPromQL(self.Source(50.0), CATALOG, self.Scripted("no json here"))
+        state = method.prepare(self.item())
+        self.assertEqual(method.assess(self.item(), state, self.case()).reason, "NO_SPEC:INVALID")
+
+    def test_direct_judge_sees_evidence_and_validates_status(self):
+        from driftwatch.experiment.methods import LLMDirect
+
+        client = self.Scripted('{"status": "CONTRADICTED", "reason": "rate above bound"}')
+        method = LLMDirect(self.Source(250.0), CATALOG, client)
+        self.assertIn("service=front-end", method.evidence(self.case()))
+        self.assertEqual(method.assess(self.item(), {}, self.case()).status, "CONTRADICTED")
+        bad = LLMDirect(self.Source(250.0), CATALOG, self.Scripted('{"status": "MAYBE"}'))
+        self.assertEqual(bad.assess(self.item(), {}, self.case()).reason, "LLM_FAILED")

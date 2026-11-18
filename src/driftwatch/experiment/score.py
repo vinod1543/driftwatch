@@ -130,3 +130,32 @@ def paired_difference(
     if point is None or not values:
         return None
     return point, values[int(0.025 * len(values))], values[int(0.975 * len(values)) - 1]
+
+
+def llm_cost(interpretations: Iterable[Mapping[str, Any]], rows: list[Mapping[str, Any]]) -> dict[str, dict]:
+    """Model calls and tokens per method: one-off interpretation vs per-assessment calls.
+
+    Spec-based methods pay once per assumption and then evaluate deterministically
+    (0 calls per further monitoring cycle); a direct judge pays on every assessment.
+    """
+
+    def tokens(usage):
+        return int((usage or {}).get("total_tokens") or 0)
+
+    cost: dict[str, dict] = defaultdict(lambda: {"interpretation_calls": 0, "assessment_calls": 0, "tokens": 0})
+    for record in interpretations:
+        state, method = record["state"], record["method"]
+        completions = state.get("completions") or ([{"usage": state.get("usage")}] if state.get("request_hash") else [])
+        cost[method]["interpretation_calls"] += len(completions)
+        cost[method]["tokens"] += sum(tokens(c.get("usage")) for c in completions)
+    assessed = defaultdict(int)
+    for row in rows:
+        assessed[row["method"]] += 1
+        detail = row.get("detail") or {}
+        if detail.get("request_hash"):
+            cost[row["method"]]["assessment_calls"] += 1
+            cost[row["method"]]["tokens"] += tokens(detail.get("usage"))
+    for method, n in assessed.items():
+        cost[method]["assessments"] = n
+        cost[method]["calls_per_further_cycle"] = 1 if cost[method]["assessment_calls"] else 0
+    return dict(cost)

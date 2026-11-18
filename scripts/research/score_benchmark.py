@@ -16,6 +16,7 @@ from driftwatch.experiment.score import (  # noqa: E402
     bootstrap,
     by_method,
     confusion,
+    llm_cost,
     paired_difference,
     summarise,
 )
@@ -50,6 +51,15 @@ def main() -> int:
                 summary.setdefault("paired", {}).setdefault(name, {})[metric] = result
                 text = f"{result[0]:+.2f} [{result[1]:+.2f},{result[2]:+.2f}]" if result else "n/a"
                 print(f"  vs {name:22s} {metric:24s} {text}")
+    interp_path = out / "interpretations.jsonl"
+    interpretations = [json.loads(x) for x in interp_path.open(encoding="utf-8") if x.strip()] if interp_path.exists() else []
+    cost = llm_cost(interpretations, rows)
+    summary["llm_cost"] = cost
+    print("\nModel cost (interpretation calls are one-off; a direct judge pays on every assessment):")
+    for name in sorted(cost):
+        c = cost[name]
+        print(f"  {name:22s} interpretation calls {c['interpretation_calls']:4d}  assessment calls "
+              f"{c['assessment_calls']:5d}  tokens {c['tokens']:8d}  calls per further cycle {c.get('calls_per_further_cycle', 0)}")
     (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return 0
 

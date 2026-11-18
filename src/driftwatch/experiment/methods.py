@@ -179,7 +179,8 @@ class LLMPromQL:
             }
             if check["comparator"] not in {"<=", "<", ">=", ">"}:
                 raise ValueError("bad comparator")
-            return {"status": "SPEC", "check": check, "request_hash": completion.request_hash}
+            return {"status": "SPEC", "check": check, "request_hash": completion.request_hash,
+                    "usage": completion.usage}
         except (LLMError, ValueError, KeyError, TypeError) as exc:
             return {"status": "INVALID", "error": str(exc)[:300]}
 
@@ -279,7 +280,8 @@ class LLMDirect:
             if status not in STATUSES:
                 raise ValueError(f"bad status {status!r}")
             return Assessment(status, "LLM_JUDGEMENT", {"reason": str(payload.get("reason", ""))[:300],
-                                                         "request_hash": completion.request_hash})
+                                                         "request_hash": completion.request_hash,
+                                                         "usage": completion.usage})
         except (LLMError, ValueError) as exc:
             return Assessment("UNCERTAIN", "LLM_FAILED", {"error": str(exc)[:200]})
 
