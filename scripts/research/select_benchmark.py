@@ -148,13 +148,25 @@ def main() -> int:
             if candidate["candidate_id"] in judged:
                 continue
             record = dict(candidate, select_version=SELECT_VERSION)
-            try:
-                for name, client in clients.items():
-                    time.sleep(max(0.0, args.min_interval - (time.time() - last)))
-                    last = time.time()
-                    record[name] = judge(client, candidate)
-            except (LLMError, ValueError) as exc:
-                print(f"stopping at {candidate['candidate_id']}: {exc} (rerun to resume)")
+            stop = False
+            for attempt in range(6):  # per-minute limits: wait and retry instead of stopping
+                try:
+                    for name, client in clients.items():
+                        if name in record:
+                            continue
+                        time.sleep(max(0.0, args.min_interval - (time.time() - last)))
+                        last = time.time()
+                        record[name] = judge(client, candidate)
+                    break
+                except (LLMError, ValueError) as exc:
+                    if "429" in str(exc) and attempt < 5:
+                        print(f"rate limited at {candidate['candidate_id']}; waiting 90 s")
+                        time.sleep(90)
+                        continue
+                    print(f"stopping at {candidate['candidate_id']}: {exc} (rerun to resume)")
+                    stop = True
+                    break
+            if stop:
                 break
             judged[candidate["candidate_id"]] = record
             out.write(json.dumps(record, ensure_ascii=False) + "\n")
