@@ -1,0 +1,44 @@
+{
+  "audited_items": 88,
+  "criteria": {
+    "Q1_own_system": {
+      "agree_A": 0.92,
+      "kappa_A": 0.181,
+      "agree_B": 0.807,
+      "kappa_B": 0.189,
+      "kappa_A_vs_B": 0.214
+    },
+    "Q2_running_system": {
+      "agree_A": 0.886,
+      "kappa_A": 0.402,
+      "agree_B": 0.807,
+      "kappa_B": 0.336,
+      "kappa_A_vs_B": 0.332
+    },
+    "Q3_visible_in_metrics": {
+      "agree_A": 0.693,
+      "kappa_A": 0.162,
+      "agree_B": 0.648,
+      "kappa_B": 0.301,
+      "kappa_A_vs_B": 0.108
+    },
+    "Q4_expected_limit": {
+      "agree_A": 0.693,
+      "kappa_A": 0.26,
+      "agree_B": 0.644,
+      "kappa_B": 0.267,
+      "kappa_A_vs_B": 0.283
+    },
+    "Q5_type": {
+      "agree_A": 0.648,
+      "kappa_A": 0.521
+    }
+  },
+  "selection": {
+    "compared": 88,
+    "precision": 0.333,
+    "recall": 0.214,
+    "kappa": 0.016
+  },
+  "excluded_by_author": 12
+}

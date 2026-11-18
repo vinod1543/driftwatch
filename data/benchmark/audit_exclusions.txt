@@ -1,0 +1,12 @@
+DFE-Digital--apply-for-teacher-training/adr/0004-application-architecture.md#1
+DFE-Digital--buy-for-your-school/doc/architecture/decisions/0005-use-bullet-to-catch-nplus1-queries.md#1
+UKGovernmentBEIS--beis-report-official-development-assistance/doc/architecture/decisions/0002-use-bullet-to-catch-nplus1-queries.md#1
+UKHomeOffice--drt-v2/doc/architecture/decisions/0006-physical-deployment-one-jvm-per-port.md#1
+alphagov--verify-frontend/architecture-decisions/0002-implement-ab-testing.md#0
+apache--james-project/src/adr/0025-cassandra-blob-store-cache.md#0
+apache--james-project/src/adr/0037-eventbus.md#1
+holochain--holochain-rust/doc/architecture/decisions/0013-signals-listeners-model-and-api.md#0
+ministryofjustice--opg-use-an-lpa/docs/architecture/decisions/0009-use-aws-kms-to-manage-session-encryption-keys.md#2
+openkfw--TruBudget/docs/developer/architecture/0003-project-data-model.md#1
+palantir--atlasdb/docs/source/miscellaneous/doc/adr/0012-batch-timestamp-requests-on-the-client-side.md#0
+palantir--atlasdb/docs/source/miscellaneous/doc/adr/0014-targeted-sweep.md#4
