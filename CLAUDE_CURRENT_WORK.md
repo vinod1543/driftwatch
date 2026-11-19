@@ -1,6 +1,6 @@
 # Claude current work
 
-**Last updated:** 19 November 2026, 3:00 PM (India time)
+**Last updated:** 19 November 2026, 3:50 PM (India time)
 **Git branch:** `dev`, pushed to your private GitHub repo. The benchmark is frozen and tagged `benchmark-frozen-v1`.
 
 ---
@@ -132,7 +132,7 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ## 3. 🟡 RUNNING NOW
 
-- [ ] **Direct judge stage** (the AI judges every case from a data table), about 470 Gemini calls. Started 14:45. About 100 done at 15:00. Today's quota covers roughly 130 more, then it stops cleanly and resumes tomorrow after 1:30 PM. **Keep the laptop awake and plugged in until it stops (about 15:25).** Output: `results/main/` (method `llm-direct`).
+- [ ] **Nothing is running.** The direct judge stage hit today's Gemini quota and stopped cleanly at 15:25 (exit code 75, nothing wrong saved): **290 of about 470 cases done**. It resumes tomorrow after 1:30 PM with "continue". You can close the laptop.
 
 ---
 
