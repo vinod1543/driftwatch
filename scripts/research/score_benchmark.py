@@ -6,6 +6,7 @@ Prints a per-method table and writes <out-dir>/summary.json.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -29,16 +30,23 @@ def fmt(value) -> str:
 def main() -> int:
     out = Path(sys.argv[1])
     rows = [json.loads(line) for line in (out / "results.jsonl").open(encoding="utf-8") if line.strip()]
-    # protocol-v16: provider outages must never be scored as method behaviour.
+    # protocol-v16: provider outages must never be scored as method behaviour. Only the
+    # exact transport error messages count (model text may mention "HTTP 5xx" legitimately).
+    transport = re.compile(r"^(HTTP \d{3} from provider|provider unreachable|provider returned invalid JSON"
+                           r"|unexpected provider response shape|provider reply too large|all providers failed)")
+    leaked = [r for r in rows if r.get("reason") == "LLM_FAILED"
+              and transport.match(str((r.get("detail") or {}).get("error", "")))]
     interp = out / "interpretations.jsonl"
-    leaked = [r for r in rows if r.get("reason") == "LLM_FAILED" and "HTTP" in str(r.get("detail", ""))]
     if interp.exists():
         for line in interp.open(encoding="utf-8"):
-            if line.strip():
+            try:
                 state = json.loads(line)["state"]
-                text = str(state.get("error", "")) + str(state.get("status", "")) + str(state.get("reason", ""))
-                if state.get("status") == "PROVIDER_ERROR" or "HTTP 4" in text or "HTTP 5" in text or "unreachable" in text:
-                    leaked.append(state)
+            except (ValueError, KeyError):
+                continue
+            if state.get("status") == "PROVIDER_ERROR" or (
+                state.get("status") == "INVALID" and transport.match(str(state.get("error", "")))
+            ):
+                leaked.append(state)
     if leaked:
         raise SystemExit(f"protocol-v16: {len(leaked)} provider-error records found in {out}; delete them and rerun the stage")
     summary = {}
