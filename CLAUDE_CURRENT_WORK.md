@@ -1,6 +1,6 @@
 # Claude current work
 
-**Last updated:** 19 November 2026, 5:20 PM (India time)
+**Last updated:** 19 November 2026, 5:40 PM (India time)
 **Git branch:** `dev`, pushed to your private GitHub repo. The benchmark is frozen and tagged `benchmark-frozen-v1`.
 
 ---
@@ -28,7 +28,7 @@ These are my honest estimates, weighted by how much work each part is. The bigge
 | Part | Done | What is left |
 |---|---|---|
 | Backend (FastAPI, scheduler, jobs, bearer auth, AI call rate limit) | 97% | Nothing important |
-| Database (PostgreSQL, migrations 0001-0006) | 100% | A unique constraint on spec versions (low priority) |
+| Database (PostgreSQL, migrations 0001-0006) | 100% | Nothing |
 | Frontend (all screens) | 85% | Click through every screen once more, especially recommendations, report and private mode |
 | Integrations (GitHub, Prometheus, AI fallback chain) | 90% | Email/Slack were cut on purpose |
 | Wiring and deployment (Docker Compose, monitor service, CI) | 90% | A full clean-machine run |
@@ -109,6 +109,7 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ## 2b. ✅ DONE TODAY (19 Nov), newest first
 
+- [x] **Private-mode note in the UI** (17:35): says honestly that small local models often fail to draft a check, so DriftWatch says UNCERTAIN instead of guessing.
 - [x] **Analysis pipeline dry-run works** (scores, tables, privacy audit; latency analysis running): preliminary tables are in `docs/paper/tables/` and will be regenerated when all stages finish.
 - [x] **Local llama 8B result (RQ4):** only 4 of 67 translations were valid (42 invalid, 21 not checkable), so coverage is 7%. Honest finding: a small local model cannot do the translation. This also limits the app's **private mode**, which uses a local model. Written into the paper (Section 7.3b).
 - [x] **Privacy audit (preliminary):** DriftWatch, llm-promql and Su et al. sent 0 runtime values to the AI; llm-direct sent 90,518 so far (290 calls). Final after the direct stage ends.
@@ -200,7 +201,7 @@ The application **is connected to the engine** and uses the same code as the exp
 
 ## 4c. 🔍 Code review (18 Nov)
 
-12 findings from an independent review. The serious ones are fixed (wrong error label showing 0%, infinite latency counted as "no data", freshness failing open, transport errors crashing, scoring mismatched cases) with regression tests. **Deferred (low):** a unique constraint on spec versions. (Rate-limiting of AI extract calls was done on 19 Nov.)
+12 findings from an independent review. The serious ones are fixed (wrong error label showing 0%, infinite latency counted as "no data", freshness failing open, transport errors crashing, scoring mismatched cases) with regression tests. **All closed:** the unique constraint on spec versions already exists (`uq_spec_version`), and rate-limiting of AI extract calls was added on 19 Nov.
 
 ---
 
