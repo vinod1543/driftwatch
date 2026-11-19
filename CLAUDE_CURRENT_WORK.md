@@ -1,6 +1,6 @@
 # Claude current work
 
-**Last updated:** 19 November 2026, about 7:30 AM (India time)
+**Last updated:** 19 November 2026, 3:00 PM (India time)
 **Git branch:** `dev`, pushed to your private GitHub repo. The benchmark is frozen and tagged `benchmark-frozen-v1`.
 
 ---
@@ -9,7 +9,7 @@
 
 These are my honest estimates, weighted by how much work each part is. The biggest remaining piece is the experiment itself.
 
-### Research and paper: about 55% done, about 45% left
+### Research and paper: about 65% done, about 35% left
 
 | Part | Weight | Done | What is left |
 |---|---|---|---|
@@ -18,8 +18,8 @@ These are my honest estimates, weighted by how much work each part is. The bigge
 | Benchmark and human audit | 10% | 95% | Re-audit from 3 Dec (about 45 min) |
 | Test app and 63 recordings | 15% | 100% | Nothing |
 | Methods and competitors in code | 15% | 95% | Rerun the Su et al. dev check |
-| **Run the experiments** (main, direct, varied, no-bound, repeat, llama) | 25% | **5%** | Everything except a part of llama: about 1,300 Gemini calls over 3-5 days |
-| Analysis: scores, tables, graphs, comparisons | 10% | 10% | Tools exist, but there are no real results yet |
+| **Run the experiments** (main, direct, varied, no-bound, repeat, llama) | 25% | **40%** | llama and main are done; direct is running; varied, no-bound, repeat and translate-v4 remain (about 4 more days) |
+| Analysis: scores, tables, graphs, comparisons | 10% | 25% | Main stage scored and failure-analysed; tables, graphs and the rest need the other stages |
 | Write the paper | 10% | 25% | Draft and verified references exist. Results, discussion and limitations need real numbers. |
 | Submit (arXiv, IEEE venue) | 5% | 0% | Needs your guide's venue answer |
 
@@ -107,28 +107,59 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ---
 
-## 3. 🟡 RUNNING NOW
+## 2b. ✅ DONE TODAY (19 Nov), newest first
 
-- [ ] **Local llama test** on all 67 test items (the "does it work with a small open model" check). Started 19 Nov 7:12 AM, about 2 hours (llama takes about 1 minute per call on your laptop). It needs no Gemini quota. **Keep the laptop awake and plugged in until about 9:15 AM.** Output: `results/llama/`.
+- [x] **Opus (high effort) diagnosed the 62% translation failure** (14:52). Cause: 37 first-reply refusals where the model ignored the operator's reading, plus 4 errors-family items where our repair message misled the model. The metric catalogue was fine. Plan logged as protocol v18.
+- [x] **Main experiment finished** (14:39, started 13:36, about 1 hour, no quota errors): 7 methods x 1,407 cases. Scored. See "Results so far" below.
+- [x] **Local llama test finished** (all 5,628 results, 4 DriftWatch versions).
+- [x] Benchmark frozen (protocol v17), tagged `benchmark-frozen-v1`. Quota-safe runner (protocol v16).
+- [x] Human audit scored and applied (protocol v15). Re-audit plan fixed (all 88 rows, from 3 Dec).
+
+### 📈 Results so far (frozen `translate-v3`, 1,266 scorable cases per method; lower error is better)
+
+| Method | Wrong decisive answers | Coverage | Accuracy |
+|---|---|---|---|
+| Template (no AI, clear limit given) | 1% | 69% | 100% |
+| **DriftWatch** | **16%** | 30% | 52% |
+| LLM alert rule | 33% | 72% | 56% |
+| Su et al. (code only) | 67% | 46% | 32% |
+
+- DriftWatch beats Su et al. and the LLM alert rule on wrong answers (trade-off: it answers fewer cases).
+- Every part matters: removing freshness, scope or persistence raises errors (to 33%, 53%, 22%).
+- The template is a ceiling, not a rival to beat. DriftWatch fails to build a check on 41 of 67 items (see diagnosis above).
 
 ---
 
-## 4. ⬜ NOT DONE YET (in order)
+## 3. 🟡 RUNNING NOW
 
-### Next: the main Gemini experiment (3-5 days, about 1,200-1,400 calls)
-Gemini gives 500 calls a day, and the quota resets about **1:30 PM India time**. Send me "start" after that. Stages (each resumes where it stopped):
-- [ ] Day 1: **main** (DriftWatch, rivals, Su et al.), then start **direct**
-- [ ] Day 2: finish **direct**
-- [ ] Day 3: **varied** wording + **no-bound** conditions
-- [ ] Day 4: **repeat** (3 fresh runs to measure flip rate)
-- [ ] Day 5: spare time for reruns, then **analyze** (scores, tables, graphs, privacy audit, detection latency)
+- [ ] **Direct judge stage** (the AI judges every case from a data table), about 470 Gemini calls. Started 14:45. About 100 done at 15:00. Today's quota covers roughly 130 more, then it stops cleanly and resumes tomorrow after 1:30 PM. **Keep the laptop awake and plugged in until it stops (about 15:25).** Output: `results/main/` (method `llm-direct`).
+
+---
+
+## 4. ⬜ NOT DONE YET (in order, with time estimates)
+
+Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Each day: open the laptop, say "continue". Each stage resumes where it stopped.
+
+| Day | Date | What | Calls | Time on laptop |
+|---|---|---|---|---|
+| 1 | 19 Nov | main (done) + direct, partly | ~270 + ~130 | about 2 h |
+| 2 | 20 Nov | finish direct, start varied | ~340 + ~130 | about 2 h |
+| 3 | 21 Nov | finish varied, nobound | ~70 + ~200 | about 1.5 h |
+| 4 | 22 Nov | repeatability test (3 fresh runs), start translate-v4 on dev items | ~270 + ~48 | about 2 h |
+| 5 | 23 Nov | translate-v4: one frozen run on test items, context and no-bound | ~134-268 | about 1.5 h |
+| 6 | 24 Nov | analysis: scores, tables, graphs, privacy audit, detection latency, v4 vs frozen | 0 | about 1 h |
+
+**Results ready to read: about 24 Nov.** Then the paper results section (about 1-2 weeks of writing and review).
 
 ### Also pending
+- [ ] Failure-analysis script (zero calls) and your coding of the 37 refused items for the paper (RQ3).
+- [ ] Write the `translate-v4` prompt changes and tune them on the 6 dev items only, then freeze (protocol v18).
 - [ ] Rerun the Su et al. baseline dev check (the plumbing check; uses Groq).
-- [ ] **Blind re-audit of all 88 rows** on or after **3 December 2026** (14 days after 19 Nov), about 45 minutes, answered in chat. Command: `python scripts/research/score_audit.py --retest OUT` makes the reshuffled blind sheet; then `--compare` scores agreement with your first answers.
-- [ ] Write the paper's results section after the experiment (Sonnet writes, you review). Put a preprint on arXiv (free). Submit to the IEEE venue your guide recommends.
-- [ ] **FYP report:** wait until your guide shares the sample report book. I will not write it before that.
-- [ ] **App polish:** click through every screen once more in a browser, a demo script (`docs/DEMO.md` exists), screenshots for the report.
+- [ ] **Blind re-audit of all 88 rows** on or after **3 December 2026** (14 days after 19 Nov), about 45 minutes, answered in chat. Command: `python scripts/research/score_audit.py --retest OUT`, then `--compare`.
+- [ ] Write the paper's results section, then put a preprint on arXiv (free). Submit to the IEEE venue your guide recommends.
+- [ ] **FYP report:** wait until your guide shares the sample report book.
+- [ ] **App polish:** click through every screen once more, rehearse the demo (`docs/DEMO.md`), take screenshots.
+- [ ] Decide after results whether to expand (second AI model, second test app).
 
 ---
 
