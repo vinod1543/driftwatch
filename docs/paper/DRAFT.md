@@ -1,6 +1,6 @@
 # Beyond the Code: Checking Runtime-Dependent Assumptions of Architectural Decisions with Executable, Abstaining Monitors
 
-*Working draft, 2026-11-18. Target: IEEE conference format. Sections 7-9 are placeholders. No results exist yet; every quantitative outcome is a placeholder.*
+*Working draft, updated 2026-11-19. Target: IEEE conference format. Section 7 holds the results of the primary (main) stage, which are final under protocol v17; the other stages (llm-direct, varied wording, no-bound, repeatability, llama) are marked as pending. Sections 8-9 are placeholders.*
 
 ## Abstract
 
@@ -93,7 +93,7 @@ The design is fixed in a protocol (`protocol-v1`, amended to v9), described here
 
 The sampling frame is the replication package of Su et al. [REF:su2026] (CC BY 4.0, with provenance recorded); their labels are not used as ground truth. Their paper reports 980 ADRs from 109 repositories; the replication package (`judge_marco_statuscorrection.csv`) lists 1,317 individual decisions extracted from those ADRs after status correction. Each ADR file behind the 1,317 decisions is pinned to its repository's last commit on or before 2025-09-02, which yields 866 files, of which 840 were fetched (20 pin failures, 6 fetch failures). A licence filter keeps 697 openly licensed files and excludes files with no licence (56) or no asserted licence (87).
 
-An LLM screen (`screen-v1`) extracts assumptions with a verbatim quote, an evidence source (code, configuration/deployment, runtime, organisational, external) and, for runtime, a runtime family. Each quote is verified by normalised substring match (at least 12 characters). Unverified quotes are retained but flagged and excluded from sampling. Benchmark items must have a verified quote, a runtime evidence source and one of three families: THROUGHPUT, ERRORS or LATENCY (the last two added in v4 and v9). Selection (`select-v2`) uses two models from different vendors, both different from the screening model. An item is included only if both accept the screening criteria C1-C3, agree on the family, and accept C5 (`generic_service_metric`): the quantity must be request volume, response time or request failures of a web service, not a domain-specific event or ratio and not a design choice or benefit. C5 was added after a development check found that most selected items were domain-specific or design statements that could not be mapped to generic HTTP load without misrepresenting them. Identical quotes are merged. A seeded, family-stratified selection yields a development split of 5 items, used only for plumbing checks, and a test split of the rest. The funnel and every exclusion are reported ([RESULT: funnel counts]).
+An LLM screen (`screen-v1`) extracts assumptions with a verbatim quote, an evidence source (code, configuration/deployment, runtime, organisational, external) and, for runtime, a runtime family. Each quote is verified by normalised substring match (at least 12 characters). Unverified quotes are retained but flagged and excluded from sampling. Benchmark items must have a verified quote, a runtime evidence source and one of three families: THROUGHPUT, ERRORS or LATENCY (the last two added in v4 and v9). Selection (`select-v2`) uses two models from different vendors, both different from the screening model. An item is included only if both accept the screening criteria C1-C3, agree on the family, and accept C5 (`generic_service_metric`): the quantity must be request volume, response time or request failures of a web service, not a domain-specific event or ratio and not a design choice or benefit. C5 was added after a development check found that most selected items were domain-specific or design statements that could not be mapped to generic HTTP load without misrepresenting them. Identical quotes are merged. A seeded, family-stratified selection yields a development split of 5 items, used only for plumbing checks, and a test split of the rest. The funnel is: 840 fetched ADR files, 697 openly licensed, 697 screened (1,438 candidate assumptions; 651 files contain at least one); 214 quote-verified runtime candidates in the three families were judged by both selection models, of which 89 were accepted by both, 53 produced a model disagreement, 5 a family disagreement and 67 were rejected by both. After the author audit (Section 5.8) removed 12 more, 77 candidates remain, which are 73 unique quotes: 6 development items and 67 test items (41 latency, 20 throughput, 6 errors). The small errors family is labelled exploratory.
 
 ### 5.3 Adaptation to the testbed
 
@@ -134,9 +134,13 @@ The primary metric is **decisive error rate**: among scored cases, the share of 
 
 Uncertainty uses a paired, assumption-clustered bootstrap of the difference (whole assumptions resampled with all cases, 2000 resamples, fixed seed, 95% percentile interval). The primary comparison is DriftWatch against the practitioner-style LLM methods `llm-promql` and `llm-direct`, on the test split, per model and condition. `template` is a deterministic reference and not a method to beat. An improvement is reported only if the difference in decisive error favours DriftWatch with an interval excluding zero and coverage is not lower by more than 0.10. Otherwise the result is reported as a trade-off or negative result. Ablations are descriptive. We also report model-call cost: the one-off interpretation calls made once per assumption (DriftWatch, `llm-promql`) are separated from the per-assessment calls that `llm-direct` needs at every assessment, whereas the deterministic evaluator and `template` need none after interpretation.
 
-### 5.8 Protocol freeze and amendments
+### 5.8 Human audit of the selection
 
-The ACS schema, prompts, evaluator, methods, reference rules and scenarios are frozen and hashed before benchmark runs. Changes require a dated amendment and a new version string. Eight amendments (v2 to v9) occurred on 2026-11-17 and 2026-11-18, before any method was scored on a test item; they are disclosed here for transparency. They followed an independent design review (v2) and testbed quality checks (v3, v4).
+The author answered five blind yes/no/type questions for 88 candidate quotes (all 58 disagreement cases plus a seeded random 30), without seeing the model answers: is it about the team's own system, is it about operation, can request rate, response time or error rate show it, does it state an expected limit, and which family. Agreement between the author and the two selection models was low to moderate: raw agreement 65 to 92 percent and Cohen's kappa 0.16 to 0.52 per criterion (family kappa 0.52 for the first model), and the two models agreed with each other with kappa 0.11 to 0.33. Against the author's strict inclusion rule, the models' joint selection had precision 0.33 and recall 0.21 on the audited rows. As declared in advance, the 12 audited items that both models accepted but the author rejected were excluded. The audit is a single non-expert rater, so it bounds the selection quality but cannot establish it. A blind re-audit of all 88 rows after at least 14 days will report test-retest agreement. [RESULT: re-audit kappa]
+
+### 5.9 Protocol freeze and amendments
+
+The ACS schema, prompts, evaluator, methods, reference rules and scenarios are frozen and hashed before benchmark runs. Changes require a dated amendment and a new version string. Amendments v2 to v17 were made on 2026-11-17 to 2026-11-19 before any method was run on a test item; they are disclosed here for transparency. Amendment v18 was made after the primary test results were seen and is disclosed separately. They followed an independent design review (v2) and testbed quality checks (v3, v4).
 
 - **v2.** The reference tolerances moved into a shared policy given to every method. Reviewers had found that the grader's tolerances equalled DriftWatch's defaults, that strategic abstention was unpenalised and that the baselines were under-equipped. The baselines were strengthened, unwarranted-abstention metrics added, and the decision rule moved to a paired bootstrap.
 - **v3.** Counting by request start time rather than completion time, the 1 s reading dropped, and a withdrawal not restored lasting to the window end. Completion-time counting and load-generator starvation had produced spurious one-second peaks, making normal runs ambiguous. The first seven throughput runs became pilot runs, used only for pipeline checks.
@@ -148,13 +152,19 @@ The ACS schema, prompts, evaluator, methods, reference rules and scenarios are f
 - **v8.** `select-v2` added the generic-service-metric criterion (C5), after 4 of 5 development items proved domain-specific or design statements.
 - **v9.** The LATENCY family was added (Pumba netem, `truth` for latency, `lt-s1..s7`, `template-v3`).
 
+- **v10 to v14.** Model plan (one primary model for every LLM method; a local open-weights model as a sensitivity check; the selection models never evaluated), the Su et al. reproduction, the claims A, B and C, tc-netem latency injection (Pumba failed on the current container runtime), and the final ledger-based truth derivation.
+- **v15.** The author audit was applied and the benchmark rebuilt (73 unique quotes; 6 development, 67 test).
+- **v16.** A provider outage (quota or server error) is never scored as a method result: the stage stops without writing a record and resumes later.
+- **v17.** The benchmark and the 63 recordings were frozen with checksums (tag `benchmark-frozen-v1`).
+- **v18 (post-hoc).** After the primary results were seen, a failure analysis was added and one exploratory `translate-v4` stage was declared (Section 7.4). It does not replace the primary result.
+
 The v4 and v6 changes alter references or claims, so we state plainly that they were driven by internal consistency and development checks, not by any scored method result.
 
 ## 6. Threats to Validity
 
 **Construct validity.** The benchmark checks two claim families (throughput, error ratio) against bounds that replace the original numbers, so it tests interpretation of the assumption's form and not the original system. `warranted_status` encodes the author's reference tolerances (120 s, 60 s, 80%). Scenarios sit far from them, and sensitivity re-scoring is reported, but the choice is still the author's. The one-to-one mapping of front-end to catalogue requests is a design assumption, checked per run. Scoring against `warranted_status` rewards the abstention rules the policy states, so results measure agreement with that policy, not with an operator's preferences.
 
-**Internal validity.** One author built the pipeline, adaptation rules, scenarios and reference rules, and there is no independent annotator. Ground truth comes from load-generator records and not from labels, but the rules that turn records into references are the author's. Screening is single-pass by an LLM, so prevalence and selection inherit its errors, and the author's audit of 50 screened items covers only part of the sample. Template and prompt authors know the testbed; the development split limits this but does not remove it. Protocol amendments v2 to v4 occurred after the design was first written, though before any method was scored. Repeated runs share one testbed and one laptop. Error types for RQ3 are coded by the author.
+**Internal validity.** One author built the pipeline, adaptation rules, scenarios and reference rules, and there is no independent annotator. Ground truth comes from load-generator records and not from labels, but the rules that turn records into references are the author's. Screening is single-pass by an LLM, so prevalence and selection inherit its errors, and the author's audit of 88 candidate quotes covers only part of the sample and showed low to moderate agreement with the selection models. Template and prompt authors know the testbed; the development split limits this but does not remove it. Protocol amendments v2 to v4 occurred after the design was first written, though before any method was scored. Repeated runs share one testbed and one laptop. Error types for RQ3 are coded by the author.
 
 **External validity.** There is one benchmark application (Sock Shop), synthetic constant-rate load, and few runtime families. Real workloads, noisy baselines, other metrics and other observability stacks are untested. The corpus is limited to ADRs with open licences in Su et al.'s frame, which is subject to survivorship and documentation-quality bias. The human review step of the product is not evaluated, so we make no claim about end-to-end user benefit, and no user study is reported.
 
@@ -162,7 +172,46 @@ The v4 and v6 changes alter references or claims, so we state plainly that they 
 
 ## 7. Results
 
-*[Placeholder. RQ1 prevalence and funnel; RQ2 primary comparison with coverage; secondary metrics and per-scenario breakdown; ablations; RQ3 failure analysis; RQ4 model sensitivity; policy-sensitivity re-scoring.]*
+All numbers in this section come from the frozen primary stage (`results/main`, `translate-v3`, primary model `gemini-3.1-flash-lite`, canonical-bound condition) on the 67 test items and 63 recorded runs (3 repetitions of 21 scenarios). 1,266 cases per method are scorable. Intervals are 95 percent clustered bootstrap intervals. [RESULT: the llm-direct, varied-wording, no-bound, repeatability and llama stages are pending and will be added here.]
+
+### 7.1 Primary comparison (RQ2, Claim A)
+
+| Method | Decisive error | 95% CI | Coverage | Accuracy | Macro-F1 | Unwarranted abstention |
+|---|---|---|---|---|---|---|
+| `template` (reference) | 0.01 | [0.00, 0.01] | 0.69 | 1.00 | 1.00 | 0.00 |
+| `driftwatch` | 0.16 | [0.13, 0.19] | 0.30 | 0.52 | 0.52 | 0.63 |
+| `llm-promql` | 0.33 | [0.33, 0.34] | 0.72 | 0.56 | 0.54 | 0.30 |
+| `su2026-static` | 0.67 | [0.66, 0.68] | 0.46 | 0.32 | 0.28 | 0.55 |
+
+Against the reproduction of Su et al., DriftWatch makes far fewer wrong decisive statements (paired difference in decisive error -0.51, interval [-0.54, -0.48]) and is more accurate (+0.20, [+0.14, +0.27]). Against the alert-rule baseline `llm-promql`, DriftWatch's decisive error is lower by 0.17 ([-0.20, -0.14]), but its coverage is 0.42 lower. The decision rule of Section 5.7 allows a coverage loss of at most 0.10, so we report this as a **trade-off, not an improvement**: DriftWatch answers less often and is wrong much less often when it answers, and its overall accuracy is not distinguishable from `llm-promql` (-0.04, [-0.10, +0.03]). The deterministic `template` is nearly perfect when the bound is stated canonically, as the protocol predicted, so it is a ceiling for the evaluation step and not a method DriftWatch is expected to beat.
+
+### 7.2 Where the evaluator helps (ablations)
+
+| Variant | Decisive error | Missed violations (of 603) |
+|---|---|---|
+| `driftwatch` | 0.16 | 0 |
+| `-no-persist` (any violating step contradicts) | 0.22 | 0 |
+| `-no-fresh` (no staleness or coverage checks) | 0.33 | 15 |
+| `-no-scope` (system-wide sum) | 0.53 | 0 |
+
+Each ablation increases decisive error, with paired differences of -0.05 [-0.10, -0.01] (persistence), -0.16 [-0.19, -0.14] (freshness and coverage) and -0.36 [-0.42, -0.32] (scope) in favour of the full method. The ablations share DriftWatch's interpretations, so they isolate the evaluation step. Removing the scope check hurts most, because wrong-environment load is then read as if it were production load.
+
+### 7.3 Provider cost and privacy bookkeeping (Claim C, partial)
+
+Interpretation is a one-off cost: DriftWatch used 72 model calls (about 82,000 tokens) for 67 assumptions, `llm-promql` 67 calls (about 35,000 tokens) and the Su et al. reproduction 67 calls (about 139,000 tokens); the evaluation of every case afterwards is local and free. [RESULT: prompt-content audit, verdict flip rate, detection latency]
+
+### 7.4 Failure analysis (RQ3) and an exploratory fix
+
+DriftWatch's translation step declined (`checkable=false`) on 41 of the 67 test items and produced no invalid specification. Those 41 items account for 789 of the 1,266 scorable cases and explain the low coverage and the high unwarranted abstention. The breakdown is in the table below.
+
+| Cause | Items | Notes |
+|---|---|---|
+| First-reply refusal despite an operator reading | 37 | The model called the ADR wording qualitative. A single-reader look suggests that 13 to 16 of these are design or internal-component statements for which refusing is understandable, which is a weakness of item selection (Section 5.8). [RESULT: author coding of all 37] |
+| Misleading repair message (errors family) | 4 | The model first used the histogram base name with an error-ratio aggregation, the validator rejected it, and the repair message listed only the quantile aggregation, after which the model concluded that no error metric exists. The metric catalogue itself was correct. |
+
+All 63 wrong decisive answers by DriftWatch come from the 21 specifications that chose a 300 s rate window and from a single scenario, `lt-s4` (a latency violation during a telemetry outage): the long window stretches a short visible violation until it looks persistent, whereas the 60 s windows returned the correct UNCERTAIN. On the 26 items that were translated, DriftWatch has decisive error 0.16 at coverage 0.81, `llm-promql` 0.33 at 0.90 and `template` 0.00 at 0.67 (post-hoc, and dependent on which items were translated).
+
+Because these failures were found after the test results were seen, we declared one exploratory `translate-v4` stage (protocol v18): the operator's reading takes precedence over vague ADR wording, the repair message lists metrics that suit the requested aggregation, and the request counter is named explicitly. It is tuned on the 6 development items only, frozen by commit, and run once on the test items, and it is always reported as post-hoc and never in place of the primary result. [RESULT: translate-v4 on the test items]
 
 ## 8. Discussion
 
