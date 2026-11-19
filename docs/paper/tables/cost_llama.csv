@@ -1,0 +1,5 @@
+Method,One-off calls,Per-assessment calls,Tokens,Calls/cycle
+driftwatch,111,0,131596,0
+driftwatch-no-fresh,0,0,0,0
+driftwatch-no-persist,0,0,0,0
+driftwatch-no-scope,0,0,0,0

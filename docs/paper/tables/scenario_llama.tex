@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{Accuracy (\%) per scenario kind (llama); n in parentheses.}
+\label{tab:scenario_llama}
+\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+Method & normal & sustained & brief & outage+violation & wrong scope & stale & early violation \\
+\midrule
+driftwatch & 0 (201) & 6 (201) & 0 (60) & 94 (201) & 0 (201) & 94 (201) & 6 (201) \\
+driftwatch-no-fresh & 0 (201) & 6 (201) & 0 (60) & 94 (201) & 0 (201) & 94 (201) & 6 (201) \\
+driftwatch-no-persist & 0 (201) & 6 (201) & 0 (60) & 94 (201) & 0 (201) & 94 (201) & 6 (201) \\
+driftwatch-no-scope & 4 (201) & 1 (201) & 15 (60) & 94 (201) & 4 (201) & 94 (201) & 1 (201) \\
+\bottomrule
+\end{tabular}
+\end{table}

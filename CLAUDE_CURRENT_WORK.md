@@ -1,6 +1,6 @@
 # Claude current work
 
-**Last updated:** 19 November 2026, 5:00 PM (India time)
+**Last updated:** 19 November 2026, 5:20 PM (India time)
 **Git branch:** `dev`, pushed to your private GitHub repo. The benchmark is frozen and tagged `benchmark-frozen-v1`.
 
 ---
@@ -109,6 +109,9 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ## 2b. ✅ DONE TODAY (19 Nov), newest first
 
+- [x] **Analysis pipeline dry-run works** (scores, tables, privacy audit; latency analysis running): preliminary tables are in `docs/paper/tables/` and will be regenerated when all stages finish.
+- [x] **Local llama 8B result (RQ4):** only 4 of 67 translations were valid (42 invalid, 21 not checkable), so coverage is 7%. Honest finding: a small local model cannot do the translation. This also limits the app's **private mode**, which uses a local model. Written into the paper (Section 7.3b).
+- [x] **Privacy audit (preliminary):** DriftWatch, llm-promql and Su et al. sent 0 runtime values to the AI; llm-direct sent 90,518 so far (290 calls). Final after the direct stage ends.
 - [x] **RQ1 prevalence computed** (zero calls): 292 of 697 screened ADRs (41.9%, repository-clustered 95% interval 35.4-48.2%) contain a verified runtime assumption. In the paper (Section 7.0 and abstract).
 - [x] **Five arXiv references verified** and the related-work wording corrected (Sonnet web agent).
 - [x] **Abstract updated** with the primary-stage numbers.

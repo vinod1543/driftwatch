@@ -204,6 +204,10 @@ Each ablation increases decisive error, with paired differences of -0.05 [-0.10,
 
 Interpretation is a one-off cost: DriftWatch used 72 model calls (about 82,000 tokens) for 67 assumptions, `llm-promql` 67 calls (about 35,000 tokens) and the Su et al. reproduction 67 calls (about 139,000 tokens); the evaluation of every case afterwards is local and free. [RESULT: prompt-content audit, verdict flip rate, detection latency]
 
+### 7.3b Open-weights sensitivity (RQ4, partial)
+
+To test whether the result depends on the model, we repeated the DriftWatch interpretation with a local open-weights model (Llama 3.1 8B, run on the author's laptop, no data leaves the machine) on the same 67 assumptions. Only 4 of 67 translations produced a valid specification; 42 were invalid (for example malformed JSON or a persistence longer than the lookback, which the validator rejects) and 21 were declined as not checkable. Coverage was therefore 0.07 and the unwarranted abstention 0.93. The evaluation step is unchanged, so the deterministic checks stay safe: a failed translation produces UNCERTAIN, not a wrong verdict. The result shows that, at this model size, the translation step is the limiting factor, and it bears on the privacy claim: a fully local setup is only useful if a sufficiently capable local model is available. [RESULT: second cloud model, pending]
+
 ### 7.4 Failure analysis (RQ3) and an exploratory fix
 
 DriftWatch's translation step declined (`checkable=false`) on 41 of the 67 test items and produced no invalid specification. Those 41 items account for 789 of the 1,266 scorable cases and explain the low coverage and the high unwarranted abstention. The breakdown is in the table below.
