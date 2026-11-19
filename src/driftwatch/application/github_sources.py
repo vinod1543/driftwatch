@@ -9,8 +9,9 @@ chooses which ones to track (which creates a runtime assumption).
 
 from __future__ import annotations
 
+import time
 import uuid
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from typing import Callable
 
 from pydantic import BaseModel, Field
@@ -24,6 +25,7 @@ from .models import GitHubAdrDocument, GitHubRepository, iso, utcnow
 from .runtime_checks import RuntimeCheckError, RuntimeNotFound, default_llm
 
 CACHE_SIZE = 256
+AI_CALLS_PER_MINUTE = 30
 
 
 class RepoInput(BaseModel):
@@ -63,11 +65,24 @@ class GitHubSources:
         # (kind, blob sha, prompt version) -> result; blob SHAs are content hashes, so a
         # changed ADR always misses the cache. Bounded to avoid unbounded growth.
         self._cache: OrderedDict[tuple[str, str, str], dict] = OrderedDict()
+        self.clock = time.monotonic
+        self._ai_calls: deque[float] = deque()
+
+    def _throttle(self) -> None:
+        """Limit model calls (cache misses) per minute so a click-happy UI cannot burn the quota."""
+
+        now = self.clock()
+        while self._ai_calls and now - self._ai_calls[0] > 60.0:
+            self._ai_calls.popleft()
+        if len(self._ai_calls) >= AI_CALLS_PER_MINUTE:
+            raise RuntimeCheckError("too many AI requests in the last minute; wait a moment and retry")
+        self._ai_calls.append(now)
 
     def _cached(self, key: tuple[str, str, str], compute) -> dict:
         if key in self._cache:
             self._cache.move_to_end(key)
             return {**self._cache[key], "cached": True}
+        self._throttle()
         result = compute()
         self._cache[key] = result
         if len(self._cache) > CACHE_SIZE:

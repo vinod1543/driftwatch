@@ -127,6 +127,24 @@ class GitHubAppTests(unittest.TestCase):
         self.assertEqual(recs[0]["kind"], "ADR_CHANGED")
         self.assertIn("f9e8d7c6b5", recs[0]["action"])
 
+    def test_model_calls_are_rate_limited_per_minute(self):
+        from types import SimpleNamespace
+
+        from driftwatch.application import github_sources as gs
+        from driftwatch.application.runtime_checks import RuntimeCheckError
+
+        store = SimpleNamespace(engine=None, settings=SimpleNamespace(workspace_id="w"))
+        sources = gs.GitHubSources(store, github=FakeGitHub, llm=ScriptedLLM)
+        now = [0.0]
+        sources.clock = lambda: now[0]
+        for i in range(gs.AI_CALLS_PER_MINUTE):
+            sources._cached(("x", str(i), "v"), lambda: {})
+        with self.assertRaises(RuntimeCheckError):
+            sources._cached(("x", "over", "v"), lambda: {})
+        sources._cached(("x", "0", "v"), lambda: {})   # cache hits never count
+        now[0] = 61.0                                   # a minute later the window has cleared
+        sources._cached(("x", "later", "v"), lambda: {})
+
     def test_unchanged_adr_is_not_sent_to_the_llm_twice(self):
         repo = self.client.post("/api/v1/github/repositories", headers=self.h, json={"repository": "acme/shop"}).json()
         doc = self.client.get(f"/api/v1/github/repositories/{repo['id']}/adrs", headers=self.h).json()["items"][0]

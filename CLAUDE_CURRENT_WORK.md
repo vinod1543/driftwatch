@@ -1,6 +1,6 @@
 # Claude current work
 
-**Last updated:** 19 November 2026, 4:20 PM (India time)
+**Last updated:** 19 November 2026, 4:45 PM (India time)
 **Git branch:** `dev`, pushed to your private GitHub repo. The benchmark is frozen and tagged `benchmark-frozen-v1`.
 
 ---
@@ -27,7 +27,7 @@ These are my honest estimates, weighted by how much work each part is. The bigge
 
 | Part | Done | What is left |
 |---|---|---|
-| Backend (FastAPI, scheduler, jobs, bearer auth) | 95% | Rate-limit AI extract calls |
+| Backend (FastAPI, scheduler, jobs, bearer auth, AI call rate limit) | 97% | Nothing important |
 | Database (PostgreSQL, migrations 0001-0006) | 100% | A unique constraint on spec versions (low priority) |
 | Frontend (all screens) | 85% | Click through every screen once more, especially recommendations, report and private mode |
 | Integrations (GitHub, Prometheus, AI fallback chain) | 90% | Email/Slack were cut on purpose |
@@ -109,6 +109,8 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ## 2b. ✅ DONE TODAY (19 Nov), newest first
 
+- [x] **Rate limit on AI extract/infer calls** (30 per minute, cache hits free) with a test; the review item is closed (16:40).
+- [x] **Paper Discussion and Conclusion drafted** on the primary stage (16:35); other stages marked pending.
 - [x] **translate-v4 code written and tested** (16:15, Opus high): `translate_v4`, `driftwatch-v4`, 14 new tests, 189 tests pass. translate-v3 is unchanged (hash-tested), so the frozen results still replay. Still to do: tune on the 6 dev items with Gemini (needs quota, tomorrow), freeze, one run on test items.
 - [x] **Su et al. dev check rerun on Groq** (16:00): plumbing works (126 cases, one judge call per assumption). Dev only, not a result.
 - [x] **Paper draft updated** (16:00): results of the main stage, audit section, amendments v10-v18 and the failure analysis are now in `docs/paper/DRAFT.md`. Other stages are marked pending.
@@ -192,7 +194,7 @@ The application **is connected to the engine** and uses the same code as the exp
 
 ## 4c. 🔍 Code review (18 Nov)
 
-12 findings from an independent review. The serious ones are fixed (wrong error label showing 0%, infinite latency counted as "no data", freshness failing open, transport errors crashing, scoring mismatched cases) with regression tests. **Deferred (low):** rate-limiting AI extract calls, and a unique constraint on spec versions.
+12 findings from an independent review. The serious ones are fixed (wrong error label showing 0%, infinite latency counted as "no data", freshness failing open, transport errors crashing, scoring mismatched cases) with regression tests. **Deferred (low):** a unique constraint on spec versions. (Rate-limiting of AI extract calls was done on 19 Nov.)
 
 ---
 
