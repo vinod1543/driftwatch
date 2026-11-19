@@ -90,7 +90,7 @@ Gemini gives 500 calls a day, and the quota resets about **1:30 PM India time**.
 
 ### Also pending
 - [ ] Rerun the Su et al. baseline dev check (the plumbing check; uses Groq).
-- [ ] **Blind re-audit** of the audit sheet 14 or more days after 19 Nov (test-retest agreement). Needs you again.
+- [ ] **Blind re-audit of all 88 rows** on or after **3 December 2026** (14 days after 19 Nov), about 45 minutes, answered in chat. Command: `python scripts/research/score_audit.py --retest OUT` makes the reshuffled blind sheet; then `--compare` scores agreement with your first answers.
 - [ ] Write the paper's results section after the experiment (Sonnet writes, you review). Put a preprint on arXiv (free). Submit to the IEEE venue your guide recommends.
 - [ ] **FYP report:** wait until your guide shares the sample report book. I will not write it before that.
 - [ ] **App polish:** click through every screen once more in a browser, a demo script (`docs/DEMO.md` exists), screenshots for the report.
