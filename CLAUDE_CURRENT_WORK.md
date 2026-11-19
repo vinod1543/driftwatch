@@ -1,6 +1,6 @@
 # Claude current work
 
-**Last updated:** 19 November 2026, 4:05 PM (India time)
+**Last updated:** 19 November 2026, 4:20 PM (India time)
 **Git branch:** `dev`, pushed to your private GitHub repo. The benchmark is frozen and tagged `benchmark-frozen-v1`.
 
 ---
@@ -109,6 +109,7 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ## 2b. ✅ DONE TODAY (19 Nov), newest first
 
+- [x] **translate-v4 code written and tested** (16:15, Opus high): `translate_v4`, `driftwatch-v4`, 14 new tests, 189 tests pass. translate-v3 is unchanged (hash-tested), so the frozen results still replay. Still to do: tune on the 6 dev items with Gemini (needs quota, tomorrow), freeze, one run on test items.
 - [x] **Su et al. dev check rerun on Groq** (16:00): plumbing works (126 cases, one judge call per assumption). Dev only, not a result.
 - [x] **Paper draft updated** (16:00): results of the main stage, audit section, amendments v10-v18 and the failure analysis are now in `docs/paper/DRAFT.md`. Other stages are marked pending.
 - [x] **Failure-analysis script** `scripts/research/failure_analysis.py` (zero calls) and the 41-item refusal list `results/main/refusals.csv`.
@@ -157,7 +158,7 @@ Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Each
 
 ### Also pending
 - [ ] Your coding of the 37 refused items for the paper (RQ3): `results/main/refusals.csv`, about 25 minutes.
-- [ ] Write the `translate-v4` prompt changes and tune them on the 6 dev items only, then freeze (protocol v18).
+- [ ] Tune `translate-v4` on the 6 dev items only with Gemini (about 48 calls), then freeze it by commit (protocol v18). The code exists.
 - [ ] **Blind re-audit of all 88 rows** on or after **3 December 2026** (14 days after 19 Nov), about 45 minutes, answered in chat. Command: `python scripts/research/score_audit.py --retest OUT`, then `--compare`.
 - [ ] Write the paper's results section, then put a preprint on arXiv (free). Submit to the IEEE venue your guide recommends.
 - [ ] **FYP report:** wait until your guide shares the sample report book.
