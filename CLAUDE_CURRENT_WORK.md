@@ -5,6 +5,41 @@
 
 ---
 
+## 0. 📊 Progress (my estimate, 19 Nov 2026)
+
+These are my honest estimates, weighted by how much work each part is. The biggest remaining piece is the experiment itself.
+
+### Research and paper: about 55% done, about 45% left
+
+| Part | Weight | Done | What is left |
+|---|---|---|---|
+| Idea, literature, novelty gap | 5% | 100% | Nothing |
+| Experiment rules (protocol v17) | 5% | 100% | Nothing |
+| Benchmark and human audit | 10% | 95% | Re-audit from 3 Dec (about 45 min) |
+| Test app and 63 recordings | 15% | 100% | Nothing |
+| Methods and competitors in code | 15% | 95% | Rerun the Su et al. dev check |
+| **Run the experiments** (main, direct, varied, no-bound, repeat, llama) | 25% | **5%** | Everything except a part of llama: about 1,300 Gemini calls over 3-5 days |
+| Analysis: scores, tables, graphs, comparisons | 10% | 10% | Tools exist, but there are no real results yet |
+| Write the paper | 10% | 25% | Draft and verified references exist. Results, discussion and limitations need real numbers. |
+| Submit (arXiv, IEEE venue) | 5% | 0% | Needs your guide's venue answer |
+
+### Application: about 85% done, about 15% left
+
+| Part | Done | What is left |
+|---|---|---|
+| Backend (FastAPI, scheduler, jobs, bearer auth) | 95% | Rate-limit AI extract calls |
+| Database (PostgreSQL, migrations 0001-0006) | 100% | A unique constraint on spec versions (low priority) |
+| Frontend (all screens) | 85% | Click through every screen once more, especially recommendations, report and private mode |
+| Integrations (GitHub, Prometheus, AI fallback chain) | 90% | Email/Slack were cut on purpose |
+| Wiring and deployment (Docker Compose, monitor service, CI) | 90% | A full clean-machine run |
+| Demo, screenshots, runbook | 60% | Rehearse the demo, take screenshots for the report |
+
+### FYP report: 0%. On hold until your guide shares the sample report book.
+
+**Overall:** the research is the larger and riskier part, with about 45% left. The application is mostly finished. The next 3-5 days of Gemini runs decide most of what is left.
+
+---
+
 ## 1. What are we building? (the big picture)
 
 **The project:** DriftWatch, your final-year project. It also produces the research paper.
