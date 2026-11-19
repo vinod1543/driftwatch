@@ -134,7 +134,6 @@ The application **is connected to the engine** and uses the same code as the exp
 | Message "start" to begin the main experiment | **You** | After 1:30 PM |
 | Which IEEE venue, and whether Scopus or UGC-CARE indexing is needed | **Your guide** | Ask when you can (the message is in the chat) |
 | Sample FYP report book | **Your guide** | Before I write the FYP report |
-| Claude weekly limit reset | Anthropic | About 4:30 PM today (as of the last check, 40% used) |
 
 ---
 
