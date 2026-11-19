@@ -1,7 +1,9 @@
 """Run the benchmark: python scripts/research/run_benchmark.py --items <jsonl> --out <dir>
 
   --runs      glob of scenario run dirs (default testbed/runs/tp-*)
-  --methods   comma list (default: all); see driftwatch.experiment.methods
+  --methods   comma list (default: all of ALL_METHODS + su2026-static); see
+              driftwatch.experiment.methods. Post-hoc V4_METHODS (driftwatch-v4)
+              run only when named explicitly.
   --replay    serve LLM calls only from <out>/llm-recordings.jsonl (offline rerun)
 Requires the testbed's Prometheus to be running (it holds the evidence).
 """
@@ -22,7 +24,7 @@ try:  # load API keys from the project .env safely (never via shell `source`)
 except ImportError:
     pass
 
-from driftwatch.experiment.methods import ALL_METHODS, ProviderUnavailable, Template  # noqa: E402
+from driftwatch.experiment.methods import ALL_METHODS, V4_METHODS, ProviderUnavailable, Template  # noqa: E402
 from driftwatch.experiment.policy import SENSITIVITY  # noqa: E402
 from driftwatch.experiment.runner import Run, load_items, run_benchmark, target_scopes  # noqa: E402
 from driftwatch.runtime.llm import OpenAICompatibleClient, ReplayClient  # noqa: E402
@@ -68,7 +70,8 @@ def main() -> int:
     recordings = args.out / "llm-recordings.jsonl"
     client = None
     names = [n.strip() for n in args.methods.split(",") if n.strip()]
-    if any(n == "su2026-static" or not issubclass(ALL_METHODS[n], Template) for n in names):
+    registry = {**ALL_METHODS, **V4_METHODS}  # defaults above still come from ALL_METHODS only
+    if any(n == "su2026-static" or not issubclass(registry[n], Template) for n in names):
         if args.replay:
             import os
 
@@ -81,7 +84,7 @@ def main() -> int:
         if name == "su2026-static":
             methods.append(su_method(source, catalog, client, items))
             continue
-        cls = ALL_METHODS[name]
+        cls = registry[name]
         methods.append(cls(source, catalog) if cls is Template else cls(source, catalog, client))
     runs = [Run(p) for p in sorted(ROOT.glob(args.runs)) if (p / "manifest.json").exists()]
     if args.first_repetition:  # protocol-v10 budget rule for per-assessment methods

@@ -11,6 +11,9 @@ receive the same assumption text, operator context and metric catalogue.
   template              deterministic template -> same evaluator
   llm-promql            LLM writes raw PromQL + bound; naive any-breach rule
   llm-direct            LLM judges from a per-service evidence table
+
+  driftwatch-v4         post-hoc exploratory (protocol-v18): translate-v4 -> same
+                        evaluator. Registered in V4_METHODS only, never a default.
 """
 
 from __future__ import annotations
@@ -25,7 +28,13 @@ from ..runtime.acs import AssumptionCheckSpec, SpecError
 from ..runtime.evaluator import MetricsSource, QueryError, evaluate
 from ..runtime.llm import ChatClient, LLMError, Message
 from ..runtime.template_baseline import translate_template
-from ..runtime.translator import TranslationStatus, extract_json, render_catalog, translate
+from ..runtime.translator import (
+    TranslationStatus,
+    extract_json,
+    render_catalog,
+    translate,
+    translate_v4,
+)
 
 
 class ProviderUnavailable(RuntimeError):
@@ -142,6 +151,26 @@ def ablation(name: str, **overrides: Any) -> type[DriftWatch]:
 DriftWatchNoFresh = ablation("driftwatch-no-fresh", no_freshness=True)
 DriftWatchNoScope = ablation("driftwatch-no-scope", drop_scope=True)
 DriftWatchNoPersist = ablation("driftwatch-no-persist", persistence_seconds=0)
+
+
+class DriftWatchV4(DriftWatch):
+    """Post-hoc exploratory variant (protocol-v18): translate-v4, same evaluator."""
+
+    name = "driftwatch-v4"
+    interpretation_key = "driftwatch-v4"  # never reuse driftwatch (v3) interpretations
+
+    def interpret(self, item: Item) -> dict[str, Any]:
+        result = translate_v4(
+            self.client,
+            assumption_id=item.assumption_id,
+            assumption_text=item.text,
+            catalog=self.catalog,
+            context=item.context,
+            max_repairs=self.max_repairs,
+        )
+        if result.status == TranslationStatus.PROVIDER_ERROR:
+            raise ProviderUnavailable(result.reason)
+        return result.to_dict()
 
 
 class Template(SpecMethod):
@@ -304,6 +333,8 @@ ALL_METHODS = {
     cls.name: cls
     for cls in (DriftWatch, DriftWatchNoFresh, DriftWatchNoScope, DriftWatchNoPersist, Template, LLMPromQL, LLMDirect)
 }
+# Post-hoc exploratory methods: selectable by name, never part of the default list.
+V4_METHODS = {cls.name: cls for cls in (DriftWatchV4,)}
 
 
 def dumps(obj: Any) -> str:
