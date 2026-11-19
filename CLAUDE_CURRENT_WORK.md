@@ -1,6 +1,6 @@
 # Claude current work
 
-**Last updated:** 19 November 2026, 4:45 PM (India time)
+**Last updated:** 19 November 2026, 5:00 PM (India time)
 **Git branch:** `dev`, pushed to your private GitHub repo. The benchmark is frozen and tagged `benchmark-frozen-v1`.
 
 ---
@@ -109,6 +109,9 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ## 2b. ✅ DONE TODAY (19 Nov), newest first
 
+- [x] **RQ1 prevalence computed** (zero calls): 292 of 697 screened ADRs (41.9%, repository-clustered 95% interval 35.4-48.2%) contain a verified runtime assumption. In the paper (Section 7.0 and abstract).
+- [x] **Five arXiv references verified** and the related-work wording corrected (Sonnet web agent).
+- [x] **Abstract updated** with the primary-stage numbers.
 - [x] **Rate limit on AI extract/infer calls** (30 per minute, cache hits free) with a test; the review item is closed (16:40).
 - [x] **Paper Discussion and Conclusion drafted** on the primary stage (16:35); other stages marked pending.
 - [x] **translate-v4 code written and tested** (16:15, Opus high): `translate_v4`, `driftwatch-v4`, 14 new tests, 189 tests pass. translate-v3 is unchanged (hash-tested), so the frozen results still replay. Still to do: tune on the 6 dev items with Gemini (needs quota, tomorrow), freeze, one run on test items.
