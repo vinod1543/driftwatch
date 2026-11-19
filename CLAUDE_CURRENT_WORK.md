@@ -1,7 +1,7 @@
 # Claude current work
 
-**Last updated:** 18 November 2026, about 11:40 AM (India time)
-**Git branch:** `dev`. Everything up to here is committed and safe.
+**Last updated:** 19 November 2026, about 7:30 AM (India time)
+**Git branch:** `dev`, pushed to your private GitHub repo. The benchmark is frozen and tagged `benchmark-frozen-v1`.
 
 ---
 
@@ -20,11 +20,11 @@
 **Why the paper is new:** a 2026 paper by Su et al. (ICSA 2026, which won an award) checked ADRs by reading **code only**. Its authors wrote that this fails for decisions about deployment and runtime behaviour. **We check those exact assumptions using live runtime data.** Nobody has done that combination with a properly graded test.
 
 **How we prove it works:**
-1. We take **real assumptions** from real ADRs on GitHub (Su et al.'s 105 projects).
+1. We take **real assumptions** from real ADRs on GitHub (Su et al.'s dataset: 697 openly licensed ADRs screened).
 2. We run them on a **test application** (Sock Shop) on your laptop.
 3. We create situations on purpose: normal traffic, overload, missing data, wrong environment.
 4. We already know the correct answer for each situation, because we caused it.
-5. We compare DriftWatch against 3 simpler methods and score everyone the same way.
+5. We compare DriftWatch against simpler methods and a reproduction of Su et al., and score everyone the same way.
 
 ---
 
@@ -39,147 +39,102 @@ Three test conditions:
 
 Why: a dry run on the 5 dev items showed the template is perfect once the limit is written tidily, so "DriftWatch beats the template" cannot be the claim. We found this **before** any real result, and it is logged.
 
-## 2. ✅ Done (complete)
+## 2. ✅ DONE
 
-### Planning and research
-- [x] Read all of Codex's earlier work and found its weak points (the plan was too big, novelty was unclear, there was no research data).
-- [x] Searched the literature (34 searches) and found which ideas are already taken by other papers.
-- [x] Read the Su et al. paper in full, which gives us our "gap" with exact quotes.
-- [x] Wrote the new strategy: `docs/planning/RESEARCH_STRATEGY_REVIEW_2026-11-17.md`.
-- [x] Recorded the decision (free LLMs allowed, scope reduced): `docs/planning/DECISION_LOG.md`.
-- [x] Wrote the **experiment rules before seeing any results**, which makes the paper defensible: `docs/research/EVALUATION_PROTOCOL.md`.
-- [x] Had Fable (the strongest model) review the design, then fixed every problem it found (protocol version 2).
+### Research
+- [x] Read Codex's earlier work, found its weak points, wrote the new strategy (`docs/planning/RESEARCH_STRATEGY_REVIEW_2026-11-17.md`).
+- [x] Literature scan: nobody combines ADR assumptions + executable checks + runtime evidence. Su et al. (ICSA 2026) is the closest, and we reproduce it as a baseline.
+- [x] Experiment rules written **before any results**: `docs/research/EVALUATION_PROTOCOL.md`, now at **v17**. Every change is dated and made before any test result.
+- [x] Three paper claims fixed (v13): **A** beat a code-only judge on runtime assumptions; **B** trustworthy with missing or stale data; **C** private, repeatable and cheap.
 
-### Data
-- [x] Downloaded Su et al.'s dataset legally (CC BY 4.0 licence): `data/external/su2026/`.
-- [x] Downloaded **840 real ADR files** from GitHub, pinned to exact versions.
-- [x] Kept only the **697 openly licensed** ADRs for AI processing.
+### Data and benchmark (all frozen)
+- [x] 840 real ADRs downloaded (pinned versions); **697** openly licensed ones kept.
+- [x] **Screening done: 697 of 697.** 1,438 candidate assumptions; 651 ADRs have at least one.
+- [x] **Two-model filter done** (OpenAI gpt-oss + Alibaba Qwen): 214 judged, 89 accepted by both.
+- [x] **Your human audit done** (all 88 rows, 19 Nov). Agreement with the AI models was low to moderate (kappa 0.16-0.52). I report this honestly. 12 items you rejected were removed.
+- [x] **Final benchmark: 73 assumptions = 67 test + 6 development** (test: 41 latency, 20 traffic, 6 errors). The errors family is small, so its results are labelled exploratory.
+- [x] **Frozen** (protocol v17) with checksums, and tagged on GitHub.
 
-### Code (the DriftWatch method)
-- [x] **The check format (ACS):** a precise, machine-checkable form of an assumption (metric, service, environment, limit, time window).
-- [x] **The LLM translator:** turns an English assumption into a check. It rejects made-up metrics, and it can answer "not checkable".
-- [x] **The evaluator:** gives SUPPORTED / CONTRADICTED / UNCERTAIN with a reason ("stale data", "no data", "wrong scope"...).
-- [x] **Error-rate checks:** for assumptions like "errors stay under 1%".
-- [x] **Connections to free AI models:** Gemini, Groq (OpenAI's gpt-oss and Alibaba's Qwen), Ollama. Every AI call is recorded, so experiments can be replayed without the internet.
+### Testbed and recordings
+- [x] Sock Shop in Docker (production + staging copies), Prometheus, k6 load, a scenario controller.
+- [x] **Latency injection** works (tc netem, because Pumba does not work with Docker 29).
+- [x] **All 63 official recordings finished 19 Nov 2:46 AM and validated** (3 families x 7 scenarios x 3 repeats). 3 bad runs were thrown out and redone.
+- [x] Pilot runs of all 3 families gave their designed answers.
 
-### Testbed (the test app on your laptop)
-- [x] Sock Shop (a well-known research app) running in Docker, as a production copy plus a staging copy.
-- [x] Prometheus collecting the metrics.
-- [x] k6 generating exact amounts of traffic.
-- [x] A scenario controller that can cut off monitoring data while the app keeps running, which simulates real outages.
-- [x] Found and fixed 3 real bugs using live data (missing service names, a hidden request counter, rate smoothing that hid outages).
-
-### Experiment machinery
-- [x] **Correct-answer calculator:** works out the right answer from k6's own records, never from DriftWatch, so we never mark our own homework.
-- [x] **3 competitor methods:** a keyword template, an LLM writing Prometheus alert rules, and an LLM judging the data directly.
-- [x] **3 "remove one part" versions of DriftWatch (ablations)**, to show which parts matter.
-- [x] **Scoring:** error rate, coverage, a penalty for lazy "uncertain" answers, and statistical confidence intervals.
-- [x] **About 40 automated tests**, all passing.
+### Code
+- [x] DriftWatch engine: check format (ACS), LLM translator, deterministic evaluator (SUPPORTED / CONTRADICTED / UNCERTAIN with reasons).
+- [x] Competitors: keyword template, LLM alert rule, LLM direct judge, and Su et al. (2026) reproduced. Plus 3 "remove one part" versions of DriftWatch.
+- [x] Correct-answer calculator from k6's own records (DriftWatch never grades itself).
+- [x] Scoring, tables, privacy audit, repeatability and detection-latency tools, and a one-command experiment driver (`run_experiment.py`).
+- [x] **runner-v2 (19 Nov, protocol v16):** if Gemini runs out of quota, the run **stops without saving** and resumes later, so a quota error is never scored as a method failure. Half-written lines are skipped on resume.
+- [x] Dev trial on the 6 dev items (not a test result): the pipeline works on the real recordings. The template baseline is 99% correct with a clear limit. The small llama 8B model fails most translations, which is an honest "weaker model" result.
+- [x] 170+ automated tests pass; CI passes on GitHub.
 
 ---
 
-## 3. 🟡 Partially done (in progress) - updated 19 Nov 2026, 01:50
+## 3. 🟡 RUNNING NOW
 
-- [x] **Screening ADRs for assumptions: DONE.** 697 of 697 screened (1,438 candidate assumptions, 651 ADRs have at least one).
-- [x] **Two-model filter (OpenAI gpt-oss + Alibaba Qwen): DONE.** 214 candidates judged. 89 accepted by both models, 85 unique after removing duplicates; 53 + 5 disagreements go to your audit.
-- [x] **Benchmark list built:** 85 assumptions = 80 test items (49 latency, 24 traffic, 7 errors) + 5 development items.
-- [x] **Traffic, error and latency pilot runs verified:** all give their designed answers.
-- [x] Dev dry run of the whole pipeline on real pilot data (caught and fixed 4 bugs).
-- [x] **Latency injection fixed** (Pumba did not work with Docker 29; replaced by tc netem) and verified.
-- [ ] **OFFICIAL repetitions (now recording):** 63 runs needed (21 scenarios x 3). 56 valid so far (traffic 21/21, errors 21/21, latency 14/21). About 1 hour left. Log: `artifacts/official-batch.log`.
-- [ ] **Human audit of the AI's choices:** waiting for you (88 rows, 5 questions each, answered in chat). Then I score agreement.
+- [ ] **Local llama test** on all 67 test items (the "does it work with a small open model" check). Started 19 Nov 7:12 AM, about 2 hours (llama takes about 1 minute per call on your laptop). It needs no Gemini quota. **Keep the laptop awake and plugged in until about 9:15 AM.** Output: `results/llama/`.
 
 ---
 
-## 4. ⬜ Not done yet (future work, in order)
+## 4. ⬜ NOT DONE YET (in order)
 
-### Next 1–2 days
-- [ ] Finish the official recording (about 1 hour).
-- [ ] **You:** answer the audit (88 rows); I score it.
-- [ ] Freeze the benchmark and the protocol, then run the full experiment.
+### Next: the main Gemini experiment (3-5 days, about 1,200-1,400 calls)
+Gemini gives 500 calls a day, and the quota resets about **1:30 PM India time**. Send me "start" after that. Stages (each resumes where it stopped):
+- [ ] Day 1: **main** (DriftWatch, rivals, Su et al.), then start **direct**
+- [ ] Day 2: finish **direct**
+- [ ] Day 3: **varied** wording + **no-bound** conditions
+- [ ] Day 4: **repeat** (3 fresh runs to measure flip rate)
+- [ ] Day 5: spare time for reruns, then **analyze** (scores, tables, graphs, privacy audit, detection latency)
 
-### After that (about 1 week)
-- [ ] **Run the full experiment:** every method on every assumption in every scenario.
-- [ ] Run the extra tests: stricter and looser rules, and a version with no threshold given.
-- [ ] Score everything and make the tables and graphs.
-
-### Then (about 2–4 weeks)
-- [ ] Write the paper (Sonnet writes, you review).
-- [ ] Put a preprint on arXiv (free).
-- [ ] Submit to the IEEE venue your guide recommends.
-- [ ] FYP report and demo (dashboard showing assumptions and their status).
+### Also pending
+- [ ] Rerun the Su et al. baseline dev check (the plumbing check; uses Groq).
+- [ ] **Blind re-audit** of the audit sheet 14 or more days after 19 Nov (test-retest agreement). Needs you again.
+- [ ] Write the paper's results section after the experiment (Sonnet writes, you review). Put a preprint on arXiv (free). Submit to the IEEE venue your guide recommends.
+- [ ] **FYP report:** wait until your guide shares the sample report book. I will not write it before that.
+- [ ] **App polish:** click through every screen once more in a browser, a demo script (`docs/DEMO.md` exists), screenshots for the report.
 
 ---
 
-## 4b. 🖥️ The APPLICATION (backend + frontend for the FYP demo): core done, polish left
+## 4b. 🖥️ The APPLICATION (backend + frontend for the FYP demo)
 
-There are two separate things:
-- **The research engine** (`src/driftwatch/runtime`, `experiment`): the brain. It is mostly done and is what the paper needs.
-- **The application** (website plus server): what you demo for the FYP. Only partly built, and **not yet connected to the engine**.
+The application **is connected to the engine** and uses the same code as the experiment, so the demo and the paper match.
 
 | Part | Status |
 |---|---|
-| Backend: FastAPI server, PostgreSQL, background jobs, scheduler | ✅ Built earlier by Codex, works |
-| Frontend: "Runtime assumptions" tab: dashboard, alerts, add form, AI-draft/approve/evaluate, history | ✅ Built (17 Nov); build passes. Not yet clicked through in a browser |
-| Backend API and database tables for ADRs, assumptions, checks, verdicts | ✅ Done (17 Nov): `/api/v1/runtime/*`, migration 0004, tested |
-| Screen: add an assumption (from an ADR) | ✅ Done |
-| Screen: review, edit, approve the check | ✅ Done |
-| Connect Prometheus; monitor runs checks automatically | ✅ Monitor service in Docker Compose; verified live: it evaluated a check against the testbed by itself |
-| Dashboard: each assumption ✅/❌/❓ with reason and history | ✅ Done |
-| In-app alerts when an assumption breaks | ✅ Done (backend and UI) |
-| GitHub App, vector search, email/Slack, recommendations | ✂️ Cut on purpose (future work in the FYP report) |
-
-**Still to do for the app:** click through in a browser; show the AI draft live (needs Gemini quota); a demo script; screenshots for the report.
-
-**Original plan:** about 3–4 sessions, in parallel with the experiment runs:
-1. Backend API and tables.
-2. Frontend screens.
-3. Scheduler wired to Prometheus.
-4. Alerts and a full demo on Sock Shop.
-
-The app reuses the same engine code, so the demo and the paper match.
+| Backend: FastAPI, PostgreSQL (migrations 0001-0006), background jobs, scheduler | ✅ Built, tested |
+| Frontend "Runtime assumptions" tab: dashboard, alerts, add, AI draft/approve/evaluate, history | ✅ Built; GitHub and runtime screens browser-tested on a real repo |
+| Prometheus connection; monitor service runs checks automatically | ✅ Verified live: the monitor flipped verdicts during overload and outage scenarios |
+| **Real GitHub connection:** connect, sync (NEW/CHANGED/DELETED), extract, track | ✅ Browser-tested end to end on `Abelaa/pcmt` |
+| **Implied assumptions**, anchored to ADR passages, with human confirmation | ✅ Built and browser-tested |
+| **AI fallback chain** (Gemini, then Groq, then local Ollama) | ✅ Built and tested (the app only, never the experiment) |
+| **Recommendations** (rule-based, cite the evidence, include early warning) | ✅ Built, tested, in UI |
+| **Schedule per check** (minute / hour / day / week) | ✅ Built, tested, in UI |
+| **Private mode** (local AI only) and a "what is sent to AI" card | ✅ Built, tested, in UI |
+| **Early warning** ("limit reached in about N days") | ✅ Built (product only, no research claim) |
+| **ADR-change watch** (hourly re-sync, "re-confirm" recommendation) | ✅ Built and tested |
+| **Evidence report** (downloadable) | ✅ Built |
+| **Private GitHub backup** | ✅ Done: https://github.com/vinod1543/driftwatch |
+| Email/Slack alerts, GitHub App, vector search | ✂️ Cut on purpose (future work) |
 
 ---
 
+## 4c. 🔍 Code review (18 Nov)
 
-## 4c. 🆕 Decided 18 Nov: latency + recommendations + AI fallback + real GitHub
+12 findings from an independent review. The serious ones are fixed (wrong error label showing 0%, infinite latency counted as "no data", freshness failing open, transport errors crashing, scoring mismatched cases) with regression tests. **Deferred (low):** rate-limiting AI extract calls, and a unique constraint on spec versions.
 
-| Feature | Status |
-|---|---|
-| **AI fallback chain** (Gemini → Groq → local Ollama Llama 3.1 8B), app only | ✅ Built and tested |
-| **Recommendations**: rule-based, cite the real evidence, never claim the decision is wrong | ✅ Backend and UI built (UI not yet browser-tested) |
-| **GitHub connection**: connect → sync (NEW/CHANGED/DELETED) → extract → Track | ✅ **Browser-tested end to end on the real repo `Abelaa/pcmt`** (7 ADRs, 4 verified assumptions with line links) |
-| Shared assumption extractor (research and app use the identical prompt) | ✅ Proven byte-identical |
-| **Implied (inferred) assumptions**, anchored to verified ADR passages, with human confirmation | ✅ Browser-tested on a real ADR (found "2 CPU cores suffice for the traffic") |
-| Model plan for the experiment (protocol v10): Gemini Flash-Lite main, local Llama 3.1 8B check, Groq excluded | ✅ Decided |
-| **Latency family**: slowdown injection on the testbed | 🟡 Answer key, controller delay action, 7 scenario files and template support are done (protocol v9). ⬜ After 1:25 PM: add the staging front-end, test the delay, record the pilot runs |
-| Optional: a GitHub token makes it faster (`DRIFTWATCH_GITHUB_TOKEN`, read-only) | You create it later (2 min) |
+---
 
-## 4d. 🔍 Code review (18 Nov)
-
-12 findings from an independent review. **The serious ones are fixed** (a wrong error label silently showing 0% errors, infinite latency counted as "no data", freshness failing open, transport errors crashing instead of falling back, scoring comparing mismatched cases), with regression tests. **Deferred (low):** caching or rate-limiting of AI extract calls, and a unique constraint on spec versions.
-
-
-## 4e. 🆕 Product features added 18 Nov (late morning)
-
-| Feature | Status |
-|---|---|
-| ⏱️ Schedule per check: every minute / hour / day / week (migration 0006) | ✅ Built, tested, in UI |
-| 🔒 Private mode (local AI only) and a "what DriftWatch sends to AI" card | ✅ Built, tested, in UI |
-| 📈 Early warning: "limit reached in ~N days" from the daily-peak trend, shown as a badge plus a sparkline (product only, no research claim) | ✅ Built, tested, in UI |
-| 🔄 Hourly GitHub re-sync: if a tracked assumption's source ADR changes or is deleted, a "re-confirm" recommendation appears | ✅ Built and tested |
-| Live proof: the monitor flipped ✅/❌/❓ correctly while the testbed ran overload and outage scenarios | ✅ Observed in the browser |
-| Research claims fixed (protocol v13): A (beat Su et al. on runtime), B (trustworthy with bad data), C (private, repeatable, cheap) | ✅ Tools ready: privacy audit, flip-rate, detection latency, tables |
-| Su et al. (2026) method reproduced as a baseline (protocol v12) | ✅ Built; dev check reruns when Groq is free |
-
-## 5. ⏳ Waiting on
+## 5. ⏳ WAITING ON
 
 | What | Who | When |
 |---|---|---|
-| Gemini daily limit reset | Google | Tomorrow at about 1:30 PM India time |
+| Gemini daily quota reset | Google | **Today about 1:30 PM India time** |
+| Message "start" to begin the main experiment | **You** | After 1:30 PM |
 | Which IEEE venue, and whether Scopus or UGC-CARE indexing is needed | **Your guide** | Ask when you can (the message is in the chat) |
-| Audit sheet | **You** | After I send it (tomorrow) |
-| Claude weekly limit | Anthropic | Resets tomorrow at 4:30 PM (40% used, fine) |
+| Sample FYP report book | **Your guide** | Before I write the FYP report |
+| Claude weekly limit reset | Anthropic | About 4:30 PM today (as of the last check, 40% used) |
 
 ---
 
@@ -189,12 +144,18 @@ The app reuses the same engine code, so the demo and the paper match.
 |---|---|
 | `CLAUDE_CURRENT_WORK.md` | **This file:** where we are |
 | `docs/planning/RESEARCH_STRATEGY_REVIEW_2026-11-17.md` | The plan and why |
-| `docs/research/EVALUATION_PROTOCOL.md` | The experiment rules (frozen) |
+| `docs/research/EVALUATION_PROTOCOL.md` | The experiment rules (v17, frozen) |
+| `docs/research/AUDIT_GUIDE.md` | How the human audit works |
+| `docs/paper/DRAFT.md` | The paper draft (results are placeholders) |
+| `docs/DEMO.md` | Live demo runbook |
 | `src/driftwatch/runtime/` | DriftWatch's method (check format, translator, evaluator) |
 | `src/driftwatch/experiment/` | Correct answers, competitor methods, scoring |
-| `testbed/` | The test app, traffic scenarios, controller |
-| `scripts/research/` | Scripts that download, screen, select and run everything |
-| `data/` | The datasets (the raw ADR text stays on your laptop, not in Git) |
+| `src/driftwatch/application/` | The app's backend services |
+| `web/src/` | The app's frontend |
+| `testbed/` | The test app, traffic scenarios, controller, recordings |
+| `scripts/research/` | Scripts that download, screen, select, run and score everything |
+| `data/benchmark/` | The frozen benchmark, audit sheet and audit report |
+| `results/` | Experiment outputs (created as stages run) |
 
 ---
 
@@ -205,3 +166,5 @@ The app reuses the same engine code, so the demo and the paper match.
 3. The experiment rules are written down **before** we see results. Any change is logged with a date.
 4. AI agreement is never presented as human agreement.
 5. Everything is reproducible: pinned versions, recorded AI calls, one command per step.
+6. Provider errors (quota, outages) are never scored as method failures.
+7. Never print or source secrets from `.env`.
