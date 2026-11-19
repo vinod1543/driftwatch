@@ -89,6 +89,7 @@ function PrivacyCard({ api }: { api: Api }) {
       <h4>Sent to the AI</h4><ul>{p.sent_to_llm.map((x, i) => <li key={i}>{x}</li>)}</ul>
       <h4>Never sent</h4><ul className="rt-never">{p.never_sent_to_llm.map((x, i) => <li key={i}><span aria-hidden="true">{"✓"} </span>{x} <em>(never sent)</em></li>)}</ul>
       <p><strong>Access:</strong> {p.access}</p>
+      {p.private_mode && <p className="status">Small local models often fail to draft a valid check (in our tests an 8B model drafted 4 of 67). When that happens DriftWatch says UNCERTAIN instead of guessing, and you can write the check yourself.</p>}
     </>}
   </details>;
 }
