@@ -164,11 +164,15 @@ class Run:
 def _done(path: Path, key_fields: Sequence[str]) -> set[tuple]:
     if not path.exists():
         return set()
-    return {
-        tuple(json.loads(line)[k] for k in key_fields)
-        for line in path.open(encoding="utf-8")
-        if line.strip()
-    }
+    done = set()
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            try:
+                record = json.loads(line)
+                done.add(tuple(record[k] for k in key_fields))
+            except (ValueError, KeyError):  # torn last line after a hard stop: redo that case
+                continue
+    return done
 
 
 def run_benchmark(
@@ -190,9 +194,11 @@ def run_benchmark(
     interpretations: dict[tuple[str, str], dict] = {}
     if interp_path.exists():
         for line in interp_path.open(encoding="utf-8"):
-            if line.strip():
+            try:
                 record = json.loads(line)
                 interpretations[(record["method"], record["assumption_id"])] = record["state"]
+            except (ValueError, KeyError):  # torn last line: that interpretation is redone
+                continue
     done = _done(results_path, ("method", "assumption_id", "run_id"))
     skipped: set[str] = set()
     case_cache: dict[tuple[str, str], object] = {}
