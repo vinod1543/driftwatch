@@ -1,0 +1,269 @@
+{
+  "driftwatch": {
+    "cases": 1407,
+    "scored": 1266,
+    "ambiguous": 141,
+    "decisive": 84,
+    "coverage": 0.06635071090047394,
+    "decisive_error": 0.7142857142857143,
+    "accuracy": 0.3175355450236967,
+    "macro_f1": 0.19201271979049758,
+    "missed_violations": 0,
+    "violated_cases": 603,
+    "unwarranted_abstention": 0.9305555555555556,
+    "abstention_precision": null,
+    "abstention_recall": 0.0,
+    "failure_rate": 0.933649289099526,
+    "decisive_error_ci": [
+      0.7142857142857143,
+      0.7142857142857143
+    ],
+    "coverage_ci": [
+      0.016548463356973995,
+      0.13238770685579196
+    ],
+    "confusion": {
+      "SUPPORTED": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 36,
+        "UNCERTAIN": 426
+      },
+      "CONTRADICTED": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 24,
+        "UNCERTAIN": 378
+      },
+      "UNCERTAIN": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 24,
+        "UNCERTAIN": 378
+      },
+      "AMBIGUOUS": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 0,
+        "UNCERTAIN": 141
+      }
+    }
+  },
+  "driftwatch-no-fresh": {
+    "cases": 1407,
+    "scored": 1266,
+    "ambiguous": 141,
+    "decisive": 84,
+    "coverage": 0.06635071090047394,
+    "decisive_error": 0.7142857142857143,
+    "accuracy": 0.3175355450236967,
+    "macro_f1": 0.19201271979049758,
+    "missed_violations": 0,
+    "violated_cases": 603,
+    "unwarranted_abstention": 0.9305555555555556,
+    "abstention_precision": null,
+    "abstention_recall": 0.0,
+    "failure_rate": 0.933649289099526,
+    "decisive_error_ci": [
+      0.7142857142857143,
+      0.7142857142857143
+    ],
+    "coverage_ci": [
+      0.016548463356973995,
+      0.13238770685579196
+    ],
+    "confusion": {
+      "SUPPORTED": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 36,
+        "UNCERTAIN": 426
+      },
+      "CONTRADICTED": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 24,
+        "UNCERTAIN": 378
+      },
+      "UNCERTAIN": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 24,
+        "UNCERTAIN": 378
+      },
+      "AMBIGUOUS": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 0,
+        "UNCERTAIN": 141
+      }
+    }
+  },
+  "driftwatch-no-persist": {
+    "cases": 1407,
+    "scored": 1266,
+    "ambiguous": 141,
+    "decisive": 84,
+    "coverage": 0.06635071090047394,
+    "decisive_error": 0.7142857142857143,
+    "accuracy": 0.3175355450236967,
+    "macro_f1": 0.19201271979049758,
+    "missed_violations": 0,
+    "violated_cases": 603,
+    "unwarranted_abstention": 0.9305555555555556,
+    "abstention_precision": null,
+    "abstention_recall": 0.0,
+    "failure_rate": 0.933649289099526,
+    "decisive_error_ci": [
+      0.7142857142857143,
+      0.7142857142857143
+    ],
+    "coverage_ci": [
+      0.016548463356973995,
+      0.13238770685579196
+    ],
+    "confusion": {
+      "SUPPORTED": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 36,
+        "UNCERTAIN": 426
+      },
+      "CONTRADICTED": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 24,
+        "UNCERTAIN": 378
+      },
+      "UNCERTAIN": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 24,
+        "UNCERTAIN": 378
+      },
+      "AMBIGUOUS": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 0,
+        "UNCERTAIN": 141
+      }
+    }
+  },
+  "driftwatch-no-scope": {
+    "cases": 1407,
+    "scored": 1266,
+    "ambiguous": 141,
+    "decisive": 84,
+    "coverage": 0.06635071090047394,
+    "decisive_error": 0.6071428571428571,
+    "accuracy": 0.3246445497630332,
+    "macro_f1": 0.20366416245537125,
+    "missed_violations": 18,
+    "violated_cases": 603,
+    "unwarranted_abstention": 0.9305555555555556,
+    "abstention_precision": null,
+    "abstention_recall": 0.0,
+    "failure_rate": 0.933649289099526,
+    "decisive_error_ci": [
+      0.5714285714285714,
+      0.7142857142857143
+    ],
+    "coverage_ci": [
+      0.016548463356973995,
+      0.13238770685579196
+    ],
+    "confusion": {
+      "SUPPORTED": {
+        "SUPPORTED": 27,
+        "CONTRADICTED": 9,
+        "UNCERTAIN": 426
+      },
+      "CONTRADICTED": {
+        "SUPPORTED": 18,
+        "CONTRADICTED": 6,
+        "UNCERTAIN": 378
+      },
+      "UNCERTAIN": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 24,
+        "UNCERTAIN": 378
+      },
+      "AMBIGUOUS": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 0,
+        "UNCERTAIN": 141
+      }
+    }
+  },
+  "paired": {
+    "driftwatch-no-fresh": {
+      "decisive_error": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "unwarranted_abstention": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "accuracy": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "driftwatch-no-persist": {
+      "decisive_error": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "unwarranted_abstention": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "accuracy": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "driftwatch-no-scope": {
+      "decisive_error": [
+        0.1071428571428572,
+        0.0,
+        0.1428571428571429
+      ],
+      "unwarranted_abstention": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "accuracy": [
+        -0.007109004739336511,
+        -0.016393442622950782,
+        0.0
+      ]
+    }
+  },
+  "llm_cost": {
+    "driftwatch": {
+      "interpretation_calls": 111,
+      "assessment_calls": 0,
+      "tokens": 131596,
+      "assessments": 1407,
+      "calls_per_further_cycle": 0
+    },
+    "driftwatch-no-fresh": {
+      "interpretation_calls": 0,
+      "assessment_calls": 0,
+      "tokens": 0,
+      "assessments": 1407,
+      "calls_per_further_cycle": 0
+    },
+    "driftwatch-no-scope": {
+      "interpretation_calls": 0,
+      "assessment_calls": 0,
+      "tokens": 0,
+      "assessments": 1407,
+      "calls_per_further_cycle": 0
+    },
+    "driftwatch-no-persist": {
+      "interpretation_calls": 0,
+      "assessment_calls": 0,
+      "tokens": 0,
+      "assessments": 1407,
+      "calls_per_further_cycle": 0
+    }
+  }
+}

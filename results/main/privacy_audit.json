@@ -1,0 +1,22 @@
+{
+  "driftwatch": {
+    "calls": 72,
+    "prompts_with_runtime_values": 0,
+    "runtime_values_sent": 0
+  },
+  "llm-direct": {
+    "calls": 290,
+    "prompts_with_runtime_values": 290,
+    "runtime_values_sent": 90518
+  },
+  "llm-promql": {
+    "calls": 67,
+    "prompts_with_runtime_values": 0,
+    "runtime_values_sent": 0
+  },
+  "su2026-static": {
+    "calls": 67,
+    "prompts_with_runtime_values": 0,
+    "runtime_values_sent": 0
+  }
+}
