@@ -173,15 +173,15 @@ Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Each
 | Day | Date | Status | What | Calls |
 |---|---|---|---|---|
 | 1 | 19 Nov | ✅ **Complete** | main done, direct 290 of 469 | ~400 |
-| 2 | 20 Nov | ✅ **Complete** | direct, varied and nobound all finished | ~270-330 |
+| 2 | 20 Nov | ✅ **Complete** | direct, varied and nobound all finished | ~450 |
 | 3 | 21 Nov | ⬜ Left | repeatability test; start translate-v4 tuning on dev items | ~270 + ~48 |
-| 4 | 22 Nov | ⬜ Left | repeatability test, start translate-v4 on dev items | ~270 + ~48 |
-| 5 | 23 Nov | ⬜ Left | translate-v4: one frozen run on test items (context and no-bound) | ~134-268 |
-| 6 | 24 Nov | ⬜ Left | analysis: scores, tables, graphs, privacy audit, detection latency, v4 vs frozen | 0 |
+| 4 | 22 Nov | ⬜ Left | translate-v4: finish dev tuning, freeze by commit, one run on test items (context and no-bound) | ~134-268 |
+| 5 | 23 Nov | ⬜ Left | analysis: scores, tables, graphs, privacy audit, detection latency, v4 vs frozen | 0 |
+| 6 | 24 Nov | ⬜ Spare | spare day for quota hits or reruns; start the results section | 0 |
 
-**Days complete: 2 of 6. Days left: 4 (days 3-6). Nobound finished a day early, so day 3 is the repeatability test plus the start of translate-v4, and the plan may finish a day early (about 23 Nov).**
+**Days complete: 2 of 6. Days left: 4 (days 3-6). Nobound finished a day early, so day 3 is the repeatability test plus the start of translate-v4, and results are ready about 23 Nov, a day earlier than the old plan.**
 
-**Results ready to read: about 24 Nov.** Then the paper results section (about 1-2 weeks of writing and review).
+**Results ready to read: about 23 Nov (24 Nov at the latest).** Then the paper results section (about 1-2 weeks of writing and review).
 
 ### Also pending
 - [ ] **RQ3 refusal coding (37 items): two coders disagree, NOT settled (20 Nov, 3:05 PM).** `results/main/refusals.csv` now has two columns: `coderA_user` (34 Y, 3 N: the user states on 20 Nov that these are their own answers; self-reported, and earlier in the session they had said they did not know the items, so the paper should only say what is true) and `coderB_raghini` (13 Y, 24 N; teammate Gampa Raghini). Agreement: 14 of 37 (38%), Cohen's kappa about 0.00, so the coding rule is not yet reliable. Coder A (the user) says "refusal reasonable" for 34; coder B says it was a wrong refusal for 24. Likely cause: my form defined N as "the operator reading already gives a clear limit", and every item has one, so the rule itself is ambiguous. **The paper must NOT claim "34 of 37 reasonable" or any single number yet.** Next: (1) fix the rule (for example: "could a check on the operator's limit test the ADR sentence's claim?") and have 2-3 teammates recode blind; (3) report agreement and the final count. **Opus decision (20 Nov): proceed with round 2.** New form `results/main/refusals_form_v2_for_teammates.md` (step-by-step rule from protocol-v8 criterion C5, model's reason hidden, same numbering). Logged as protocol-v19. Send it to 3-4 teammates; each replies `1Y 2N ... - Name`, blind. The user's round-2 answers are reported separately (not blind). Then compute kappa, raw agreement and Gwet AC1 (to do). Old form: `refusals_form_for_teammates.md`. The 4 repair-message ERRORS items are marked `n/a-after-repair`.
