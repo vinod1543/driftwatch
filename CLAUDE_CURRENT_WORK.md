@@ -1,6 +1,6 @@
 # Claude current work
 
-**Last updated:** 20 November 2026, 3:20 PM (India time)
+**Last updated:** 20 November 2026, 3:12 PM (India time)
 **Git branch:** `dev`, pushed to your private GitHub repo. The benchmark is frozen and tagged `benchmark-frozen-v1`.
 
 ---
@@ -144,12 +144,11 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ---
 
-## 3. 🟡 RUNNING NOW (updated 20 Nov, 3:12 PM India time)
+## 3. 🟢 RUNNING NOW (updated 20 Nov, 3:42 PM India time)
 
-- [ ] **nobound stage started 3:12 PM** (background job `run_experiment.py nobound`, log `../dw_stage_nobound_20nov.log`). About 134 calls. At 3:24 PM: driftwatch 826 of 1,407 cases, 37 of about 67 translation calls done. **Expected finish about 3:45-3:55 PM.** If the laptop is closed earlier, the job just pauses and resumes tomorrow (about half the stage, under 100 calls). If Gemini quota runs out it stops cleanly (exit code 75, nothing wrong saved) and resumes tomorrow after 1:30 PM.
-- **Done today:** direct finished 2:45 PM (469 of 469); varied finished about 3:10 PM (all 6 methods, 1,407 of 1,407 cases each, about 138 calls). Today's calls so far: about 320 of ~500.
-- **After any reboot, start Docker Desktop and the test stack first:** `docker compose -f testbed/sockshop/compose.yaml up -d`.
-- Keep the laptop awake and plugged in until it finishes.
+- [x] **Nothing is running. Day 2 is complete.** All stages for today finished with no quota errors: direct (469 of 469, 2:45 PM), varied (6 methods x 1,407 cases, about 138 calls, 3:10 PM), nobound (6 methods x 1,407 cases, 134 calls, 3:40 PM). Today's Gemini use was about 450 of ~500 calls. You can close the laptop.
+- **Tomorrow (21 Nov), after 1:30 PM:** open the laptop, **start Docker Desktop and the test stack first** (`docker compose -f testbed/sockshop/compose.yaml up -d`), then say "continue". Next stage: repeatability test (about 270 calls, about 1.5-2 h), possibly followed by translate-v4 tuning on the 6 dev items (about 48 calls).
+- Results of main, direct, varied, llama and nobound are all pushed to the private GitHub repo (`dev`).
 
 ---
 
@@ -157,14 +156,14 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Each day: open the laptop, say "continue". Each stage resumes where it stopped.
 
-### Stage checklist (3 of 7 done, 1 in progress, 3 left)
+### Stage checklist (4 of 7 done, 3 left)
 
 | Stage | Status | Detail |
 |---|---|---|
 | main (7 methods) | ✅ Done 19 Nov | 1,407 cases per method |
 | direct (llm-direct judge) | ✅ Done 20 Nov, 2:45 PM | 469 of 469 cases |
 | varied wording | ✅ Done 20 Nov, about 3:10 PM | 6 methods x 1,407 cases, about 138 calls |
-| nobound (no limit given) | 🟡 Started 20 Nov, 3:12 PM | about 134 calls |
+| nobound (no limit given) | ✅ Done 20 Nov, 3:40 PM | 6 methods x 1,407 cases, 134 calls |
 | repeatability (3 fresh runs) | ⬜ Not started | about 270 calls |
 | translate-v4 (tune on 6 dev items, then one frozen test run) | ⬜ Not started | about 48 + 134-268 calls |
 | analysis (scores, tables, graphs) | ⬜ Not started | 0 calls |
@@ -174,23 +173,18 @@ Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Each
 | Day | Date | Status | What | Calls |
 |---|---|---|---|---|
 | 1 | 19 Nov | ✅ **Complete** | main done, direct 290 of 469 | ~400 |
-| 2 | 20 Nov | 🟡 **In progress** | direct and varied finished, nobound running | ~270-330 |
-| 3 | 21 Nov | ⬜ Left | finish nobound (or start it) | ~134 |
+| 2 | 20 Nov | ✅ **Complete** | direct, varied and nobound all finished | ~270-330 |
+| 3 | 21 Nov | ⬜ Left | repeatability test; start translate-v4 tuning on dev items | ~270 + ~48 |
 | 4 | 22 Nov | ⬜ Left | repeatability test, start translate-v4 on dev items | ~270 + ~48 |
 | 5 | 23 Nov | ⬜ Left | translate-v4: one frozen run on test items (context and no-bound) | ~134-268 |
 | 6 | 24 Nov | ⬜ Left | analysis: scores, tables, graphs, privacy audit, detection latency, v4 vs frozen | 0 |
 
-**Days complete: 1 of 6. Day 2 is in progress (nobound running). Days left after today: 4 (days 3-6); if nobound finishes today, day 3 only needs the repeatability test and the whole plan may finish a day early.**
+**Days complete: 2 of 6. Days left: 4 (days 3-6). Nobound finished a day early, so day 3 is the repeatability test plus the start of translate-v4, and the plan may finish a day early (about 23 Nov).**
 
 **Results ready to read: about 24 Nov.** Then the paper results section (about 1-2 weeks of writing and review).
 
 ### Also pending
-- [x] **RQ3 refusal coding, round 2 DONE (20 Nov, 3:20 PM).** 4 coders (Raghini, Naveen, Harsha, Vinod) answered the v2 form (protocol-v19). Saved as columns `r2_*` in `results/main/refusals.csv`; script `scripts/research/refusal_agreement_round2.py`. **Main figure = the 3 teammates only** (Vinod saw the round-1 disagreement, so he is reported separately). Results:
-  - Raw agreement among teammates: **88%**; Gwet AC1 **0.87**; Fleiss kappa **0.30** (kappa is low only because about 95% of answers are Y, the known kappa paradox; report all three). With Vinod included: 91%, AC1 0.90, kappa 0.35. Pairs agree on 31-36 of 37 items.
-  - Teammate majority (ties go to "?"): **35 Y, 1 N, 1 ?**. The one N is **item 12** (all three teammates and Vinod said N: "high traffic" has an operator number). The tie is **item 37**. Vinod round 2: 36 Y, 1 N (item 12); he changed items 10 and 32 from round 1.
-  - Round 1 (old rule) is still reported: 14 of 37 agreement, kappa about 0.00, between Vinod and Raghini.
-  - Caution for the paper: steps 1-3 of the v2 rule lean toward Y, so a reviewer could say the rule favours "refusal reasonable". Say so as a limitation, and report both rounds. The translate-v3 refusals are mostly honest abstentions on non-runtime ADR sentences; the real misses are few (item 12, maybe 37).
-  - RQ3 paragraph written in `docs/paper/DRAFT.md` (Section 7.4) and committed locally (c89f8ec, not pushed). Note: most of `results/` (results.jsonl, summaries, varied, nobound) is still untracked in git, so it is backed up only by OneDrive, not GitHub.
+- [ ] **RQ3 refusal coding (37 items): two coders disagree, NOT settled (20 Nov, 3:05 PM).** `results/main/refusals.csv` now has two columns: `coderA_user` (34 Y, 3 N: the user states on 20 Nov that these are their own answers; self-reported, and earlier in the session they had said they did not know the items, so the paper should only say what is true) and `coderB_raghini` (13 Y, 24 N; teammate Gampa Raghini). Agreement: 14 of 37 (38%), Cohen's kappa about 0.00, so the coding rule is not yet reliable. Coder A (the user) says "refusal reasonable" for 34; coder B says it was a wrong refusal for 24. Likely cause: my form defined N as "the operator reading already gives a clear limit", and every item has one, so the rule itself is ambiguous. **The paper must NOT claim "34 of 37 reasonable" or any single number yet.** Next: (1) fix the rule (for example: "could a check on the operator's limit test the ADR sentence's claim?") and have 2-3 teammates recode blind; (3) report agreement and the final count. **Opus decision (20 Nov): proceed with round 2.** New form `results/main/refusals_form_v2_for_teammates.md` (step-by-step rule from protocol-v8 criterion C5, model's reason hidden, same numbering). Logged as protocol-v19. Send it to 3-4 teammates; each replies `1Y 2N ... - Name`, blind. The user's round-2 answers are reported separately (not blind). Then compute kappa, raw agreement and Gwet AC1 (to do). Old form: `refusals_form_for_teammates.md`. The 4 repair-message ERRORS items are marked `n/a-after-repair`.
 - [ ] Tune `translate-v4` on the 6 dev items only with Gemini (about 48 calls), then freeze it by commit (protocol v18). The code exists.
 - [ ] **Blind re-audit of all 88 rows** on or after **3 December 2026** (14 days after 19 Nov), about 45 minutes, answered in chat. Command: `python scripts/research/score_audit.py --retest OUT`, then `--compare`.
 - [ ] Write the paper's results section, then put a preprint on arXiv (free). Submit to the IEEE venue your guide recommends.
