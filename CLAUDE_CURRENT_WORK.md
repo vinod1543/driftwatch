@@ -1,6 +1,6 @@
 # Claude current work
 
-**Last updated:** 19 November 2026, 5:40 PM (India time)
+**Last updated:** 20 November 2026, 3:20 PM (India time)
 **Git branch:** `dev`, pushed to your private GitHub repo. The benchmark is frozen and tagged `benchmark-frozen-v1`.
 
 ---
@@ -144,29 +144,53 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ---
 
-## 3. 🟡 RUNNING NOW
+## 3. 🟡 RUNNING NOW (updated 20 Nov, 3:12 PM India time)
 
-- [ ] **Nothing is running.** The direct judge stage hit today's Gemini quota and stopped cleanly at 15:25 (exit code 75, nothing wrong saved): **290 of about 470 cases done**. It resumes tomorrow after 1:30 PM with "continue". You can close the laptop.
+- [ ] **nobound stage started 3:12 PM** (background job `run_experiment.py nobound`, log `../dw_stage_nobound_20nov.log`). About 134 calls, expected 15-25 minutes. If Gemini quota runs out it stops cleanly (exit code 75, nothing wrong saved) and resumes tomorrow after 1:30 PM.
+- **Done today:** direct finished 2:45 PM (469 of 469); varied finished about 3:10 PM (all 6 methods, 1,407 of 1,407 cases each, about 138 calls). Today's calls so far: about 320 of ~500.
+- **After any reboot, start Docker Desktop and the test stack first:** `docker compose -f testbed/sockshop/compose.yaml up -d`.
+- Keep the laptop awake and plugged in until it finishes.
 
 ---
 
-## 4. ⬜ NOT DONE YET (in order, with time estimates)
+## 4. 📅 GEMINI STAGES: DONE AND LEFT
 
 Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Each day: open the laptop, say "continue". Each stage resumes where it stopped.
 
-| Day | Date | What | Calls | Time on laptop |
+### Stage checklist (3 of 7 done, 1 in progress, 3 left)
+
+| Stage | Status | Detail |
+|---|---|---|
+| main (7 methods) | ✅ Done 19 Nov | 1,407 cases per method |
+| direct (llm-direct judge) | ✅ Done 20 Nov, 2:45 PM | 469 of 469 cases |
+| varied wording | ✅ Done 20 Nov, about 3:10 PM | 6 methods x 1,407 cases, about 138 calls |
+| nobound (no limit given) | 🟡 Started 20 Nov, 3:12 PM | about 134 calls |
+| repeatability (3 fresh runs) | ⬜ Not started | about 270 calls |
+| translate-v4 (tune on 6 dev items, then one frozen test run) | ⬜ Not started | about 48 + 134-268 calls |
+| analysis (scores, tables, graphs) | ⬜ Not started | 0 calls |
+
+### Day plan
+
+| Day | Date | Status | What | Calls |
 |---|---|---|---|---|
-| 1 | 19 Nov | main (done) + direct, partly | ~270 + ~130 | about 2 h |
-| 2 | 20 Nov | finish direct, start varied | ~340 + ~130 | about 2 h |
-| 3 | 21 Nov | finish varied, nobound | ~70 + ~200 | about 1.5 h |
-| 4 | 22 Nov | repeatability test (3 fresh runs), start translate-v4 on dev items | ~270 + ~48 | about 2 h |
-| 5 | 23 Nov | translate-v4: one frozen run on test items, context and no-bound | ~134-268 | about 1.5 h |
-| 6 | 24 Nov | analysis: scores, tables, graphs, privacy audit, detection latency, v4 vs frozen | 0 | about 1 h |
+| 1 | 19 Nov | ✅ **Complete** | main done, direct 290 of 469 | ~400 |
+| 2 | 20 Nov | 🟡 **In progress** | direct and varied finished, nobound running | ~270-330 |
+| 3 | 21 Nov | ⬜ Left | finish nobound (or start it) | ~134 |
+| 4 | 22 Nov | ⬜ Left | repeatability test, start translate-v4 on dev items | ~270 + ~48 |
+| 5 | 23 Nov | ⬜ Left | translate-v4: one frozen run on test items (context and no-bound) | ~134-268 |
+| 6 | 24 Nov | ⬜ Left | analysis: scores, tables, graphs, privacy audit, detection latency, v4 vs frozen | 0 |
+
+**Days complete: 1 of 6. Day 2 is in progress (nobound running). Days left after today: 4 (days 3-6); if nobound finishes today, day 3 only needs the repeatability test and the whole plan may finish a day early.**
 
 **Results ready to read: about 24 Nov.** Then the paper results section (about 1-2 weeks of writing and review).
 
 ### Also pending
-- [ ] Your coding of the 37 refused items for the paper (RQ3): `results/main/refusals.csv`, about 25 minutes.
+- [x] **RQ3 refusal coding, round 2 DONE (20 Nov, 3:20 PM).** 4 coders (Raghini, Naveen, Harsha, Vinod) answered the v2 form (protocol-v19). Saved as columns `r2_*` in `results/main/refusals.csv`; script `scripts/research/refusal_agreement_round2.py`. **Main figure = the 3 teammates only** (Vinod saw the round-1 disagreement, so he is reported separately). Results:
+  - Raw agreement among teammates: **88%**; Gwet AC1 **0.87**; Fleiss kappa **0.30** (kappa is low only because about 95% of answers are Y, the known kappa paradox; report all three). With Vinod included: 91%, AC1 0.90, kappa 0.35. Pairs agree on 31-36 of 37 items.
+  - Teammate majority (ties go to "?"): **35 Y, 1 N, 1 ?**. The one N is **item 12** (all three teammates and Vinod said N: "high traffic" has an operator number). The tie is **item 37**. Vinod round 2: 36 Y, 1 N (item 12); he changed items 10 and 32 from round 1.
+  - Round 1 (old rule) is still reported: 14 of 37 agreement, kappa about 0.00, between Vinod and Raghini.
+  - Caution for the paper: steps 1-3 of the v2 rule lean toward Y, so a reviewer could say the rule favours "refusal reasonable". Say so as a limitation, and report both rounds. The translate-v3 refusals are mostly honest abstentions on non-runtime ADR sentences; the real misses are few (item 12, maybe 37).
+  - Still to do: write the RQ3 paragraph in `docs/paper/DRAFT.md`; commit these files.
 - [ ] Tune `translate-v4` on the 6 dev items only with Gemini (about 48 calls), then freeze it by commit (protocol v18). The code exists.
 - [ ] **Blind re-audit of all 88 rows** on or after **3 December 2026** (14 days after 19 Nov), about 45 minutes, answered in chat. Command: `python scripts/research/score_audit.py --retest OUT`, then `--compare`.
 - [ ] Write the paper's results section, then put a preprint on arXiv (free). Submit to the IEEE venue your guide recommends.
