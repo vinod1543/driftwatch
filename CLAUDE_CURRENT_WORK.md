@@ -146,7 +146,7 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ## 3. 🟡 RUNNING NOW (updated 20 Nov, 3:12 PM India time)
 
-- [ ] **nobound stage started 3:12 PM** (background job `run_experiment.py nobound`, log `../dw_stage_nobound_20nov.log`). About 134 calls, expected 15-25 minutes. If Gemini quota runs out it stops cleanly (exit code 75, nothing wrong saved) and resumes tomorrow after 1:30 PM.
+- [ ] **nobound stage started 3:12 PM** (background job `run_experiment.py nobound`, log `../dw_stage_nobound_20nov.log`). About 134 calls. At 3:24 PM: driftwatch 826 of 1,407 cases, 37 of about 67 translation calls done. **Expected finish about 3:45-3:55 PM.** If the laptop is closed earlier, the job just pauses and resumes tomorrow (about half the stage, under 100 calls). If Gemini quota runs out it stops cleanly (exit code 75, nothing wrong saved) and resumes tomorrow after 1:30 PM.
 - **Done today:** direct finished 2:45 PM (469 of 469); varied finished about 3:10 PM (all 6 methods, 1,407 of 1,407 cases each, about 138 calls). Today's calls so far: about 320 of ~500.
 - **After any reboot, start Docker Desktop and the test stack first:** `docker compose -f testbed/sockshop/compose.yaml up -d`.
 - Keep the laptop awake and plugged in until it finishes.
@@ -190,7 +190,7 @@ Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Each
   - Teammate majority (ties go to "?"): **35 Y, 1 N, 1 ?**. The one N is **item 12** (all three teammates and Vinod said N: "high traffic" has an operator number). The tie is **item 37**. Vinod round 2: 36 Y, 1 N (item 12); he changed items 10 and 32 from round 1.
   - Round 1 (old rule) is still reported: 14 of 37 agreement, kappa about 0.00, between Vinod and Raghini.
   - Caution for the paper: steps 1-3 of the v2 rule lean toward Y, so a reviewer could say the rule favours "refusal reasonable". Say so as a limitation, and report both rounds. The translate-v3 refusals are mostly honest abstentions on non-runtime ADR sentences; the real misses are few (item 12, maybe 37).
-  - Still to do: write the RQ3 paragraph in `docs/paper/DRAFT.md`; commit these files.
+  - RQ3 paragraph written in `docs/paper/DRAFT.md` (Section 7.4) and committed locally (c89f8ec, not pushed). Note: most of `results/` (results.jsonl, summaries, varied, nobound) is still untracked in git, so it is backed up only by OneDrive, not GitHub.
 - [ ] Tune `translate-v4` on the 6 dev items only with Gemini (about 48 calls), then freeze it by commit (protocol v18). The code exists.
 - [ ] **Blind re-audit of all 88 rows** on or after **3 December 2026** (14 days after 19 Nov), about 45 minutes, answered in chat. Command: `python scripts/research/score_audit.py --retest OUT`, then `--compare`.
 - [ ] Write the paper's results section, then put a preprint on arXiv (free). Submit to the IEEE venue your guide recommends.
