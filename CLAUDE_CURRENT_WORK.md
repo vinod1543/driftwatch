@@ -1,17 +1,17 @@
 # Claude current work
 
-**Last updated:** 21 November 2026, 8:10 PM (India time)
+**Last updated:** 21 November 2026, 7:56 PM (India time)
 **Git branch:** `dev`, pushed to your private GitHub repo. The benchmark is frozen and tagged `benchmark-frozen-v1`.
 
 ---
 
 ## 0. 📍 WHERE WE ARE (read this first; 21 Nov 2026, 7:50 PM)
 
-**One line:** every Gemini experiment stage is finished except the translate-v4 test run. translate-v4 was checked on the 6 dev items and frozen (21 Nov, 8:05 PM). Nothing is running now. Next: run v4 once on the 67 test items (about 70 calls per condition), then analysis.
+**One line:** every Gemini experiment stage is finished except the translate-v4 test run. translate-v4 was checked on the 6 dev items and frozen (21 Nov, 7:55 PM). Nothing is running now. Next: run v4 once on the 67 test items (about 70 calls per condition), then analysis.
 
 | Question | Answer |
 |---|---|
-| Is anything running now? | **No.** You can close the laptop. |
+| Is anything running now? | **Yes (from 7:56 PM): the translate-v4 test run.** Keep the laptop awake until it finishes (about 20-30 min). |
 | Gemini stages done | **5 of 7:** main, direct, varied, nobound, repeatability (plus the local llama run) |
 | Gemini stages left | **2:** translate-v4 (dev trial done, frozen; one test run left) and the analysis (0 calls) |
 | Gemini days used | Day 1 (19 Nov), day 2 (20 Nov), day 3 (21 Nov) |
@@ -163,7 +163,7 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ## 2c. ✅ DONE 20-21 NOV, newest first
 
-- [x] **21 Nov, 8:05 PM: translate-v4 dev trial done and v4 FROZEN (protocol-v20).** Ran translate-v3 and translate-v4 side by side on the 6 dev items only (12 Gemini calls, `results/v4-dev-r1`). v3 built a check on 2 of 6 items; **v4 built a check on 3 of 6** (coverage 0.24 -> 0.37, decisive error 0.11 -> 0.07; only 114 cases, so no inference). The 3 items v4 still declines look like non-runtime sentences (my reading, not human-coded), so **I changed nothing in the prompt** (no tuning on 6 items, which avoids overfitting). Next: one run on the 67 test items (`driftwatch-v4` only, 2 conditions, about 70 calls each), labelled post-hoc and exploratory.
+- [x] **21 Nov, 7:55 PM: translate-v4 dev trial done and v4 FROZEN (protocol-v20).** Ran translate-v3 and translate-v4 side by side on the 6 dev items only (12 Gemini calls, `results/v4-dev-r1`). v3 built a check on 2 of 6 items; **v4 built a check on 3 of 6** (coverage 0.24 -> 0.37, decisive error 0.11 -> 0.07; only 114 cases, so no inference). The 3 items v4 still declines look like non-runtime sentences (my reading, not human-coded), so **I changed nothing in the prompt** (no tuning on 6 items, which avoids overfitting). Next: one run on the 67 test items (`driftwatch-v4` only, 2 conditions, about 70 calls each), labelled post-hoc and exploratory.
 - [x] **21 Nov, 7:39 PM: repeatability stage finished** (3 fresh runs x 140 cases x 2 methods, 240 calls). Result on 10 fixed items (70 cases per method): **DriftWatch changed verdict on 5 of 70 (7.1%); the direct judge on 0 of 70 (0%).** All 5 DriftWatch flips come from ONE item (`A77a24247e2`): in one run the translation failed (UNCERTAIN), in the other two it built a check. So we **cannot claim DriftWatch is more repeatable** than the direct judge; the paper must say so (the benefit is auditability, privacy and wrong-answer rate). Files: `results/repeatability.json`, `results/repeat-k1..k3`.
 - [x] **21 Nov: Gemini returned HTTP 503 twice** (6:14 and 6:32 PM): Google-side overload, not our quota. The runner stopped cleanly each time, nothing wrong was saved, and a retry at 7:15 PM worked.
 - [x] **20 Nov, 3:40 PM: nobound stage finished** (6 methods x 1,407 cases, 134 calls).
@@ -174,9 +174,10 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ---
 
-## 3. 🟢 RUNNING NOW
+## 3. 🟡 RUNNING NOW (21 Nov, 7:56 PM)
 
-**Nothing is running (21 Nov, 7:50 PM).** After any reboot, start Docker Desktop and the test stack before any stage: `docker compose -f testbed/sockshop/compose.yaml up -d`.
+- [ ] **translate-v4 test run started about 7:56 PM** (background job, log `../dw_v4_21nov.log`). `driftwatch-v4` only, on the 67 test items, two conditions one after the other: normal (`results/v4-main`, about 70 calls) then no-limit (`results/v4-nobound`, about 70 calls). Expected 20-30 minutes. Post-hoc and exploratory (protocol-v18, v20); translate-v3 stays the primary result. If Gemini returns a 503 or runs out of quota it stops cleanly; rerun the same two commands (see the log) to resume. Keep the laptop awake and plugged in until it finishes.
+- After any reboot, start Docker Desktop and the test stack first: `docker compose -f testbed/sockshop/compose.yaml up -d`.
 
 ---
 
@@ -193,7 +194,7 @@ Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Say 
 | varied wording | ✅ Done 20 Nov, 3:10 PM | 6 methods x 1,407 cases, about 138 calls |
 | nobound (no limit given) | ✅ Done 20 Nov, 3:40 PM | 6 methods x 1,407 cases, 134 calls |
 | repeatability (3 fresh runs) | ✅ Done 21 Nov, 7:39 PM | 240 calls; DriftWatch flips 7.1%, direct judge 0% |
-| translate-v4 (tune on 6 dev items, then one frozen test run) | 🟡 Dev trial done and frozen 21 Nov, 8:05 PM; test run not started | dev used 12 calls; test run about 134-268 calls |
+| translate-v4 (tune on 6 dev items, then one frozen test run) | 🟡 Dev trial done and frozen 21 Nov, 7:55 PM; test run started 7:56 PM | dev used 12 calls; test run about 134-268 calls |
 | analysis (scores, tables, graphs) | ⬜ Not started | 0 calls |
 
 ### Day plan
