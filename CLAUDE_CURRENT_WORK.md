@@ -1,6 +1,6 @@
 # Claude current work
 
-**Last updated:** 21 November 2026, 10:50 PM (India time)
+**Last updated:** 21 November 2026, 11:29 PM (India time)
 **Git branch:** `dev`, pushed to your private GitHub repo. The benchmark is frozen and tagged `benchmark-frozen-v1`.
 
 ---
@@ -163,6 +163,7 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ## 2c. ✅ DONE 20-21 NOV, newest first
 
+- [x] **21 Nov, late: Codex review verified by Fable and applied** (commit 8a0539b). All 4 Codex claims right: 7.2b now uses the 201 shared cases (DriftWatch 21 wrong, direct 12, llm-promql 116); latency renamed "time to first CONTRADICTED" and not ranked; 7.5 explains the 7 misses (3,600 s window); 7.6 error sources fixed; 4 short recordings noted in threats. **Open:** runner crash-recovery bug (no saved result affected) waits for your OK (about 20 min). Codex reviewer prompt given in chat.
 - [x] **21 Nov, 10:50 PM: results section of `docs/paper/DRAFT.md` drafted** (7.1 adds the direct judge, new 7.2b degraded telemetry, 7.3 privacy/cost/repeatability/latency, 7.5 varied and no-bound, 7.6 translate-v4; discussion and conclusion markers resolved). Honest findings written in: the direct judge is more accurate than DriftWatch; repeatability is not better (7.1% vs 0%); v4 is a trade-off. New number computed: v4 vs v3 paired difference in decisive error -0.06 [-0.10, -0.02].
 - [x] **21 Nov, 10:35 PM: analysis run finished** (`run_experiment.py analyze`, exit 0, no errors, 0 Gemini calls). Scored main, varied, nobound, llama; regenerated all tables in `docs/paper/tables/`; privacy audit; detection latency. v4 tables added as `*_v4-main` and `*_v4-nobound` (exploratory).
   - **Main (translate-v3, 1,266 scored cases):** DriftWatch coverage 30%, decisive error 16%, accuracy 52%. No-scope ablation: error 53%. No-fresh: 33%. No-persist: 22%. Template: coverage 69%, error 1%. llm-promql: coverage 72%, error 33%. su2026-static: error 67%. Direct judge (422 cases): coverage 64%, error 10%, accuracy 86%.
