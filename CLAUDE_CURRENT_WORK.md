@@ -1,6 +1,6 @@
 # Claude current work
 
-**Last updated:** 22 November 2026, 10:48 PM (India time)
+**Last updated:** 21 November 2026, 10:50 PM (India time)
 **Git branch:** `dev`, pushed to your private GitHub repo. The benchmark is frozen and tagged `benchmark-frozen-v1`.
 
 ---
@@ -31,7 +31,7 @@
 | Methods and competitors in code | 15% | 95% | Rerun the Su et al. dev check |
 | **Run the experiments** | 25% | **100%** | Nothing (all stages finished 21 Nov) |
 | Analysis: scores, tables, graphs | 10% | **90%** | Graphs (optional); read the tables into the paper |
-| Write the paper | 10% | **65%** | Results sections 7.1-7.6 drafted 22 Nov. Left: abstract and introduction numbers, second-model result, a figure or two, a careful read-through, and your decision on the AI-assistance disclosure |
+| Write the paper | 10% | **65%** | Results sections 7.1-7.6 drafted 21 Nov, 10:50 PM. Left: abstract and introduction numbers, second-model result, a figure or two, a careful read-through, and your decision on the AI-assistance disclosure |
 | Submit (arXiv, IEEE venue) | 5% | 0% | Needs your guide's venue answer |
 
 ### Application: about 85% done, about 15% left
@@ -163,7 +163,7 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ## 2c. ✅ DONE 20-21 NOV, newest first
 
-- [x] **22 Nov: results section of `docs/paper/DRAFT.md` drafted** (7.1 adds the direct judge, new 7.2b degraded telemetry, 7.3 privacy/cost/repeatability/latency, 7.5 varied and no-bound, 7.6 translate-v4; discussion and conclusion markers resolved). Honest findings written in: the direct judge is more accurate than DriftWatch; repeatability is not better (7.1% vs 0%); v4 is a trade-off. New number computed: v4 vs v3 paired difference in decisive error -0.06 [-0.10, -0.02].
+- [x] **21 Nov, 10:50 PM: results section of `docs/paper/DRAFT.md` drafted** (7.1 adds the direct judge, new 7.2b degraded telemetry, 7.3 privacy/cost/repeatability/latency, 7.5 varied and no-bound, 7.6 translate-v4; discussion and conclusion markers resolved). Honest findings written in: the direct judge is more accurate than DriftWatch; repeatability is not better (7.1% vs 0%); v4 is a trade-off. New number computed: v4 vs v3 paired difference in decisive error -0.06 [-0.10, -0.02].
 - [x] **21 Nov, 10:35 PM: analysis run finished** (`run_experiment.py analyze`, exit 0, no errors, 0 Gemini calls). Scored main, varied, nobound, llama; regenerated all tables in `docs/paper/tables/`; privacy audit; detection latency. v4 tables added as `*_v4-main` and `*_v4-nobound` (exploratory).
   - **Main (translate-v3, 1,266 scored cases):** DriftWatch coverage 30%, decisive error 16%, accuracy 52%. No-scope ablation: error 53%. No-fresh: 33%. No-persist: 22%. Template: coverage 69%, error 1%. llm-promql: coverage 72%, error 33%. su2026-static: error 67%. Direct judge (422 cases): coverage 64%, error 10%, accuracy 86%.
   - **Varied wording:** almost identical to main (DriftWatch coverage 31%, error 16%); template coverage drops 69% -> 52%.
