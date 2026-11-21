@@ -3,6 +3,9 @@
 A kill, crash or power loss during a write can leave the final line torn (half a record,
 possibly cut inside a multi-byte UTF-8 character) or complete but missing its newline.
 Appending to such a file glues the next record onto it, so call this before appending.
+
+It assumes exclusive access: one writer per file (one runner per output directory).
+Run alongside another writer, it could truncate a record that writer had just finished.
 """
 
 from __future__ import annotations

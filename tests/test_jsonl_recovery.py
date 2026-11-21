@@ -50,7 +50,8 @@ class ResumeTests(unittest.TestCase):
             for _ in range(2):  # two resumes: the second must change nothing
                 run_benchmark(items=[ITEM], runs=runs, methods=[method()], scopes_by_target={},
                               out_dir=out, log=lambda *_: None)
-            lines = path.read_bytes().decode("utf-8").splitlines()
+            # Split on LF only: splitlines() also accepts a bare CR and would hide a glued record.
+            lines = [x for x in path.read_bytes().decode("utf-8").split("\n") if x.strip()]
             keys = [json.loads(line)["run_id"] for line in lines]
             self.assertEqual(sorted(keys), ["run-50", "run-60"])  # every line parses, no duplicates
             for name in ("interpretations.jsonl",):
@@ -61,7 +62,7 @@ class ResumeTests(unittest.TestCase):
         self.resume_after(lambda p: p.write_bytes(p.read_bytes()[:-40]))
 
     def test_missing_newline(self):
-        self.resume_after(lambda p: p.write_bytes(p.read_bytes().rstrip(b"\n")))
+        self.resume_after(lambda p: p.write_bytes(p.read_bytes().rstrip(b"\r\n")))  # CRLF on Windows
 
     def test_torn_utf8(self):
         self.resume_after(lambda p: p.write_bytes(p.read_bytes()[:-40] + b'"\xc3'))
