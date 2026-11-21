@@ -152,10 +152,11 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ---
 
-## 3. 🟠 PAUSED (updated 21 Nov, 6:35 PM India time)
+## 3. 🟢 RUNNING NOW (updated 21 Nov, 7:45 PM India time)
 
-- [ ] **Repeatability stage is paused by Gemini HTTP 503 ("provider unavailable").** It stopped cleanly twice (6:14 PM after 4 calls, 6:32 PM after 9 more). Run 1 of 3 is at 112 of 420 cases (52 calls). Nothing wrong was saved, and a 503 is a Google-side overload, not our quota. Resume with the same command: `python scripts/research/run_experiment.py repeat` (start Docker and the test stack first). Do not retry in a tight loop; wait 15-30 minutes between tries.
-- Nothing is running. You can close the laptop; no data is lost.
+- [x] **Nothing is running. Day 3 repeatability stage is complete** (finished 7:39 PM, 3 runs x 140 cases x 2 methods, 240 calls). Gemini returned HTTP 503 twice around 6:14 and 6:32 PM (Google-side overload, not our quota); the runner stopped cleanly each time, and a retry at 7:15 PM worked. Today's Gemini use: about 240 of ~500 calls.
+- **Repeatability result (protocol-v13, claim C/ii), 10 seeded items, 70 cases per method:** driftwatch flipped **5 of 70 (7.1%)**; llm-direct flipped **0 of 70 (0%)**. All 5 DriftWatch flips come from ONE item (`A77a24247e2`), where run 2's translation came back UNCERTAIN/not checkable and runs 1 and 3 produced a spec. The direct judge was perfectly stable on this subset. **So we cannot claim DriftWatch is more repeatable than the direct judge; report this honestly** (the benefit of DriftWatch is audit and privacy, not repeatability). Files: `results/repeatability.json`, `results/repeat-k1..k3`.
+- **Next:** translate-v4 tuning on the 6 dev items (about 48 calls; quota allows it today), then freeze by commit and run once on the test items (about 134-268 calls, day 4).
 
 ---
 
@@ -163,7 +164,7 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Each day: open the laptop, say "continue". Each stage resumes where it stopped.
 
-### Stage checklist (4 of 7 done, 3 left)
+### Stage checklist (5 of 7 done, 2 left)
 
 | Stage                                                        | Status                        | Detail                                   |
 | ------------------------------------------------------------ | ----------------------------- | ---------------------------------------- |

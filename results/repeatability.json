@@ -1,0 +1,12 @@
+{
+  "driftwatch": {
+    "cases": 70,
+    "flipped": 5,
+    "flip_rate": 0.07142857142857142
+  },
+  "llm-direct": {
+    "cases": 70,
+    "flipped": 0,
+    "flip_rate": 0.0
+  }
+}

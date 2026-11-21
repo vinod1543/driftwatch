@@ -15,3 +15,6 @@
 {"assumption_id": "A3024148329", "method": "llm-direct", "state": {"status": "PER_CASE"}}
 {"assumption_id": "A5a4937d97a", "method": "llm-direct", "state": {"status": "PER_CASE"}}
 {"assumption_id": "A4d7cbe8572", "method": "llm-direct", "state": {"status": "PER_CASE"}}
+{"assumption_id": "Ae7f89db9b6", "method": "llm-direct", "state": {"status": "PER_CASE"}}
+{"assumption_id": "A620da34e75", "method": "llm-direct", "state": {"status": "PER_CASE"}}
+{"assumption_id": "Aee91310433", "method": "llm-direct", "state": {"status": "PER_CASE"}}
