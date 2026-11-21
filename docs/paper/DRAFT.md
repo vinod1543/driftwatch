@@ -194,6 +194,10 @@ How to read the tables. *Coverage* is how often a method gives a yes or no verdi
 
 Against the reproduction of Su et al., DriftWatch makes far fewer wrong decisive statements (paired difference in decisive error -0.51, interval [-0.54, -0.48]) and is more accurate (+0.20, [+0.14, +0.27]). Against the alert-rule baseline `llm-promql`, DriftWatch's decisive error is lower by 0.17 ([-0.20, -0.14]), but its coverage is 0.42 lower. The decision rule of Section 5.7 allows a coverage loss of at most 0.10, so we report this as a **trade-off, not an improvement**: DriftWatch answers less often and is wrong much less often when it answers, and its overall accuracy is not distinguishable from `llm-promql` (-0.04, [-0.10, +0.03]). The deterministic `template` is nearly perfect when the bound is stated canonically, as the protocol predicted, so it is a ceiling for the evaluation step and not a method DriftWatch is expected to beat.
 
+![Coverage against decisive error per method](figures/fig_coverage_error.png)
+
+*Figure 1. Coverage against decisive error on the primary stage (lower right is better). Vertical lines are 95 percent clustered bootstrap intervals. `llm-direct` is scored on its 422 cases (one recording per scenario). The hollow marker is the post-hoc `translate-v4` stage (Section 7.6), shown for orientation and not part of the primary comparison.*
+
 **The direct judge is more accurate than DriftWatch in this benchmark.** `llm-direct` reads a per-service, per-environment evidence table and returns a status. On the cases it shares with DriftWatch it has lower decisive error (DriftWatch minus `llm-direct`: +0.06, interval [+0.005, +0.11]), a far lower unwarranted abstention (+0.52 [+0.42, +0.63]) and higher accuracy (-0.34 [-0.40, -0.29]). It missed 1 of 201 violated cases. We therefore cannot claim that DriftWatch is more correct than a model that is shown the evidence. The case for the executable approach has to rest on other properties: the direct judge sent runtime values in every one of its 469 prompts and needs a model call at every assessment (Section 7.3), and a check that a human approved once can be inspected and replayed, which a per-assessment judgement cannot. The comparison is also one-sided in a second respect: DriftWatch's low coverage comes mostly from the translation step (Section 7.4), which the direct judge does not need.
 
 ### 7.2 Where the evaluator helps (ablations)
@@ -221,6 +225,10 @@ Claim B concerns three scenarios in which the evidence is unreliable: a violatio
 | `driftwatch-no-fresh` | 78 | 52 | 0.26 |
 | `driftwatch-no-scope` | 78 | 78 | 0.39 |
 | `driftwatch-no-persist` | 52 | 26 | 0.13 |
+
+![Wrong decisive verdicts in the degraded-telemetry scenarios](figures/fig_degraded.png)
+
+*Figure 2. Wrong yes/no verdicts in the outage, wrong-environment and stale-feed scenarios, on the 201 cases that every method shares. Same data as the table above.*
 
 DriftWatch had no decisive answer in the stale-feed scenario (0 of 67) and no wrong answer in the wrong-environment scenario (0 of 26 decisive); all 21 of its wrong answers are in the outage scenario and come from the 300 s window effect described in Section 7.4. The alert-rule baseline `llm-promql` was wrong on every decisive answer in the outage and the stale scenarios (58 of 58 in each), because a firing or silent alert says nothing about whether the evidence is fresh. The direct judge made fewer wrong answers than DriftWatch (12 against 21 on the same cases), which fits its better overall accuracy in Section 7.1. The ablation rows show what produced DriftWatch's behaviour: removing the freshness check or the scope check raises the count to 52 and 78. Over all three recordings the picture is the same (DriftWatch 63 of 603 cases wrong, `llm-promql` 304 of 603). So the claim that the method abstains instead of fabricating a verdict holds for the stale and wrong-environment scenarios and is only partly true for the outage scenario, and the `llm-direct` judge is the closer competitor than `llm-promql`.
 
