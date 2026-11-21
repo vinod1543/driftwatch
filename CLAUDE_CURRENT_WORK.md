@@ -1,42 +1,51 @@
 # Claude current work
 
-**Last updated:** 20 November 2026, 3:12 PM (India time)
+**Last updated:** 21 November 2026, 7:50 PM (India time)
 **Git branch:** `dev`, pushed to your private GitHub repo. The benchmark is frozen and tagged `benchmark-frozen-v1`.
 
 ---
 
-## 0. 📊 Progress (my estimate, 19 Nov 2026)
+## 0. 📍 WHERE WE ARE (read this first; 21 Nov 2026, 7:50 PM)
 
-These are my honest estimates, weighted by how much work each part is. The biggest remaining piece is the experiment itself.
+**One line:** every Gemini experiment stage is finished except translate-v4. Nothing is running now. Next: tune translate-v4 on the 6 dev items (about 48 calls), freeze it, run it once on the test items (day 4), then analysis.
 
-### Research and paper: about 65% done, about 35% left
+| Question | Answer |
+|---|---|
+| Is anything running now? | **No.** You can close the laptop. |
+| Gemini stages done | **5 of 7:** main, direct, varied, nobound, repeatability (plus the local llama run) |
+| Gemini stages left | **2:** translate-v4 (tune + one test run) and the analysis (0 calls) |
+| Gemini days used | Day 1 (19 Nov), day 2 (20 Nov), day 3 (21 Nov) |
+| Gemini days left | About **2** (day 4: translate-v4, day 5: analysis), plus 1 spare day. Results ready about **23 Nov**. |
+| Calls used today (21 Nov) | About 240 of ~500 |
+| What I need from you | (1) Say when to start translate-v4 tuning (tonight, or tomorrow after 1:30 PM). (2) Ask your guide about the IEEE venue and the sample report book. |
+| Backed up | Everything is committed and pushed to your private GitHub repo (`dev`), including all result folders. |
 
-| Part                                                                          | Weight | Done          | What is left                                                                                                     |
-| ----------------------------------------------------------------------------- | ------ | ------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Idea, literature, novelty gap                                                 | 5%     | 100%          | Nothing                                                                                                          |
-| Experiment rules (protocol v17)                                               | 5%     | 100%          | Nothing                                                                                                          |
-| Benchmark and human audit                                                     | 10%    | 95%           | Re-audit from 3 Dec (about 45 min)                                                                               |
-| Test app and 63 recordings                                                    | 15%    | 100%          | Nothing                                                                                                          |
-| Methods and competitors in code                                               | 15%    | 95%           | Rerun the Su et al. dev check                                                                                    |
-| **Run the experiments** (main, direct, varied, no-bound, repeat, llama) | 25%    | **40%** | llama and main are done; direct is running; varied, no-bound, repeat and translate-v4 remain (about 4 more days) |
-| Analysis: scores, tables, graphs, comparisons                                 | 10%    | 25%           | Main stage scored and failure-analysed; tables, graphs and the rest need the other stages                        |
-| Write the paper                                                               | 10%    | 25%           | Draft and verified references exist. Results, discussion and limitations need real numbers.                      |
-| Submit (arXiv, IEEE venue)                                                    | 5%     | 0%            | Needs your guide's venue answer                                                                                  |
+### Research and paper: about 75% done, about 25% left (estimate, 21 Nov)
+
+| Part | Weight | Done | What is left |
+|---|---|---|---|
+| Idea, literature, novelty gap | 5% | 100% | Nothing |
+| Experiment rules (protocol v19) | 5% | 100% | Nothing |
+| Benchmark and human audit | 10% | 95% | Blind re-audit from 3 Dec (about 45 min) |
+| Test app and 63 recordings | 15% | 100% | Nothing |
+| Methods and competitors in code | 15% | 95% | Rerun the Su et al. dev check |
+| **Run the experiments** | 25% | **80%** | translate-v4: tune on dev items, freeze, one test run (day 4) |
+| Analysis: scores, tables, graphs | 10% | 30% | Score varied, nobound, direct and repeatability; tables, graphs, v4 comparison (day 5, no Gemini calls) |
+| Write the paper | 10% | 30% | RQ3 section written. Results for varied, nobound, direct, repeatability, discussion and limitations still need writing. |
+| Submit (arXiv, IEEE venue) | 5% | 0% | Needs your guide's venue answer |
 
 ### Application: about 85% done, about 15% left
 
-| Part                                                                | Done | What is left                                                                              |
-| ------------------------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------- |
-| Backend (FastAPI, scheduler, jobs, bearer auth, AI call rate limit) | 97%  | Nothing important                                                                         |
-| Database (PostgreSQL, migrations 0001-0006)                         | 100% | Nothing                                                                                   |
-| Frontend (all screens)                                              | 85%  | Click through every screen once more, especially recommendations, report and private mode |
-| Integrations (GitHub, Prometheus, AI fallback chain)                | 90%  | Email/Slack were cut on purpose                                                           |
-| Wiring and deployment (Docker Compose, monitor service, CI)         | 90%  | A full clean-machine run                                                                  |
-| Demo, screenshots, runbook                                          | 60%  | Rehearse the demo, take screenshots for the report                                        |
+| Part | Done | What is left |
+|---|---|---|
+| Backend (FastAPI, scheduler, jobs, bearer auth, AI call rate limit) | 97% | Nothing important |
+| Database (PostgreSQL, migrations 0001-0006) | 100% | Nothing |
+| Frontend (all screens) | 85% | Click through every screen once more, especially recommendations, report and private mode |
+| Integrations (GitHub, Prometheus, AI fallback chain) | 90% | Email/Slack were cut on purpose |
+| Wiring and deployment (Docker Compose, monitor service, CI) | 90% | A full clean-machine run |
+| Demo, screenshots, runbook | 60% | Rehearse the demo, take screenshots for the report |
 
 ### FYP report: 0%. On hold until your guide shares the sample report book.
-
-**Overall:** the research is the larger and riskier part, with about 45% left. The application is mostly finished. The next 3-5 days of Gemini runs decide most of what is left.
 
 ---
 
@@ -152,48 +161,56 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ---
 
-## 3. 🟢 RUNNING NOW (updated 21 Nov, 7:45 PM India time)
+## 2c. ✅ DONE 20-21 NOV, newest first
 
-- [x] **Nothing is running. Day 3 repeatability stage is complete** (finished 7:39 PM, 3 runs x 140 cases x 2 methods, 240 calls). Gemini returned HTTP 503 twice around 6:14 and 6:32 PM (Google-side overload, not our quota); the runner stopped cleanly each time, and a retry at 7:15 PM worked. Today's Gemini use: about 240 of ~500 calls.
-- **Repeatability result (protocol-v13, claim C/ii), 10 seeded items, 70 cases per method:** driftwatch flipped **5 of 70 (7.1%)**; llm-direct flipped **0 of 70 (0%)**. All 5 DriftWatch flips come from ONE item (`A77a24247e2`), where run 2's translation came back UNCERTAIN/not checkable and runs 1 and 3 produced a spec. The direct judge was perfectly stable on this subset. **So we cannot claim DriftWatch is more repeatable than the direct judge; report this honestly** (the benefit of DriftWatch is audit and privacy, not repeatability). Files: `results/repeatability.json`, `results/repeat-k1..k3`.
-- **Next:** translate-v4 tuning on the 6 dev items (about 48 calls; quota allows it today), then freeze by commit and run once on the test items (about 134-268 calls, day 4).
+- [x] **21 Nov, 7:39 PM: repeatability stage finished** (3 fresh runs x 140 cases x 2 methods, 240 calls). Result on 10 fixed items (70 cases per method): **DriftWatch changed verdict on 5 of 70 (7.1%); the direct judge on 0 of 70 (0%).** All 5 DriftWatch flips come from ONE item (`A77a24247e2`): in one run the translation failed (UNCERTAIN), in the other two it built a check. So we **cannot claim DriftWatch is more repeatable** than the direct judge; the paper must say so (the benefit is auditability, privacy and wrong-answer rate). Files: `results/repeatability.json`, `results/repeat-k1..k3`.
+- [x] **21 Nov: Gemini returned HTTP 503 twice** (6:14 and 6:32 PM): Google-side overload, not our quota. The runner stopped cleanly each time, nothing wrong was saved, and a retry at 7:15 PM worked.
+- [x] **20 Nov, 3:40 PM: nobound stage finished** (6 methods x 1,407 cases, 134 calls).
+- [x] **20 Nov, 3:10 PM: varied stage finished** (6 methods x 1,407 cases, about 138 calls).
+- [x] **20 Nov, 2:45 PM: direct stage finished** (469 of 469 cases).
+- [x] **20 Nov: RQ3 refusal coding, round 2 done** (details below under "RQ3 coding"). RQ3 paragraph written into `docs/paper/DRAFT.md` Section 7.4; protocol-v19 logged.
+- [x] **20 Nov: all result folders and notes committed and pushed** to the private GitHub repo (`dev`).
+
+---
+
+## 3. 🟢 RUNNING NOW
+
+**Nothing is running (21 Nov, 7:50 PM).** After any reboot, start Docker Desktop and the test stack before any stage: `docker compose -f testbed/sockshop/compose.yaml up -d`.
 
 ---
 
 ## 4. 📅 GEMINI STAGES: DONE AND LEFT
 
-Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Each day: open the laptop, say "continue". Each stage resumes where it stopped.
+Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Say "continue" and each stage resumes where it stopped. A 503 or quota error stops a run cleanly; just resume later.
 
 ### Stage checklist (5 of 7 done, 2 left)
 
-| Stage                                                        | Status                        | Detail                                   |
-| ------------------------------------------------------------ | ----------------------------- | ---------------------------------------- |
-| main (7 methods)                                             | ✅ Done 19 Nov                | 1,407 cases per method                   |
-| direct (llm-direct judge)                                    | ✅ Done 20 Nov, 2:45 PM       | 469 of 469 cases                         |
-| varied wording                                               | ✅ Done 20 Nov, about 3:10 PM | 6 methods x 1,407 cases, about 138 calls |
-| nobound (no limit given)                                     | ✅ Done 20 Nov, 3:40 PM       | 6 methods x 1,407 cases, 134 calls       |
-| repeatability (3 fresh runs)                                 | 🟡 Started 21 Nov, 6:10 PM    | about 240 calls                          |
-| translate-v4 (tune on 6 dev items, then one frozen test run) | ⬜ Not started                | about 48 + 134-268 calls                 |
-| analysis (scores, tables, graphs)                            | ⬜ Not started                | 0 calls                                  |
+| Stage | Status | Detail |
+|---|---|---|
+| main (7 methods) | ✅ Done 19 Nov | 1,407 cases per method |
+| direct (llm-direct judge) | ✅ Done 20 Nov, 2:45 PM | 469 of 469 cases |
+| varied wording | ✅ Done 20 Nov, 3:10 PM | 6 methods x 1,407 cases, about 138 calls |
+| nobound (no limit given) | ✅ Done 20 Nov, 3:40 PM | 6 methods x 1,407 cases, 134 calls |
+| repeatability (3 fresh runs) | ✅ Done 21 Nov, 7:39 PM | 240 calls; DriftWatch flips 7.1%, direct judge 0% |
+| translate-v4 (tune on 6 dev items, then one frozen test run) | ⬜ Not started | about 48 + 134-268 calls |
+| analysis (scores, tables, graphs) | ⬜ Not started | 0 calls |
 
 ### Day plan
 
-| Day | Date   | Status                   | What                                                                                            | Calls      |
-| --- | ------ | ------------------------ | ----------------------------------------------------------------------------------------------- | ---------- |
-| 1   | 19 Nov | ✅ **Complete**    | main done, direct 290 of 469                                                                    | ~400       |
-| 2   | 20 Nov | ✅ **Complete**    | direct, varied and nobound all finished                                                         | ~450       |
-| 3   | 21 Nov | 🟡 **In progress** | repeatability test; start translate-v4 tuning on dev items                                      | ~270 + ~48 |
-| 4   | 22 Nov | ⬜ Left                  | translate-v4: finish dev tuning, freeze by commit, one run on test items (context and no-bound) | ~134-268   |
-| 5   | 23 Nov | ⬜ Left                  | analysis: scores, tables, graphs, privacy audit, detection latency, v4 vs frozen                | 0          |
-| 6   | 24 Nov | ⬜ Spare                 | spare day for quota hits or reruns; start the results section                                   | 0          |
+| Day | Date | Status | What | Calls |
+|---|---|---|---|---|
+| 1 | 19 Nov | ✅ Complete | main; direct partly | ~400 |
+| 2 | 20 Nov | ✅ Complete | direct, varied, nobound | ~450 |
+| 3 | 21 Nov | ✅ Complete | repeatability (v4 tuning optional tonight) | ~240 |
+| 4 | 22 Nov | ⬜ Left | translate-v4: tune on dev items, freeze by commit, one run on test items | ~48 + 134-268 |
+| 5 | 23 Nov | ⬜ Left | analysis: scores, tables, graphs, privacy audit, detection latency, v4 vs frozen | 0 |
+| 6 | 24 Nov | ⬜ Spare | spare day for quota hits or reruns; start the results section | 0 |
 
-**Days complete: 2 of 6. Days left: 4 (days 3-6). Nobound finis	hed a day early, so day 3 is the repeatability test plus the start of translate-v4, and results are ready about 23 Nov, a day earlier than the old plan.**
-
-**Results ready to read: about 23 Nov (24 Nov at the latest).** Then the paper results section (about 1-2 weeks of writing and review).
+**Days complete: 3 of 6. Left: 2 working days plus 1 spare. Results ready about 23 Nov (24 Nov at the latest).** Then the paper results section (about 1-2 weeks of writing and review).
 
 ### Also pending
 
-- [ ] **RQ3 refusal coding (37 items): two coders disagree, NOT settled (20 Nov, 3:05 PM).** `results/main/refusals.csv` now has two columns: `coderA_user` (34 Y, 3 N: the user states on 20 Nov that these are their own answers; self-reported, and earlier in the session they had said they did not know the items, so the paper should only say what is true) and `coderB_raghini` (13 Y, 24 N; teammate Gampa Raghini). Agreement: 14 of 37 (38%), Cohen's kappa about 0.00, so the coding rule is not yet reliable. Coder A (the user) says "refusal reasonable" for 34; coder B says it was a wrong refusal for 24. Likely cause: my form defined N as "the operator reading already gives a clear limit", and every item has one, so the rule itself is ambiguous. **The paper must NOT claim "34 of 37 reasonable" or any single number yet.** Next: (1) fix the rule (for example: "could a check on the operator's limit test the ADR sentence's claim?") and have 2-3 teammates recode blind; (3) report agreement and the final count. **Opus decision (20 Nov): proceed with round 2.** New form `results/main/refusals_form_v2_for_teammates.md` (step-by-step rule from protocol-v8 criterion C5, model's reason hidden, same numbering). Logged as protocol-v19. Send it to 3-4 teammates; each replies `1Y 2N ... - Name`, blind. The user's round-2 answers are reported separately (not blind). Then compute kappa, raw agreement and Gwet AC1 (to do). Old form: `refusals_form_for_teammates.md`. The 4 repair-message ERRORS items are marked `n/a-after-repair`.
+- [x] **RQ3 coding (refusals of 37 items): DONE, 20 Nov.** Round 1 (old form): you and Raghini agreed on 14 of 37 (kappa about 0.00); the rule was ambiguous. Round 2 (new rule from protocol-v8 criterion C5, protocol-v19; form `results/main/refusals_form_v2_for_teammates.md`): three teammates (Raghini, Naveen, Harsha) agreed on **88%** (Gwet AC1 0.87, Fleiss kappa 0.30; kappa is low only because 95% of answers are Y). Majority: **35 refusals reasonable, 1 wrong (item 12), 1 undecided (item 37)**. Your own round-2 codes (36 Y, 1 N, item 12) are reported separately because you had seen round 1. Limits: coders are team members; the rule leans toward Y. Data: `r2_*` columns in `results/main/refusals.csv`; script `scripts/research/refusal_agreement_round2.py`.
 - [ ] Tune `translate-v4` on the 6 dev items only with Gemini (about 48 calls), then freeze it by commit (protocol v18). The code exists.
 - [ ] **Blind re-audit of all 88 rows** on or after **3 December 2026** (14 days after 19 Nov), about 45 minutes, answered in chat. Command: `python scripts/research/score_audit.py --retest OUT`, then `--compare`.
 - [ ] Write the paper's results section, then put a preprint on arXiv (free). Submit to the IEEE venue your guide recommends.
