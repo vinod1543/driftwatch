@@ -144,11 +144,11 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ---
 
-## 3. 🟢 RUNNING NOW (updated 20 Nov, 3:42 PM India time)
+## 3. 🟡 RUNNING NOW (updated 21 Nov, 6:12 PM India time)
 
-- [x] **Nothing is running. Day 2 is complete.** All stages for today finished with no quota errors: direct (469 of 469, 2:45 PM), varied (6 methods x 1,407 cases, about 138 calls, 3:10 PM), nobound (6 methods x 1,407 cases, 134 calls, 3:40 PM). Today's Gemini use was about 450 of ~500 calls. You can close the laptop.
-- **Tomorrow (21 Nov), after 1:30 PM:** open the laptop, **start Docker Desktop and the test stack first** (`docker compose -f testbed/sockshop/compose.yaml up -d`), then say "continue". Next stage: repeatability test (about 270 calls, about 1.5-2 h), possibly followed by translate-v4 tuning on the 6 dev items (about 48 calls).
-- Results of main, direct, varied, llama and nobound are all pushed to the private GitHub repo (`dev`).
+- [ ] **Day 3: repeatability stage started 6:10 PM** (background job `run_experiment.py repeat`, log `../dw_stage_repeat_21nov.log`). 10 seeded items, 3 fresh runs of driftwatch and llm-direct, about 240 calls. Expected about 25-40 minutes. Docker Desktop and the test stack were started first (they were off). If Gemini quota runs out it stops cleanly (exit code 75) and resumes after 1:30 PM next day.
+- **After it finishes:** translate-v4 tuning on the 6 dev items (about 48 calls), if quota remains.
+- Keep the laptop awake and plugged in until it finishes.
 
 ---
 
@@ -164,7 +164,7 @@ Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Each
 | direct (llm-direct judge) | ✅ Done 20 Nov, 2:45 PM | 469 of 469 cases |
 | varied wording | ✅ Done 20 Nov, about 3:10 PM | 6 methods x 1,407 cases, about 138 calls |
 | nobound (no limit given) | ✅ Done 20 Nov, 3:40 PM | 6 methods x 1,407 cases, 134 calls |
-| repeatability (3 fresh runs) | ⬜ Not started | about 270 calls |
+| repeatability (3 fresh runs) | 🟡 Started 21 Nov, 6:10 PM | about 240 calls |
 | translate-v4 (tune on 6 dev items, then one frozen test run) | ⬜ Not started | about 48 + 134-268 calls |
 | analysis (scores, tables, graphs) | ⬜ Not started | 0 calls |
 
@@ -174,7 +174,7 @@ Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Each
 |---|---|---|---|---|
 | 1 | 19 Nov | ✅ **Complete** | main done, direct 290 of 469 | ~400 |
 | 2 | 20 Nov | ✅ **Complete** | direct, varied and nobound all finished | ~450 |
-| 3 | 21 Nov | ⬜ Left | repeatability test; start translate-v4 tuning on dev items | ~270 + ~48 |
+| 3 | 21 Nov | 🟡 **In progress** | repeatability test; start translate-v4 tuning on dev items | ~270 + ~48 |
 | 4 | 22 Nov | ⬜ Left | translate-v4: finish dev tuning, freeze by commit, one run on test items (context and no-bound) | ~134-268 |
 | 5 | 23 Nov | ⬜ Left | analysis: scores, tables, graphs, privacy audit, detection latency, v4 vs frozen | 0 |
 | 6 | 24 Nov | ⬜ Spare | spare day for quota hits or reruns; start the results section | 0 |
