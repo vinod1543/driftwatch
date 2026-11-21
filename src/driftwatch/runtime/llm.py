@@ -21,6 +21,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol, Sequence
 
+from ..jsonl_tail import repair_tail
+
 PRESETS = {
     "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
     "groq": "https://api.groq.com/openai/v1",
@@ -176,11 +178,17 @@ class ReplayClient:
     def __init__(self, recording_path: Path, model: str) -> None:
         self.model = model
         self._records: dict[str, dict[str, Any]] = {}
-        with recording_path.open(encoding="utf-8") as handle:
-            for line in handle:
-                if line.strip():
-                    record = json.loads(line)
-                    self._records[record["request_hash"]] = record
+        lines = recording_path.read_bytes().split(b"\n")
+        for number, raw in enumerate(lines):
+            if not raw.strip():
+                continue
+            try:
+                record = json.loads(raw.decode("utf-8"))
+            except ValueError:
+                if number == len(lines) - 1:  # torn last line after a hard stop: a cache miss later
+                    continue
+                raise
+            self._records[record["request_hash"]] = record
 
     def complete(self, messages: Sequence[Message], *, temperature: float = 0.0) -> Completion:
         digest = request_hash(self.model, messages, temperature)
@@ -216,6 +224,7 @@ def _append_recording(
         "usage": completion.usage,
         "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
+    repair_tail(path)  # never glue a record onto a line torn by an earlier hard stop
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(record, ensure_ascii=False) + "\n")
 

@@ -24,6 +24,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+from ..jsonl_tail import repair_tail
 from .methods import Case, Item, ProviderUnavailable, dumps
 from .policy import REFERENCE, policy_text
 from .truth import derive, derive_latency, derive_ratio
@@ -191,6 +192,10 @@ def run_benchmark(
     out_dir.mkdir(parents=True, exist_ok=True)
     interp_path, results_path = out_dir / "interpretations.jsonl", out_dir / "results.jsonl"
     items, runs, methods = list(items), list(runs), list(methods)
+    for path in (interp_path, results_path):
+        fixed = repair_tail(path)  # a hard stop may have torn the last line
+        if fixed != "ok":
+            log(f"{path.name}: {fixed} after an interrupted write")
     interpretations: dict[tuple[str, str], dict] = {}
     if interp_path.exists():
         for line in interp_path.open(encoding="utf-8"):
