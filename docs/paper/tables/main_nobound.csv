@@ -1,0 +1,7 @@
+Method,Cases,Cov.%,Dec. err.% [95% CI],Unw. abst.%,Acc.%,Macro-F1%,Fail%
+driftwatch,1407,3,"100 [100,100]",--,97,33,96
+driftwatch-no-fresh,1407,3,"100 [100,100]",--,97,33,96
+driftwatch-no-persist,1407,3,"100 [100,100]",--,97,33,96
+driftwatch-no-scope,1407,4,"100 [100,100]",--,96,33,96
+llm-promql,1407,13,"100 [100,100]",--,87,31,60
+template,1407,0,--,--,100,100,100

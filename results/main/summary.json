@@ -184,47 +184,47 @@
     }
   },
   "llm-direct": {
-    "cases": 290,
-    "scored": 265,
-    "ambiguous": 25,
-    "decisive": 168,
-    "coverage": 0.6339622641509434,
-    "decisive_error": 0.125,
-    "accuracy": 0.8377358490566038,
-    "macro_f1": 0.8371226884933524,
+    "cases": 469,
+    "scored": 422,
+    "ambiguous": 47,
+    "decisive": 269,
+    "coverage": 0.6374407582938388,
+    "decisive_error": 0.10408921933085502,
+    "accuracy": 0.8625592417061612,
+    "macro_f1": 0.8619784756007666,
     "missed_violations": 1,
-    "violated_cases": 124,
-    "unwarranted_abstention": 0.12021857923497267,
-    "abstention_precision": 0.7731958762886598,
-    "abstention_recall": 0.9146341463414634,
+    "violated_cases": 201,
+    "unwarranted_abstention": 0.10416666666666667,
+    "abstention_precision": 0.803921568627451,
+    "abstention_recall": 0.917910447761194,
     "failure_rate": 0.0,
     "decisive_error_ci": [
-      0.0755813953488372,
-      0.17679558011049723
+      0.06692913385826772,
+      0.14453125
     ],
     "coverage_ci": [
-      0.5746268656716418,
-      0.6819923371647509
+      0.5976190476190476,
+      0.6722488038277512
     ],
     "confusion": {
       "SUPPORTED": {
-        "SUPPORTED": 68,
-        "CONTRADICTED": 13,
-        "UNCERTAIN": 19
+        "SUPPORTED": 112,
+        "CONTRADICTED": 16,
+        "UNCERTAIN": 26
       },
       "CONTRADICTED": {
         "SUPPORTED": 1,
-        "CONTRADICTED": 79,
-        "UNCERTAIN": 3
+        "CONTRADICTED": 129,
+        "UNCERTAIN": 4
       },
       "UNCERTAIN": {
-        "SUPPORTED": 3,
-        "CONTRADICTED": 4,
-        "UNCERTAIN": 75
+        "SUPPORTED": 5,
+        "CONTRADICTED": 6,
+        "UNCERTAIN": 123
       },
       "AMBIGUOUS": {
         "SUPPORTED": 0,
-        "CONTRADICTED": 24,
+        "CONTRADICTED": 46,
         "UNCERTAIN": 1
       }
     }
@@ -421,19 +421,19 @@
     },
     "llm-direct": {
       "decisive_error": [
-        0.028846153846153855,
-        -0.037037037037037035,
-        0.08732891832229582
+        0.05997328066914498,
+        0.004607371794871806,
+        0.10854605993340734
       ],
       "unwarranted_abstention": [
-        0.5191256830601093,
-        0.38461538461538464,
-        0.6473684210526316
+        0.5243055555555556,
+        0.41666666666666674,
+        0.6338028169014084
       ],
       "accuracy": [
-        -0.3245283018867925,
-        -0.3895131086142322,
-        -0.254681647940075
+        -0.34123222748815163,
+        -0.40047393364928907,
+        -0.2853717026378897
       ]
     },
     "llm-promql": {
@@ -519,9 +519,9 @@
     },
     "llm-direct": {
       "interpretation_calls": 0,
-      "assessment_calls": 290,
-      "tokens": 1135119,
-      "assessments": 290,
+      "assessment_calls": 469,
+      "tokens": 1855914,
+      "assessments": 469,
       "calls_per_further_cycle": 1
     },
     "driftwatch-no-fresh": {

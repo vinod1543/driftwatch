@@ -1,0 +1,7 @@
+Method,Cases,Cov.%,Dec. err.% [95% CI],Unw. abst.%,Acc.%,Macro-F1%,Fail%
+driftwatch,1266,31,"16 [12,20]",61,53,53,61
+driftwatch-no-fresh,1266,39,"33 [31,36]",61,45,46,61
+driftwatch-no-persist,1266,32,"24 [22,27]",61,50,50,61
+driftwatch-no-scope,1266,39,"56 [53,60]",61,36,34,61
+llm-promql,1266,73,"33 [32,35]",28,57,55,14
+template,1266,52,"0 [0,1]",25,83,83,25

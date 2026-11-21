@@ -5,9 +5,9 @@
     "runtime_values_sent": 0
   },
   "llm-direct": {
-    "calls": 290,
-    "prompts_with_runtime_values": 290,
-    "runtime_values_sent": 90518
+    "calls": 469,
+    "prompts_with_runtime_values": 469,
+    "runtime_values_sent": 148163
   },
   "llm-promql": {
     "calls": 67,

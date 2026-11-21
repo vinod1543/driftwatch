@@ -1,0 +1,7 @@
+Method,One-off calls,Per-assessment calls,Tokens,Calls/cycle
+driftwatch,71,0,81588,0
+driftwatch-no-fresh,0,0,0,0
+driftwatch-no-persist,0,0,0,0
+driftwatch-no-scope,0,0,0,0
+llm-promql,67,0,36163,0
+template,0,0,0,0

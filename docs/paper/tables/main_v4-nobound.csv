@@ -1,0 +1,2 @@
+Method,Cases,Cov.%,Dec. err.% [95% CI],Unw. abst.%,Acc.%,Macro-F1%,Fail%
+driftwatch-v4,1407,7,"100 [100,100]",--,93,32,90

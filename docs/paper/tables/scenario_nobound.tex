@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\caption{Accuracy (\%) per scenario kind (nobound); n in parentheses.}
+\label{tab:scenario_nobound}
+\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+Method & normal & sustained & brief & outage+violation & wrong scope & stale & early violation \\
+\midrule
+driftwatch & 97 (201) & 97 (201) & 97 (201) & 97 (201) & 97 (201) & 100 (201) & 97 (201) \\
+driftwatch-no-fresh & 97 (201) & 97 (201) & 97 (201) & 97 (201) & 97 (201) & 97 (201) & 97 (201) \\
+driftwatch-no-persist & 97 (201) & 97 (201) & 97 (201) & 97 (201) & 97 (201) & 100 (201) & 97 (201) \\
+driftwatch-no-scope & 96 (201) & 96 (201) & 96 (201) & 96 (201) & 96 (201) & 96 (201) & 96 (201) \\
+llm-promql & 90 (201) & 87 (201) & 84 (201) & 87 (201) & 88 (201) & 88 (201) & 90 (201) \\
+template & 100 (201) & 100 (201) & 100 (201) & 100 (201) & 100 (201) & 100 (201) & 100 (201) \\
+\bottomrule
+\end{tabular}
+\end{table}

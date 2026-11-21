@@ -1,13 +1,13 @@
 # Claude current work
 
-**Last updated:** 21 November 2026, 8:45 PM (India time)
+**Last updated:** 21 November 2026, 10:40 PM (India time)
 **Git branch:** `dev`, pushed to your private GitHub repo. The benchmark is frozen and tagged `benchmark-frozen-v1`.
 
 ---
 
-## 0. 📍 WHERE WE ARE (read this first; 21 Nov 2026, 7:50 PM)
+## 0. 📍 WHERE WE ARE (read this first; 21 Nov 2026, 10:40 PM)
 
-**One line:** ALL Gemini experiment stages are finished (translate-v4 test run finished 21 Nov, about 8:40 PM). Nothing is running. Only the analysis is left (no Gemini calls): scores, tables, graphs, privacy audit, latency, v4 vs v3.
+**One line:** ALL Gemini experiment stages AND the analysis run are finished (21 Nov, 10:35 PM). Nothing is running. Left: read the tables, write the results sections of the paper, blind re-audit (3 Dec), guide questions.
 
 | Question | Answer |
 |---|---|
@@ -17,7 +17,7 @@
 | Gemini days used | Days 1-3 (19, 20, 21 Nov). The plan said 5 days; we finished in 3. |
 | Gemini days left | **0.** Tomorrow (22 Nov) is the analysis, with no Gemini calls needed. |
 | Calls used today (21 Nov) | About 386 of ~500 (repeatability 240, v4 dev 12, v4 test 134) |
-| What I need from you | (1) Tell me when to start the analysis (zero Gemini calls, can be done any time, about 1 h). (2) Ask your guide about the IEEE venue and the sample report book. |
+| What I need from you | Ask your guide about the IEEE venue and the sample report book. Nothing else is blocking. |
 | Backed up | Everything is committed and pushed to your private GitHub repo (`dev`), including all result folders. |
 
 ### Research and paper: about 80% done, about 20% left (estimate, 21 Nov, 8:45 PM)
@@ -30,7 +30,7 @@
 | Test app and 63 recordings | 15% | 100% | Nothing |
 | Methods and competitors in code | 15% | 95% | Rerun the Su et al. dev check |
 | **Run the experiments** | 25% | **100%** | Nothing (all stages finished 21 Nov) |
-| Analysis: scores, tables, graphs | 10% | 30% | Score varied, nobound, direct and repeatability; tables, graphs, v4 comparison (day 5, no Gemini calls) |
+| Analysis: scores, tables, graphs | 10% | **90%** | Graphs (optional); read the tables into the paper |
 | Write the paper | 10% | 30% | RQ3 section written. Results for varied, nobound, direct, repeatability, discussion and limitations still need writing. |
 | Submit (arXiv, IEEE venue) | 5% | 0% | Needs your guide's venue answer |
 
@@ -163,6 +163,13 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ## 2c. ✅ DONE 20-21 NOV, newest first
 
+- [x] **21 Nov, 10:35 PM: analysis run finished** (`run_experiment.py analyze`, exit 0, no errors, 0 Gemini calls). Scored main, varied, nobound, llama; regenerated all tables in `docs/paper/tables/`; privacy audit; detection latency. v4 tables added as `*_v4-main` and `*_v4-nobound` (exploratory).
+  - **Main (translate-v3, 1,266 scored cases):** DriftWatch coverage 30%, decisive error 16%, accuracy 52%. No-scope ablation: error 53%. No-fresh: 33%. No-persist: 22%. Template: coverage 69%, error 1%. llm-promql: coverage 72%, error 33%. su2026-static: error 67%. Direct judge (422 cases): coverage 64%, error 10%, accuracy 86%.
+  - **Varied wording:** almost identical to main (DriftWatch coverage 31%, error 16%); template coverage drops 69% -> 52%.
+  - **No-limit condition:** every method is wrong whenever it gives a decisive answer (error 100%); DriftWatch 3% coverage.
+  - **Privacy audit:** DriftWatch, llm-promql and su2026-static sent 0 prompts with telemetry (0 runtime values); the direct judge sent telemetry in all 469 prompts (148,163 runtime values).
+  - **Detection latency (median s, 603 cases):** DriftWatch 120, no-persist 60, template 150, llm-promql 150.
+  - **v4 (post-hoc):** coverage 55%, decisive error 11%, accuracy 75%; no-limit: still 7% coverage and all decisive answers wrong.
 - [x] **21 Nov, about 8:40 PM: translate-v4 test run finished** (`driftwatch-v4` only, 67 test items, 134 calls, no errors). Post-hoc and exploratory; translate-v3 stays the primary result.
   - **Normal condition (`results/v4-main`):** v4 built a check on **49 of 67 items** (v3: 26). Coverage **0.55** (v3 0.30), decisive error **0.11** (v3 0.16), accuracy **0.75** (v3 0.52), unwarranted abstention 0.28. So v4 answers far more cases with no more errors.
   - **No-limit condition (`results/v4-nobound`):** the correct answer is always UNCERTAIN, but v4 invented a limit and built a check on **7 of 67 items** (v3: 3 of 67), so its decisive answers there are all wrong (7 of 603 violations missed). At least 3 of the 7 appear to use a number written in the ADR sentence itself (5000 users per hour, 30 seconds, 5 s timeout); the other 4 look invented ("high demand" -> 100 req/s, 200 ms, 0.5 s, 2 s). **Trade-off to report honestly: v4 raises coverage but makes up a limit more often when none is given.**
@@ -180,7 +187,7 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ## 3. 🟢 RUNNING NOW
 
-**Nothing is running (21 Nov, 8:45 PM).** After any reboot, start Docker Desktop and the test stack before any stage: `docker compose -f testbed/sockshop/compose.yaml up -d`.
+**Nothing is running (21 Nov, 10:40 PM).** After any reboot, start Docker Desktop and the test stack before any stage: `docker compose -f testbed/sockshop/compose.yaml up -d`.
 
 ---
 
@@ -188,7 +195,7 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Say "continue" and each stage resumes where it stopped. A 503 or quota error stops a run cleanly; just resume later.
 
-### Stage checklist (6 of 7 done, 1 left)
+### Stage checklist (7 of 7 done)
 
 | Stage | Status | Detail |
 |---|---|---|
@@ -198,7 +205,7 @@ Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Say 
 | nobound (no limit given) | ✅ Done 20 Nov, 3:40 PM | 6 methods x 1,407 cases, 134 calls |
 | repeatability (3 fresh runs) | ✅ Done 21 Nov, 7:39 PM | 240 calls; DriftWatch flips 7.1%, direct judge 0% |
 | translate-v4 (dev trial, then one frozen test run) | ✅ Done 21 Nov, about 8:40 PM | dev 12 calls + test 134 calls; coverage 0.30 -> 0.55; invents a limit on 7 of 67 no-limit items (v3: 3) |
-| analysis (scores, tables, graphs) | ⬜ Not started | 0 calls |
+| analysis (scores, tables, graphs) | ✅ Done 21 Nov, 10:35 PM | 0 calls; exit 0; tables in docs/paper/tables |
 
 ### Day plan
 
@@ -207,7 +214,7 @@ Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Say 
 | 1 | 19 Nov | ✅ Complete | main; direct partly | ~400 |
 | 2 | 20 Nov | ✅ Complete | direct, varied, nobound | ~450 |
 | 3 | 21 Nov | ✅ Complete | repeatability; translate-v4 dev trial, freeze and test run | ~386 |
-| 4 | 22 Nov | ⬜ Left | analysis: scores, tables, graphs, privacy audit, detection latency, v4 vs v3 (**no Gemini calls**) | 0 |
+| 4 | 22 Nov | ✅ Done early (21 Nov, 10:35 PM) | analysis: scores, tables, privacy audit, detection latency | 0 |
 | 5 | 23 Nov | ⬜ Spare | spare day for reruns; start the results section of the paper | 0 |
 | 6 | 24 Nov | ⬜ Spare | spare | 0 |
 
@@ -258,7 +265,6 @@ The application **is connected to the engine** and uses the same code as the exp
 
 | What                                                                | Who                  | When                                          |
 | ------------------------------------------------------------------- | -------------------- | --------------------------------------------- |
-| Tell me when to start the analysis (0 Gemini calls, about 1 h) | **You** | Any time |
 | Which IEEE venue, and whether Scopus or UGC-CARE indexing is needed | **Your guide** | Ask when you can (the message is in the chat) |
 | Sample FYP report book                                              | **Your guide** | Before I write the FYP report                 |
 
