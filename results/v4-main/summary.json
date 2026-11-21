@@ -1,0 +1,57 @@
+{
+  "driftwatch-v4": {
+    "cases": 1407,
+    "scored": 1266,
+    "ambiguous": 141,
+    "decisive": 698,
+    "coverage": 0.5513428120063191,
+    "decisive_error": 0.10601719197707736,
+    "accuracy": 0.7519747235387045,
+    "macro_f1": 0.7576738353354423,
+    "missed_violations": 0,
+    "violated_cases": 603,
+    "unwarranted_abstention": 0.2777777777777778,
+    "abstention_precision": 1.0,
+    "abstention_recall": 0.5472636815920398,
+    "failure_rate": 0.27488151658767773,
+    "decisive_error_ci": [
+      0.07528409090909091,
+      0.13513513513513514
+    ],
+    "coverage_ci": [
+      0.46539379474940334,
+      0.631911532385466
+    ],
+    "confusion": {
+      "SUPPORTED": {
+        "SUPPORTED": 330,
+        "CONTRADICTED": 0,
+        "UNCERTAIN": 132
+      },
+      "CONTRADICTED": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 294,
+        "UNCERTAIN": 108
+      },
+      "UNCERTAIN": {
+        "SUPPORTED": 5,
+        "CONTRADICTED": 69,
+        "UNCERTAIN": 328
+      },
+      "AMBIGUOUS": {
+        "SUPPORTED": 42,
+        "CONTRADICTED": 69,
+        "UNCERTAIN": 30
+      }
+    }
+  },
+  "llm_cost": {
+    "driftwatch-v4": {
+      "interpretation_calls": 67,
+      "assessment_calls": 0,
+      "tokens": 88184,
+      "assessments": 1407,
+      "calls_per_further_cycle": 0
+    }
+  }
+}

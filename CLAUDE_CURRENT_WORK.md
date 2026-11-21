@@ -1,26 +1,26 @@
 # Claude current work
 
-**Last updated:** 21 November 2026, 7:56 PM (India time)
+**Last updated:** 21 November 2026, 8:45 PM (India time)
 **Git branch:** `dev`, pushed to your private GitHub repo. The benchmark is frozen and tagged `benchmark-frozen-v1`.
 
 ---
 
 ## 0. 📍 WHERE WE ARE (read this first; 21 Nov 2026, 7:50 PM)
 
-**One line:** every Gemini experiment stage is finished except the translate-v4 test run. translate-v4 was checked on the 6 dev items and frozen (21 Nov, 7:55 PM). Nothing is running now. Next: run v4 once on the 67 test items (about 70 calls per condition), then analysis.
+**One line:** ALL Gemini experiment stages are finished (translate-v4 test run finished 21 Nov, about 8:40 PM). Nothing is running. Only the analysis is left (no Gemini calls): scores, tables, graphs, privacy audit, latency, v4 vs v3.
 
 | Question | Answer |
 |---|---|
-| Is anything running now? | **Yes (from 7:56 PM): the translate-v4 test run.** Keep the laptop awake until it finishes (about 20-30 min). |
-| Gemini stages done | **5 of 7:** main, direct, varied, nobound, repeatability (plus the local llama run) |
-| Gemini stages left | **2:** translate-v4 (dev trial done, frozen; one test run left) and the analysis (0 calls) |
-| Gemini days used | Day 1 (19 Nov), day 2 (20 Nov), day 3 (21 Nov) |
-| Gemini days left | About **2** (day 4: translate-v4, day 5: analysis), plus 1 spare day. Results ready about **23 Nov**. |
-| Calls used today (21 Nov) | About 252 of ~500 |
-| What I need from you | (1) Say when to run translate-v4 on the test items (tonight or tomorrow after 1:30 PM). (2) Ask your guide about the IEEE venue and the sample report book. |
+| Is anything running now? | **No.** You can close the laptop. |
+| Gemini stages done | **All 6 experiment stages:** main, direct, varied, nobound, repeatability, translate-v4 (plus the local llama run) |
+| Gemini stages left | **None.** Only the analysis is left (0 Gemini calls). |
+| Gemini days used | Days 1-3 (19, 20, 21 Nov). The plan said 5 days; we finished in 3. |
+| Gemini days left | **0.** Tomorrow (22 Nov) is the analysis, with no Gemini calls needed. |
+| Calls used today (21 Nov) | About 386 of ~500 (repeatability 240, v4 dev 12, v4 test 134) |
+| What I need from you | (1) Tell me when to start the analysis (zero Gemini calls, can be done any time, about 1 h). (2) Ask your guide about the IEEE venue and the sample report book. |
 | Backed up | Everything is committed and pushed to your private GitHub repo (`dev`), including all result folders. |
 
-### Research and paper: about 75% done, about 25% left (estimate, 21 Nov)
+### Research and paper: about 80% done, about 20% left (estimate, 21 Nov, 8:45 PM)
 
 | Part | Weight | Done | What is left |
 |---|---|---|---|
@@ -29,7 +29,7 @@
 | Benchmark and human audit | 10% | 95% | Blind re-audit from 3 Dec (about 45 min) |
 | Test app and 63 recordings | 15% | 100% | Nothing |
 | Methods and competitors in code | 15% | 95% | Rerun the Su et al. dev check |
-| **Run the experiments** | 25% | **80%** | translate-v4: tune on dev items, freeze, one test run (day 4) |
+| **Run the experiments** | 25% | **100%** | Nothing (all stages finished 21 Nov) |
 | Analysis: scores, tables, graphs | 10% | 30% | Score varied, nobound, direct and repeatability; tables, graphs, v4 comparison (day 5, no Gemini calls) |
 | Write the paper | 10% | 30% | RQ3 section written. Results for varied, nobound, direct, repeatability, discussion and limitations still need writing. |
 | Submit (arXiv, IEEE venue) | 5% | 0% | Needs your guide's venue answer |
@@ -163,6 +163,10 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ## 2c. ✅ DONE 20-21 NOV, newest first
 
+- [x] **21 Nov, about 8:40 PM: translate-v4 test run finished** (`driftwatch-v4` only, 67 test items, 134 calls, no errors). Post-hoc and exploratory; translate-v3 stays the primary result.
+  - **Normal condition (`results/v4-main`):** v4 built a check on **49 of 67 items** (v3: 26). Coverage **0.55** (v3 0.30), decisive error **0.11** (v3 0.16), accuracy **0.75** (v3 0.52), unwarranted abstention 0.28. So v4 answers far more cases with no more errors.
+  - **No-limit condition (`results/v4-nobound`):** the correct answer is always UNCERTAIN, but v4 invented a limit and built a check on **7 of 67 items** (v3: 3 of 67), so its decisive answers there are all wrong (7 of 603 violations missed). At least 3 of the 7 appear to use a number written in the ADR sentence itself (5000 users per hour, 30 seconds, 5 s timeout); the other 4 look invented ("high demand" -> 100 req/s, 200 ms, 0.5 s, 2 s). **Trade-off to report honestly: v4 raises coverage but makes up a limit more often when none is given.**
+  - Full scoring of v4 against the other methods happens in the analysis stage.
 - [x] **21 Nov, 7:55 PM: translate-v4 dev trial done and v4 FROZEN (protocol-v20).** Ran translate-v3 and translate-v4 side by side on the 6 dev items only (12 Gemini calls, `results/v4-dev-r1`). v3 built a check on 2 of 6 items; **v4 built a check on 3 of 6** (coverage 0.24 -> 0.37, decisive error 0.11 -> 0.07; only 114 cases, so no inference). The 3 items v4 still declines look like non-runtime sentences (my reading, not human-coded), so **I changed nothing in the prompt** (no tuning on 6 items, which avoids overfitting). Next: one run on the 67 test items (`driftwatch-v4` only, 2 conditions, about 70 calls each), labelled post-hoc and exploratory.
 - [x] **21 Nov, 7:39 PM: repeatability stage finished** (3 fresh runs x 140 cases x 2 methods, 240 calls). Result on 10 fixed items (70 cases per method): **DriftWatch changed verdict on 5 of 70 (7.1%); the direct judge on 0 of 70 (0%).** All 5 DriftWatch flips come from ONE item (`A77a24247e2`): in one run the translation failed (UNCERTAIN), in the other two it built a check. So we **cannot claim DriftWatch is more repeatable** than the direct judge; the paper must say so (the benefit is auditability, privacy and wrong-answer rate). Files: `results/repeatability.json`, `results/repeat-k1..k3`.
 - [x] **21 Nov: Gemini returned HTTP 503 twice** (6:14 and 6:32 PM): Google-side overload, not our quota. The runner stopped cleanly each time, nothing wrong was saved, and a retry at 7:15 PM worked.
@@ -174,10 +178,9 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 ---
 
-## 3. 🟡 RUNNING NOW (21 Nov, 7:56 PM)
+## 3. 🟢 RUNNING NOW
 
-- [ ] **translate-v4 test run started about 7:56 PM** (background job, log `../dw_v4_21nov.log`). `driftwatch-v4` only, on the 67 test items, two conditions one after the other: normal (`results/v4-main`, about 70 calls) then no-limit (`results/v4-nobound`, about 70 calls). Expected 20-30 minutes. Post-hoc and exploratory (protocol-v18, v20); translate-v3 stays the primary result. If Gemini returns a 503 or runs out of quota it stops cleanly; rerun the same two commands (see the log) to resume. Keep the laptop awake and plugged in until it finishes.
-- After any reboot, start Docker Desktop and the test stack first: `docker compose -f testbed/sockshop/compose.yaml up -d`.
+**Nothing is running (21 Nov, 8:45 PM).** After any reboot, start Docker Desktop and the test stack before any stage: `docker compose -f testbed/sockshop/compose.yaml up -d`.
 
 ---
 
@@ -185,7 +188,7 @@ Why: a dry run on the 5 dev items showed the template is perfect once the limit 
 
 Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Say "continue" and each stage resumes where it stopped. A 503 or quota error stops a run cleanly; just resume later.
 
-### Stage checklist (5 of 7 done, 2 left)
+### Stage checklist (6 of 7 done, 1 left)
 
 | Stage | Status | Detail |
 |---|---|---|
@@ -194,7 +197,7 @@ Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Say 
 | varied wording | ✅ Done 20 Nov, 3:10 PM | 6 methods x 1,407 cases, about 138 calls |
 | nobound (no limit given) | ✅ Done 20 Nov, 3:40 PM | 6 methods x 1,407 cases, 134 calls |
 | repeatability (3 fresh runs) | ✅ Done 21 Nov, 7:39 PM | 240 calls; DriftWatch flips 7.1%, direct judge 0% |
-| translate-v4 (tune on 6 dev items, then one frozen test run) | 🟡 Dev trial done and frozen 21 Nov, 7:55 PM; test run started 7:56 PM | dev used 12 calls; test run about 134-268 calls |
+| translate-v4 (dev trial, then one frozen test run) | ✅ Done 21 Nov, about 8:40 PM | dev 12 calls + test 134 calls; coverage 0.30 -> 0.55; invents a limit on 7 of 67 no-limit items (v3: 3) |
 | analysis (scores, tables, graphs) | ⬜ Not started | 0 calls |
 
 ### Day plan
@@ -203,17 +206,17 @@ Gemini gives about 500 calls a day and resets about **1:30 PM India time**. Say 
 |---|---|---|---|---|
 | 1 | 19 Nov | ✅ Complete | main; direct partly | ~400 |
 | 2 | 20 Nov | ✅ Complete | direct, varied, nobound | ~450 |
-| 3 | 21 Nov | ✅ Complete | repeatability (v4 tuning optional tonight) | ~240 |
-| 4 | 22 Nov | ⬜ Left | translate-v4: one run on test items (dev trial and freeze done 21 Nov) | ~134-268 |
-| 5 | 23 Nov | ⬜ Left | analysis: scores, tables, graphs, privacy audit, detection latency, v4 vs frozen | 0 |
-| 6 | 24 Nov | ⬜ Spare | spare day for quota hits or reruns; start the results section | 0 |
+| 3 | 21 Nov | ✅ Complete | repeatability; translate-v4 dev trial, freeze and test run | ~386 |
+| 4 | 22 Nov | ⬜ Left | analysis: scores, tables, graphs, privacy audit, detection latency, v4 vs v3 (**no Gemini calls**) | 0 |
+| 5 | 23 Nov | ⬜ Spare | spare day for reruns; start the results section of the paper | 0 |
+| 6 | 24 Nov | ⬜ Spare | spare | 0 |
 
-**Days complete: 3 of 6. Left: 2 working days plus 1 spare. Results ready about 23 Nov (24 Nov at the latest).** Then the paper results section (about 1-2 weeks of writing and review).
+**All Gemini runs are done (3 days instead of the planned 5). Left: the analysis (1 day, no Gemini calls). Results can be read about 22 Nov.** Then the paper results section (about 1-2 weeks of writing and review).
 
 ### Also pending
 
 - [x] **RQ3 coding (refusals of 37 items): DONE, 20 Nov.** Round 1 (old form): you and Raghini agreed on 14 of 37 (kappa about 0.00); the rule was ambiguous. Round 2 (new rule from protocol-v8 criterion C5, protocol-v19; form `results/main/refusals_form_v2_for_teammates.md`): three teammates (Raghini, Naveen, Harsha) agreed on **88%** (Gwet AC1 0.87, Fleiss kappa 0.30; kappa is low only because 95% of answers are Y). Majority: **35 refusals reasonable, 1 wrong (item 12), 1 undecided (item 37)**. Your own round-2 codes (36 Y, 1 N, item 12) are reported separately because you had seen round 1. Limits: coders are team members; the rule leans toward Y. Data: `r2_*` columns in `results/main/refusals.csv`; script `scripts/research/refusal_agreement_round2.py`.
-- [x] translate-v4 dev trial and freeze done 21 Nov (protocol-v20). Still to do: the one run on test items.
+- [x] translate-v4 dev trial, freeze (protocol-v20) and the test run are all done (21 Nov).
 - [ ] **Blind re-audit of all 88 rows** on or after **3 December 2026** (14 days after 19 Nov), about 45 minutes, answered in chat. Command: `python scripts/research/score_audit.py --retest OUT`, then `--compare`.
 - [ ] Write the paper's results section, then put a preprint on arXiv (free). Submit to the IEEE venue your guide recommends.
 - [ ] **FYP report:** wait until your guide shares the sample report book.
@@ -255,7 +258,7 @@ The application **is connected to the engine** and uses the same code as the exp
 
 | What                                                                | Who                  | When                                          |
 | ------------------------------------------------------------------- | -------------------- | --------------------------------------------- |
-| Say when to run translate-v4 on the test items (about 70 calls per condition), tonight or after 1:30 PM tomorrow | **You** | Any time; quota resets about 1:30 PM India time |
+| Tell me when to start the analysis (0 Gemini calls, about 1 h) | **You** | Any time |
 | Which IEEE venue, and whether Scopus or UGC-CARE indexing is needed | **Your guide** | Ask when you can (the message is in the chat) |
 | Sample FYP report book                                              | **Your guide** | Before I write the FYP report                 |
 
