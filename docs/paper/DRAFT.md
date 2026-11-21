@@ -82,7 +82,7 @@ In the product, the ACS is presented to a person who confirms or edits it before
 
 ## 5. Evaluation Design
 
-The design is fixed in a protocol (`protocol-v1`, amended to v9), described here in condensed form.
+The design is fixed in a protocol (`protocol-v1`, amended to v20), described here in condensed form.
 
 ### 5.1 Research questions
 
@@ -159,12 +159,14 @@ The ACS schema, prompts, evaluator, methods, reference rules and scenarios are f
 - **v16.** A provider outage (quota or server error) is never scored as a method result: the stage stops without writing a record and resumes later.
 - **v17.** The benchmark and the 63 recordings were frozen with checksums (tag `benchmark-frozen-v1`).
 - **v18 (post-hoc).** After the primary results were seen, a failure analysis was added and one exploratory `translate-v4` stage was declared (Section 7.4). It does not replace the primary result.
+- **v19 (post-hoc).** A second round of refusal coding with a clearer rule based on criterion C5, after the round-1 coders disagreed (Section 7.4).
+- **v20 (post-hoc).** `translate-v4` was checked on the 6 development items and frozen unchanged before its single test run (Section 7.6).
 
 The v4 and v6 changes alter references or claims, so we state plainly that they were driven by internal consistency and development checks, not by any scored method result.
 
 ## 6. Threats to Validity
 
-**Construct validity.** The benchmark checks two claim families (throughput, error ratio) against bounds that replace the original numbers, so it tests interpretation of the assumption's form and not the original system. `warranted_status` encodes the author's reference tolerances (120 s, 60 s, 80%). Scenarios sit far from them, and sensitivity re-scoring is reported, but the choice is still the author's. The one-to-one mapping of front-end to catalogue requests is a design assumption, checked per run. Scoring against `warranted_status` rewards the abstention rules the policy states, so results measure agreement with that policy, not with an operator's preferences.
+**Construct validity.** The benchmark checks three claim families (throughput, error ratio, latency) against bounds that replace the original numbers, so it tests interpretation of the assumption's form and not the original system. `warranted_status` encodes the author's reference tolerances (120 s, 60 s, 80%). Scenarios sit far from them, and sensitivity re-scoring is reported, but the choice is still the author's. The one-to-one mapping of front-end to catalogue requests is a design assumption, checked per run. Scoring against `warranted_status` rewards the abstention rules the policy states, so results measure agreement with that policy, not with an operator's preferences.
 
 **Internal validity.** One author built the pipeline, adaptation rules, scenarios and reference rules, and there is no independent annotator. Ground truth comes from load-generator records and not from labels, but the rules that turn records into references are the author's. Screening is single-pass by an LLM, so prevalence and selection inherit its errors, and the author's audit of 88 candidate quotes covers only part of the sample and showed low to moderate agreement with the selection models. Template and prompt authors know the testbed; the development split limits this but does not remove it. Protocol amendments v2 to v4 occurred after the design was first written, though before any method was scored. Repeated runs share one testbed and one laptop. In 4 of the 63 recordings the load ran 567 to 593 s instead of 600 s, so telemetry was restored up to 33 s before the window ended, whereas the reference assumes that a withdrawal lasts to the window end; with the real restore times no warranted status changes (all observable fractions stay below 0.8), but the methods saw fresher evidence in those runs. The RQ3 refusal coding was done by four team members, not independent annotators, in two rounds (Section 7.4).
 
