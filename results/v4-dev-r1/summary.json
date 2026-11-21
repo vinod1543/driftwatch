@@ -1,0 +1,199 @@
+{
+  "driftwatch": {
+    "cases": 126,
+    "scored": 114,
+    "ambiguous": 12,
+    "decisive": 27,
+    "coverage": 0.23684210526315788,
+    "decisive_error": 0.1111111111111111,
+    "accuracy": 0.5,
+    "macro_f1": 0.4838726818640735,
+    "missed_violations": 0,
+    "violated_cases": 54,
+    "unwarranted_abstention": 0.6923076923076923,
+    "abstention_precision": 1.0,
+    "abstention_recall": 0.25,
+    "failure_rate": 0.6842105263157895,
+    "decisive_error_ci": [
+      0.0,
+      0.2
+    ],
+    "coverage_ci": [
+      0.0,
+      0.5277777777777778
+    ],
+    "confusion": {
+      "SUPPORTED": {
+        "SUPPORTED": 12,
+        "CONTRADICTED": 0,
+        "UNCERTAIN": 30
+      },
+      "CONTRADICTED": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 12,
+        "UNCERTAIN": 24
+      },
+      "UNCERTAIN": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 3,
+        "UNCERTAIN": 33
+      },
+      "AMBIGUOUS": {
+        "SUPPORTED": 3,
+        "CONTRADICTED": 3,
+        "UNCERTAIN": 6
+      }
+    }
+  },
+  "driftwatch-v4": {
+    "cases": 126,
+    "scored": 114,
+    "ambiguous": 12,
+    "decisive": 42,
+    "coverage": 0.3684210526315789,
+    "decisive_error": 0.07142857142857142,
+    "accuracy": 0.631578947368421,
+    "macro_f1": 0.6364522417153996,
+    "missed_violations": 0,
+    "violated_cases": 54,
+    "unwarranted_abstention": 0.5,
+    "abstention_precision": 1.0,
+    "abstention_recall": 0.4166666666666667,
+    "failure_rate": 0.5,
+    "decisive_error_ci": [
+      0.0,
+      0.2
+    ],
+    "coverage_ci": [
+      0.10256410256410256,
+      0.6486486486486487
+    ],
+    "confusion": {
+      "SUPPORTED": {
+        "SUPPORTED": 21,
+        "CONTRADICTED": 0,
+        "UNCERTAIN": 21
+      },
+      "CONTRADICTED": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 18,
+        "UNCERTAIN": 18
+      },
+      "UNCERTAIN": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 3,
+        "UNCERTAIN": 33
+      },
+      "AMBIGUOUS": {
+        "SUPPORTED": 3,
+        "CONTRADICTED": 3,
+        "UNCERTAIN": 6
+      }
+    }
+  },
+  "template": {
+    "cases": 126,
+    "scored": 114,
+    "ambiguous": 12,
+    "decisive": 79,
+    "coverage": 0.6929824561403509,
+    "decisive_error": 0.012658227848101266,
+    "accuracy": 0.9912280701754386,
+    "macro_f1": 0.9913835956917979,
+    "missed_violations": 0,
+    "violated_cases": 54,
+    "unwarranted_abstention": 0.0,
+    "abstention_precision": 1.0,
+    "abstention_recall": 0.9722222222222222,
+    "failure_rate": 0.0,
+    "decisive_error_ci": [
+      0.0,
+      0.038461538461538464
+    ],
+    "coverage_ci": [
+      0.6756756756756757,
+      0.7105263157894737
+    ],
+    "confusion": {
+      "SUPPORTED": {
+        "SUPPORTED": 42,
+        "CONTRADICTED": 0,
+        "UNCERTAIN": 0
+      },
+      "CONTRADICTED": {
+        "SUPPORTED": 0,
+        "CONTRADICTED": 36,
+        "UNCERTAIN": 0
+      },
+      "UNCERTAIN": {
+        "SUPPORTED": 1,
+        "CONTRADICTED": 0,
+        "UNCERTAIN": 35
+      },
+      "AMBIGUOUS": {
+        "SUPPORTED": 12,
+        "CONTRADICTED": 0,
+        "UNCERTAIN": 0
+      }
+    }
+  },
+  "paired": {
+    "driftwatch-v4": {
+      "decisive_error": [
+        0.03968253968253968,
+        0.0,
+        0.13333333333333336
+      ],
+      "unwarranted_abstention": [
+        0.1923076923076923,
+        0.0,
+        0.5555555555555556
+      ],
+      "accuracy": [
+        -0.13157894736842102,
+        -0.3846153846153846,
+        0.0
+      ]
+    },
+    "template": {
+      "decisive_error": [
+        0.09845288326300984,
+        -0.025974025974025976,
+        0.2
+      ],
+      "unwarranted_abstention": [
+        0.6923076923076923,
+        0.3333333333333333,
+        1.0
+      ],
+      "accuracy": [
+        -0.49122807017543857,
+        -0.6916666666666667,
+        -0.2432432432432432
+      ]
+    }
+  },
+  "llm_cost": {
+    "driftwatch": {
+      "interpretation_calls": 6,
+      "assessment_calls": 0,
+      "tokens": 6691,
+      "assessments": 126,
+      "calls_per_further_cycle": 0
+    },
+    "driftwatch-v4": {
+      "interpretation_calls": 6,
+      "assessment_calls": 0,
+      "tokens": 7611,
+      "assessments": 126,
+      "calls_per_further_cycle": 0
+    },
+    "template": {
+      "interpretation_calls": 0,
+      "assessment_calls": 0,
+      "tokens": 0,
+      "assessments": 126,
+      "calls_per_further_cycle": 0
+    }
+  }
+}
