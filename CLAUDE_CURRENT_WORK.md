@@ -253,8 +253,7 @@ The application **is connected to the engine** and uses the same code as the exp
 
 | What                                                                | Who                  | When                                          |
 | ------------------------------------------------------------------- | -------------------- | --------------------------------------------- |
-| Gemini daily quota reset                                            | Google               | **Today about 1:30 PM India time**      |
-| Message "start" to begin the main experiment                        | **You**        | After 1:30 PM                                 |
+| Say when to start translate-v4 tuning (about 48 calls), tonight or after 1:30 PM tomorrow | **You** | Any time; quota resets about 1:30 PM India time |
 | Which IEEE venue, and whether Scopus or UGC-CARE indexing is needed | **Your guide** | Ask when you can (the message is in the chat) |
 | Sample FYP report book                                              | **Your guide** | Before I write the FYP report                 |
 
