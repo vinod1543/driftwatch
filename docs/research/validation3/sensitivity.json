@@ -1,0 +1,54 @@
+{
+  "design": "Post-hoc raw timestamp coverage alert",
+  "changes": [
+    {
+      "id": "er-s6-stale-20261118T044428Z",
+      "raw": 31,
+      "derived": 35,
+      "previous": "SUPPORTED",
+      "updated": "UNCERTAIN"
+    }
+  ],
+  "n": 57,
+  "outcomes": {
+    "correct": 57,
+    "abstained": 18,
+    "wrong_decisive": 0,
+    "disagreements": []
+  },
+  "rules": {
+    "groups": [
+      {
+        "name": "decision",
+        "interval": "15s",
+        "rules": [
+          {
+            "alert": "OverBudget",
+            "expr": "budget_fraction > 1",
+            "for": "120s"
+          },
+          {
+            "alert": "Incomplete",
+            "expr": "count_over_time(budget_fraction[601s]) < 33"
+          },
+          {
+            "alert": "Stale",
+            "expr": "time() - max_over_time(scraped_at[601s]) > 60"
+          },
+          {
+            "alert": "RawIncomplete",
+            "expr": "count_over_time(scraped_at[601s]) < 33"
+          }
+        ]
+      }
+    ]
+  },
+  "verification": {
+    "image": "prom/prometheus:v3.5.0",
+    "suite_sha256": "a9505f485bb2d38224eb8e10c681952a5183869cc950bce4c8628dfa578faa27",
+    "rules_sha256": "37c46705dc52cff8e603bca227116e6b87774f920deef639ad0840955ae1bd91",
+    "cases": 67,
+    "timeline_checks": 2747,
+    "end_checks": 201
+  }
+}

@@ -77,7 +77,8 @@ class Assessment:
 def _fit(spec: AssumptionCheckSpec, case: Case, **overrides: Any) -> AssumptionCheckSpec:
     window = int(case.window_end - case.window_start)
     fields: dict[str, Any] = {"lookback_seconds": window}
-    fields["persistence_seconds"] = min(spec.persistence_seconds, window)
+    # A partial window cannot substantiate the full persistence requirement.
+    # ACS validation returns SPEC_UNFIT until enough time has elapsed.
     fields["step_seconds"] = min(spec.step_seconds, window)
     fields.update(overrides)
     return dataclasses.replace(spec, **fields)
@@ -113,7 +114,7 @@ class SpecMethod:
             fitted = _fit(spec, case, **overrides)
         except SpecError as exc:
             return Assessment("UNCERTAIN", f"SPEC_UNFIT:{exc}")
-        verdict = evaluate(fitted, self.source, case.window_end)
+        verdict = evaluate(fitted, self.source, case.window_end, legacy_v1=True)
         return Assessment(verdict.status.value, verdict.reason.value, verdict.to_dict())
 
 

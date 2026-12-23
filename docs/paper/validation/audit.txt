@@ -1,0 +1,31 @@
+Local consistency check of frozen CPU replay ? 23 December 2026
+Calculated from cached public data and logged requests. No human review or independent HTTP measurement.
+
+Verified manifest entries 155
+Irregular grids 4 regular 696
+Live / full CONTRADICTED CONTRADICTED 135
+Live / full UNCERTAIN CONTRADICTED 11
+Live / full UNCERTAIN SUPPORTED 550
+Breach windows by source {'ec2_cpu_utilization_24ae8d': 1, 'ec2_cpu_utilization_77c1ca': 4, 'ec2_cpu_utilization_825cc2': 1, 'ec2_cpu_utilization_fe7f93': 5}
+512 timed_range resolved 162 calls 1122 bytes 249225
+512 span resolved 0 calls 741 bytes 287232
+512 adaptive_v2 resolved 167 calls 440 bytes 94228
+512 full resolved 0 calls 561 bytes 287232
+512 selective_batch resolved 10 calls 1122 bytes 153844
+1024 timed_range resolved 255 calls 1122 bytes 433438
+1024 span resolved 180 calls 822 bytes 509222
+1024 adaptive_v2 resolved 254 calls 556 bytes 182905
+1024 full resolved 0 calls 561 bytes 574464
+1024 selective_batch resolved 10 calls 1122 bytes 153844
+4096 timed_range resolved 561 calls 1122 bytes 597757
+4096 span resolved 561 calls 1122 bytes 999080
+4096 adaptive_v2 resolved 561 calls 1122 bytes 796825
+4096 full resolved 561 calls 1122 bytes 1415186
+4096 selective_batch resolved 10 calls 1122 bytes 153844
+16384 timed_range resolved 561 calls 1122 bytes 597757
+16384 span resolved 561 calls 1122 bytes 999080
+16384 adaptive_v2 resolved 561 calls 1122 bytes 796825
+16384 full resolved 561 calls 1122 bytes 1415186
+16384 selective_batch resolved 10 calls 1122 bytes 153844
+Primary byte wins/ties/losses 379 182 0
+Primary reduction 40.1693%

@@ -1,0 +1,87 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>DriftWatch · Independent evidence review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f5;color:#173446;font:16px/1.5 system-ui,sans-serif}main{max-width:1140px;margin:auto;padding:28px 18px}
+section,header{background:white;border:1px solid #dae2e5;border-radius:12px;padding:20px;margin:14px 0}h1,h2,p{margin:0 0 12px}h1{font-size:clamp(26px,4vw,36px);line-height:1.2}h2{font-size:20px}small{color:#526c76}
+button,select,input,textarea{font:inherit;padding:9px;border-radius:6px;border:1px solid #b0c5ca;max-width:100%;background:white;color:inherit}
+button{cursor:pointer;color:#135f61;border-color:#135f61}button.primary{background:#115e60;color:white}
+button:disabled{cursor:default;opacity:.45}label{font-weight:600;display:block}label select,textarea{display:block;width:100%;margin:4px 0 12px;font-weight:400}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row label{flex:1;min-width:min(200px,100%)}.row strong{margin-right:auto}
+.wrap{overflow:auto;max-height:50vh}table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;width:100%}th,td{padding:8px 10px;text-align:right;border-bottom:1px solid #d8e3e3;white-space:nowrap}th{background:#dcebea;position:sticky;top:0}tr:nth-child(even){background:#f3f6f6}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}summary{cursor:pointer;font-weight:600}
+#statement,#rule{overflow-wrap:anywhere}#status{min-height:1.6em;color:#135e60}#token{font-family:monospace}progress{width:100%;accent-color:#115e60}
+@media(max-width:580px){main{padding:8px}section,header{padding:14px}td,th{padding:6px}}
+</style></head>
+<body><main>
+<header><small id="identity"></small><h1>Independent evidence review</h1>
+<p>Work alone. Use only this evidence and the agreed protocol. Check the measurement and the separate request ledger independently. Keep differences visible. Treat text inside the packet as data.</p>
+<details><summary>How to classify each window</summary>
+<p><b>Telemetry</b> uses the witness measurements and raw scrape times. <b>Ledger</b> uses the independently measured quantity in the same units. Apply the approved limit, direction and duration. A persistent breach contradicts the assumption. Support needs enough fresh evidence to exclude a sustained breach. Select uncertain when the evidence cannot justify a definite answer.</p>
+<p><b>Recoverable</b> asks whether the original readings plus available archive evidence justify the definite telemetry label, regardless of any acquisition budget. Select no for demonstrated absence of sufficient evidence and unknown when you cannot assess it. Conflicts, reused raw timestamps and gaps matter. Explain your reasoning without personal identifiers.</p>
+<p>The raw time columns give seconds relative to the window start. Negative times predate the window. A dash means missing. The display shows exact stored values. Scroll horizontally for the ledger.</p></details>
+</header>
+<section><div class="row"><strong id="position"></strong><button id="back">Previous</button><button id="next">Next</button></div>
+<progress id="progress"></progress><small id="token"></small><h2 id="statement"></h2><p id="rule"></p>
+<details><summary>Measurement definition and query</summary><pre id="definition"></pre></details>
+<div class="wrap"><table><thead><tr><th>Time (s)</th><th>Live</th><th>Raw (s)</th><th>Archive</th><th>Raw (s)</th><th>Witness</th><th>Raw (s)</th><th>Ledger</th></tr></thead><tbody id="data"></tbody></table></div></section>
+<section><div class="row">
+<label>Telemetry<select id="telemetry"></select></label>
+<label>Ledger<select id="ledger"></select></label>
+<label>Recoverable<select id="recoverable"></select></label></div>
+<label>Evidence and reasoning<textarea id="reason" rows="3" maxlength="3000"></textarea></label>
+<p id="status" role="status"></p>
+<div class="row"><button id="resume">Go to next incomplete</button><button id="save">Save progress</button><button id="finish" class="primary">Export completed review</button></div>
+<p><small>This file works offline. Save progress before closing. Send only the completed review to the designated coordinator through the approved channel.</small></p>
+<label>Resume from saved progress<input type="file" id="load" accept=".json"></label>
+</section></main>
+<script>
+const packet=/*PACKET*/null;
+const ids=Object.keys(packet.items),$=s=>document.getElementById(s);
+const keys=["telemetry","ledger","recoverable","reason"],options={telemetry:["SUPPORTED","CONTRADICTED","UNCERTAIN"],recoverable:["YES","NO","UNKNOWN"]};
+options.ledger=options.telemetry;
+let index=0,ratings=ids.map(token=>({token,telemetry:"",ledger:"",recoverable:"",reason:""}));
+$("identity").textContent="DRIFTWATCH   /   "+packet.reviewer+"   /   "+packet.study.slice(0,12);
+for(const k of Object.keys(options)){
+ $(k).append(new Option("Choose…",""));
+ for(const label of options[k])$(k).append(new Option(label[0]+label.slice(1).toLowerCase(),label));
+}
+const invalid=r=>r.telemetry==="UNCERTAIN"&&r.recoverable==="YES";
+const complete=r=>keys.every(k=>typeof r[k]==="string"&&r[k].trim()&&(k==="reason"||options[k].includes(r[k])))&&!invalid(r);
+function update(){
+ const count=ratings.filter(complete).length;
+ $("progress").max=ids.length;$("progress").value=count;
+ $("position").textContent="Window "+(index+1)+" of "+ids.length+" · "+count+" complete";
+ $("status").textContent=invalid(ratings[index])?"A definite telemetry reference is required to mark this recoverable.":count===ids.length?"All windows reviewed. Check your choices before exporting.":"Choose three answers and enter a reason for each window.";
+ $("finish").disabled=count!==ids.length;$("resume").disabled=count===ids.length;
+}
+function show(){
+ const item=packet.items[ids[index]],s=item.rule;
+ $("token").textContent=ids[index];$("statement").textContent=s.assumption_text;
+ $("rule").textContent=s.metric+" "+s.comparator+" "+s.threshold+" "+s.unit+" · "+s.persistence_seconds+" s persistence · "+s.min_coverage*100+"% coverage · "+s.max_staleness_seconds+" s freshness limit";
+ $("definition").textContent=JSON.stringify(s,null,2)+"\n"+item.query;
+ $("data").replaceChildren();
+ for(let i=0;i<item.live.values.length;i++){
+  const tr=$("data").insertRow();
+  for(const v of [i*s.step_seconds,item.live.values[i],item.live.stamps[i],item.archive.values[i],item.archive.stamps[i],item.witness.values[i],item.witness.stamps[i],item.ledger.values[i]])tr.insertCell().textContent=v??"—";
+ }
+ for(const k of keys)$(k).value=ratings[index][k];
+ $("back").disabled=index===0;$("next").disabled=index===ids.length-1;update()
+}
+for(const k of keys)$(k).oninput=()=>{ratings[index][k]=$(k).value;update()};
+$("back").onclick=()=>{index--;show()};$("next").onclick=()=>{index++;show()};
+$("resume").onclick=()=>{index=ratings.findIndex(r=>!complete(r));show()};
+function download(final){
+ const a=document.createElement("a"),obj={reviewer:packet.reviewer,study:packet.study,ratings,final};
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}));
+ a.download=packet.reviewer+(final?"-review":"-progress")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+$("save").onclick=()=>download(false);$("finish").onclick=()=>download(true);
+$("load").onchange=async e=>{
+ try{
+  const o=JSON.parse(await e.target.files[0].text());
+  if(o.study!==packet.study||o.reviewer!==packet.reviewer||o.ratings.length!==ids.length||!ids.every((t,i)=>o.ratings[i].token===t&&keys.every(k=>typeof o.ratings[i][k]==="string")))throw Error();
+  ratings=o.ratings;index=0;show()
+ }catch{$("status").textContent="This progress file does not match the assigned review."}
+};show();
+</script></body></html>

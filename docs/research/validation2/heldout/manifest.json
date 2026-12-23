@@ -1,0 +1,254 @@
+[
+  {
+    "id": "eeff262b8169",
+    "sha256": "eeff262b8169a49fe0cf9d89e56a5ca2ea34501e118badb9492bc954c360dc96",
+    "repo": "backstage/backstage",
+    "path": "docs/architecture-decisions/adr007-use-msw-to-mock-service-requests.md",
+    "commit": "1c8d39fbca5e9443db44055ccf5475d1f32dfeb8",
+    "url": "https://github.com/backstage/backstage/blob/1c8d39fbca5e9443db44055ccf5475d1f32dfeb8/docs/architecture-decisions/adr007-use-msw-to-mock-service-requests.md",
+    "characters": 1742
+  },
+  {
+    "id": "8b2059c0af4c",
+    "sha256": "8b2059c0af4c33225d69d9040b9a879d8369e0c5ce730c27b71241ee9e4b871a",
+    "repo": "backstage/backstage",
+    "path": "docs/architecture-decisions/adr004-module-export-structure.md",
+    "commit": "1c8d39fbca5e9443db44055ccf5475d1f32dfeb8",
+    "url": "https://github.com/backstage/backstage/blob/1c8d39fbca5e9443db44055ccf5475d1f32dfeb8/docs/architecture-decisions/adr004-module-export-structure.md",
+    "characters": 3067
+  },
+  {
+    "id": "ffdc2996b696",
+    "sha256": "ffdc2996b696aa6db6acd143871ed1ef11130ddf0bf6643013e39f73796e388b",
+    "repo": "backstage/backstage",
+    "path": "docs/architecture-decisions/adr008-default-catalog-file-name.md",
+    "commit": "1c8d39fbca5e9443db44055ccf5475d1f32dfeb8",
+    "url": "https://github.com/backstage/backstage/blob/1c8d39fbca5e9443db44055ccf5475d1f32dfeb8/docs/architecture-decisions/adr008-default-catalog-file-name.md",
+    "characters": 668
+  },
+  {
+    "id": "8c762010e861",
+    "sha256": "8c762010e8610f7f1b1d96ca24a57ceb2b446653e6a42a1b000bae56ade5c72d",
+    "repo": "backstage/backstage",
+    "path": "docs/architecture-decisions/adr002-default-catalog-file-format.md",
+    "commit": "1c8d39fbca5e9443db44055ccf5475d1f32dfeb8",
+    "url": "https://github.com/backstage/backstage/blob/1c8d39fbca5e9443db44055ccf5475d1f32dfeb8/docs/architecture-decisions/adr002-default-catalog-file-format.md",
+    "characters": 8781
+  },
+  {
+    "id": "a1d885c6b54e",
+    "sha256": "a1d885c6b54e81434ca91141dd1e7370db4410e67ec35fba61be3dea999ab368",
+    "repo": "backstage/backstage",
+    "path": "docs/architecture-decisions/adr015-jsx-loader-structure.md",
+    "commit": "1c8d39fbca5e9443db44055ccf5475d1f32dfeb8",
+    "url": "https://github.com/backstage/backstage/blob/1c8d39fbca5e9443db44055ccf5475d1f32dfeb8/docs/architecture-decisions/adr015-jsx-loader-structure.md",
+    "characters": 3004
+  },
+  {
+    "id": "582f8229d10b",
+    "sha256": "582f8229d10bd8fddae82ab577d2223afa60e7ebbc2307872e21e89de613d239",
+    "repo": "backstage/backstage",
+    "path": "docs/architecture-decisions/adr005-catalog-core-entities.md",
+    "commit": "1c8d39fbca5e9443db44055ccf5475d1f32dfeb8",
+    "url": "https://github.com/backstage/backstage/blob/1c8d39fbca5e9443db44055ccf5475d1f32dfeb8/docs/architecture-decisions/adr005-catalog-core-entities.md",
+    "characters": 3659
+  },
+  {
+    "id": "568154d36ee5",
+    "sha256": "568154d36ee52ef20442792eca09a84fa8593c93c669a14e6c7a204c2e09face",
+    "repo": "backstage/backstage",
+    "path": "docs/architecture-decisions/adr013-use-node-fetch.md",
+    "commit": "1c8d39fbca5e9443db44055ccf5475d1f32dfeb8",
+    "url": "https://github.com/backstage/backstage/blob/1c8d39fbca5e9443db44055ccf5475d1f32dfeb8/docs/architecture-decisions/adr013-use-node-fetch.md",
+    "characters": 2330
+  },
+  {
+    "id": "d48f2dbdbf4c",
+    "sha256": "d48f2dbdbf4c9870cbb723ec9eda85cb9582110dff69048ca128b70de4104c52",
+    "repo": "backstage/backstage",
+    "path": "docs/architecture-decisions/adr012-use-luxon-locale-and-date-presets.md",
+    "commit": "1c8d39fbca5e9443db44055ccf5475d1f32dfeb8",
+    "url": "https://github.com/backstage/backstage/blob/1c8d39fbca5e9443db44055ccf5475d1f32dfeb8/docs/architecture-decisions/adr012-use-luxon-locale-and-date-presets.md",
+    "characters": 1705
+  },
+  {
+    "id": "43026fd5fd4f",
+    "sha256": "43026fd5fd4fc26b1328dfc5cf0ee889ea09307d6208f7a0dfa21856fd71b881",
+    "repo": "grafana/oats",
+    "path": "docs/adr/0003-parallel-fixture-isolation.md",
+    "commit": "1ba44c0074c8b23db2fa00d75384f8113ae80ef4",
+    "url": "https://github.com/grafana/oats/blob/1ba44c0074c8b23db2fa00d75384f8113ae80ef4/docs/adr/0003-parallel-fixture-isolation.md",
+    "characters": 1589
+  },
+  {
+    "id": "34272633c694",
+    "sha256": "34272633c694909779c6c1625990d6f7dee91e3cd7c3fc9718f8df3a5c20dcd6",
+    "repo": "grafana/oats",
+    "path": "docs/adr/0001-container-engines.md",
+    "commit": "1ba44c0074c8b23db2fa00d75384f8113ae80ef4",
+    "url": "https://github.com/grafana/oats/blob/1ba44c0074c8b23db2fa00d75384f8113ae80ef4/docs/adr/0001-container-engines.md",
+    "characters": 2775
+  },
+  {
+    "id": "1b22f5599155",
+    "sha256": "1b22f5599155be39d7820b6fe878cd7a948c3a00ab328a76aa4c652b31f92d9f",
+    "repo": "grafana/oats",
+    "path": "docs/adr/0002-oats-init.md",
+    "commit": "1ba44c0074c8b23db2fa00d75384f8113ae80ef4",
+    "url": "https://github.com/grafana/oats/blob/1ba44c0074c8b23db2fa00d75384f8113ae80ef4/docs/adr/0002-oats-init.md",
+    "characters": 1476
+  },
+  {
+    "id": "eda6f4116154",
+    "sha256": "eda6f4116154bf494219260c6749383d7b64be72dbf00d84ca5aef8d899e5a4d",
+    "repo": "grafana/oats",
+    "path": "docs/adr/0004-cache-retention-and-invalidation.md",
+    "commit": "1ba44c0074c8b23db2fa00d75384f8113ae80ef4",
+    "url": "https://github.com/grafana/oats/blob/1ba44c0074c8b23db2fa00d75384f8113ae80ef4/docs/adr/0004-cache-retention-and-invalidation.md",
+    "characters": 1792
+  },
+  {
+    "id": "e777e952d084",
+    "sha256": "e777e952d0844600fe92fdb3ab65ba4f05223c417ee83a12c0e1c1e726eac0b7",
+    "repo": "microsoft/agent-governance-toolkit",
+    "path": "docs/adr/0012-cost-governance-observability-policies.md",
+    "commit": "4545eb1422064064acc067721d857727a13c3a65",
+    "url": "https://github.com/microsoft/agent-governance-toolkit/blob/4545eb1422064064acc067721d857727a13c3a65/docs/adr/0012-cost-governance-observability-policies.md",
+    "characters": 5553
+  },
+  {
+    "id": "f14eddd4ee57",
+    "sha256": "f14eddd4ee575ae9f67f675883c4bd0114d329497a72b3f5ef8143f6e0e388a6",
+    "repo": "microsoft/agent-governance-toolkit",
+    "path": "docs/adr/0009-rfc-9334-rats-architecture-alignment.md",
+    "commit": "4545eb1422064064acc067721d857727a13c3a65",
+    "url": "https://github.com/microsoft/agent-governance-toolkit/blob/4545eb1422064064acc067721d857727a13c3a65/docs/adr/0009-rfc-9334-rats-architecture-alignment.md",
+    "characters": 5979
+  },
+  {
+    "id": "11fb56fc05c4",
+    "sha256": "11fb56fc05c4ce274f120aac15854744153f5429c0f04b7780a45466266f8aa7",
+    "repo": "microsoft/agent-governance-toolkit",
+    "path": "docs/adr/0008-cross-org-policy-federation.md",
+    "commit": "4545eb1422064064acc067721d857727a13c3a65",
+    "url": "https://github.com/microsoft/agent-governance-toolkit/blob/4545eb1422064064acc067721d857727a13c3a65/docs/adr/0008-cross-org-policy-federation.md",
+    "characters": 19711
+  },
+  {
+    "id": "276be1e2f7e2",
+    "sha256": "276be1e2f7e27ae4551624d598789cdc41c8bf0a103207f9ad22f05807cd9e46",
+    "repo": "microsoft/agent-governance-toolkit",
+    "path": "docs/adr/0032-agt-emits-trace-v01-trust-records.md",
+    "commit": "4545eb1422064064acc067721d857727a13c3a65",
+    "url": "https://github.com/microsoft/agent-governance-toolkit/blob/4545eb1422064064acc067721d857727a13c3a65/docs/adr/0032-agt-emits-trace-v01-trust-records.md",
+    "characters": 6968
+  },
+  {
+    "id": "3685cdc7655b",
+    "sha256": "3685cdc7655b0360afeb14be216596292cb85bc4e3033e84ab08899418aba2a0",
+    "repo": "microsoft/agent-governance-toolkit",
+    "path": "docs/adr/0001-use-ed25519-for-agent-identity.md",
+    "commit": "4545eb1422064064acc067721d857727a13c3a65",
+    "url": "https://github.com/microsoft/agent-governance-toolkit/blob/4545eb1422064064acc067721d857727a13c3a65/docs/adr/0001-use-ed25519-for-agent-identity.md",
+    "characters": 1476
+  },
+  {
+    "id": "02125d5315d3",
+    "sha256": "02125d5315d37499c075b4846cc97ea11ee98d1aef055c455393c71df9f77469",
+    "repo": "microsoft/agent-governance-toolkit",
+    "path": "docs/adr/0004-keep-policy-evaluation-deterministic.md",
+    "commit": "4545eb1422064064acc067721d857727a13c3a65",
+    "url": "https://github.com/microsoft/agent-governance-toolkit/blob/4545eb1422064064acc067721d857727a13c3a65/docs/adr/0004-keep-policy-evaluation-deterministic.md",
+    "characters": 1440
+  },
+  {
+    "id": "1733788a83a1",
+    "sha256": "1733788a83a146e3cb6a3237e8ddad0152fce2cdeb67ec162636e0bfbe7204ce",
+    "repo": "microsoft/agent-governance-toolkit",
+    "path": "docs/adr/0013-fail-closed-on-policy-evaluation-errors.md",
+    "commit": "4545eb1422064064acc067721d857727a13c3a65",
+    "url": "https://github.com/microsoft/agent-governance-toolkit/blob/4545eb1422064064acc067721d857727a13c3a65/docs/adr/0013-fail-closed-on-policy-evaluation-errors.md",
+    "characters": 2044
+  },
+  {
+    "id": "5757e21633a4",
+    "sha256": "5757e21633a44855c385df67d28ed80dd72c4db11de22ec46a17cc9b805281ef",
+    "repo": "microsoft/agent-governance-toolkit",
+    "path": "docs/adr/0016-trust-ceiling-propagation-for-delegation.md",
+    "commit": "4545eb1422064064acc067721d857727a13c3a65",
+    "url": "https://github.com/microsoft/agent-governance-toolkit/blob/4545eb1422064064acc067721d857727a13c3a65/docs/adr/0016-trust-ceiling-propagation-for-delegation.md",
+    "characters": 2080
+  },
+  {
+    "id": "2336f3b72017",
+    "sha256": "2336f3b72017cd9686dfc7d33b661b18b4168eb900db64925be0077f5820dfcf",
+    "repo": "oaknational/oak-open-curriculum-ecosystem",
+    "path": "docs/architecture/architectural-decisions/050-mcp-tool-layering-dag.md",
+    "commit": "89448762b5904ff4c4c35db1332b0a630243bfb1",
+    "url": "https://github.com/oaknational/oak-open-curriculum-ecosystem/blob/89448762b5904ff4c4c35db1332b0a630243bfb1/docs/architecture/architectural-decisions/050-mcp-tool-layering-dag.md",
+    "characters": 2726
+  },
+  {
+    "id": "8d07b5aaa028",
+    "sha256": "8d07b5aaa0280eba96182265ef5291bc27cddce392f63baf83bff1b63de2e58f",
+    "repo": "oaknational/oak-open-curriculum-ecosystem",
+    "path": "docs/architecture/architectural-decisions/110-thread-search-architecture.md",
+    "commit": "89448762b5904ff4c4c35db1332b0a630243bfb1",
+    "url": "https://github.com/oaknational/oak-open-curriculum-ecosystem/blob/89448762b5904ff4c4c35db1332b0a630243bfb1/docs/architecture/architectural-decisions/110-thread-search-architecture.md",
+    "characters": 6032
+  },
+  {
+    "id": "d772b039c862",
+    "sha256": "d772b039c862116b95701fa6cc70ea19bdaefe6d8a74be8b31d70229e11893a0",
+    "repo": "oaknational/oak-open-curriculum-ecosystem",
+    "path": "docs/architecture/architectural-decisions/180-codex-exec-agent-delegation-pattern.md",
+    "commit": "89448762b5904ff4c4c35db1332b0a630243bfb1",
+    "url": "https://github.com/oaknational/oak-open-curriculum-ecosystem/blob/89448762b5904ff4c4c35db1332b0a630243bfb1/docs/architecture/architectural-decisions/180-codex-exec-agent-delegation-pattern.md",
+    "characters": 13367
+  },
+  {
+    "id": "c354f5411579",
+    "sha256": "c354f541157914b87dfe8f4d264e57afcaa5ea97c6c1aa3bb5df4c7add2cb95b",
+    "repo": "oaknational/oak-open-curriculum-ecosystem",
+    "path": "docs/architecture/architectural-decisions/203-state-tier-process-and-archive-move.md",
+    "commit": "89448762b5904ff4c4c35db1332b0a630243bfb1",
+    "url": "https://github.com/oaknational/oak-open-curriculum-ecosystem/blob/89448762b5904ff4c4c35db1332b0a630243bfb1/docs/architecture/architectural-decisions/203-state-tier-process-and-archive-move.md",
+    "characters": 4861
+  },
+  {
+    "id": "a42dce84add5",
+    "sha256": "a42dce84add555971bbfcfe9e5c758a714f6a93b7ba2f9f2f34bd602e7b3c4a8",
+    "repo": "oaknational/oak-open-curriculum-ecosystem",
+    "path": "docs/architecture/architectural-decisions/129-domain-specialist-capability-pattern.md",
+    "commit": "89448762b5904ff4c4c35db1332b0a630243bfb1",
+    "url": "https://github.com/oaknational/oak-open-curriculum-ecosystem/blob/89448762b5904ff4c4c35db1332b0a630243bfb1/docs/architecture/architectural-decisions/129-domain-specialist-capability-pattern.md",
+    "characters": 9295
+  },
+  {
+    "id": "08d5db07fc8f",
+    "sha256": "08d5db07fc8ffeab507dd1e0fd06dca0d9b51f481aa047e5e7e31b527b137434",
+    "repo": "oaknational/oak-open-curriculum-ecosystem",
+    "path": "docs/architecture/architectural-decisions/171-observability-configuration-orthogonal-axes.md",
+    "commit": "89448762b5904ff4c4c35db1332b0a630243bfb1",
+    "url": "https://github.com/oaknational/oak-open-curriculum-ecosystem/blob/89448762b5904ff4c4c35db1332b0a630243bfb1/docs/architecture/architectural-decisions/171-observability-configuration-orthogonal-axes.md",
+    "characters": 7178
+  },
+  {
+    "id": "520887539a57",
+    "sha256": "520887539a57fd98b66f56a7fdf7bd447514c896d7eeb1616783917b0c3dd66f",
+    "repo": "oaknational/oak-open-curriculum-ecosystem",
+    "path": "docs/architecture/architectural-decisions/147-browser-accessibility-as-blocking-quality-gate.md",
+    "commit": "89448762b5904ff4c4c35db1332b0a630243bfb1",
+    "url": "https://github.com/oaknational/oak-open-curriculum-ecosystem/blob/89448762b5904ff4c4c35db1332b0a630243bfb1/docs/architecture/architectural-decisions/147-browser-accessibility-as-blocking-quality-gate.md",
+    "characters": 5224
+  },
+  {
+    "id": "cb47528bf987",
+    "sha256": "cb47528bf987332dc54e2bb1f345954643af657d1390b31e1ed77a4f5c0376c5",
+    "repo": "oaknational/oak-open-curriculum-ecosystem",
+    "path": "docs/architecture/architectural-decisions/137-specialist-operational-tooling-layer.md",
+    "commit": "89448762b5904ff4c4c35db1332b0a630243bfb1",
+    "url": "https://github.com/oaknational/oak-open-curriculum-ecosystem/blob/89448762b5904ff4c4c35db1332b0a630243bfb1/docs/architecture/architectural-decisions/137-specialist-operational-tooling-layer.md",
+    "characters": 6931
+  }
+]

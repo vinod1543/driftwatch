@@ -11,4 +11,6 @@ data
 docs
 tests
 artifacts
+results
+testbed/runs
 *.log

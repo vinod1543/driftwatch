@@ -20,7 +20,7 @@ Say this early: the AI only drafts. A human approves every check. The runtime nu
    docker compose up -d
    ```
 4. Check Prometheus: open http://127.0.0.1:9090/targets. All targets should be UP (green): 5 targets, or 6 once the staging front-end for the latency scenarios is added.
-5. Check the app: open http://127.0.0.1:8010. It should load without a key error.
+5. Check the app: open http://127.0.0.1:8010. The landing page should load; sign in with your account.
 6. Check `.env` has your LLM key (`DRIFTWATCH_LLM_API_KEY`, optional `GROQ_API_KEY`) and optionally `DRIFTWATCH_GITHUB_TOKEN`. Do not open `.env` on screen.
 7. Do NOT do this while an official experiment batch (`scripts/research/official_batch.py`) is running. The demo load would spoil the recorded runs, and a sleeping laptop gets those runs rejected.
 8. Optional private mode: set `DRIFTWATCH_PRIVATE_MODE=true` in `.env` (and `DRIFTWATCH_PRIVATE_MODEL`, default `llama3.1:8b`), then `docker compose up -d`. AI then runs only on a local Ollama model.
@@ -28,22 +28,17 @@ Say this early: the AI only drafts. A human approves every check. The runtime nu
 
 ## 3. Demo steps (exact clicks)
 
-1. Open http://127.0.0.1:8010. Click **GitHub sources**.
-2. Click **Connect a repository**, enter a repository such as `Abelaa/pcmt`, click **Connect repository**. Click **Sync now** if it has not synced. Point out the **READ-ONLY** label and the commit it is pinned to.
-3. Click **View ADRs** for the repository. You see the ADR file list.
-4. Open one ADR and click **Extract assumptions**. For each result, show:
-   - the verbatim quote and the green "quote found in ADR" tick;
-   - the "line N" link, which opens the ADR at that exact line on GitHub (pinned commit).
-   Say: if the quote is not in the document, it is flagged and cannot be tracked.
-5. Click **Find implied assumptions**. These are marked **INFERRED**. Show the anchor passage ("passage found in ADR"). Say: inferred ones must still be tied to real text in the ADR.
-6. Pick one assumption and click **Confirm & track** (fill in service/environment/metric if asked). It now appears under the **Runtime assumptions** panel.
-7. Click **Runtime assumptions**, then click the assumption text to open it.
-8. Create the check. Either:
-   - click **Edit as new version** to edit the spec JSON and **Save as new version** (a new DRAFT), or
-   - click **Draft with AI** to let the AI propose the spec.
-   Either way the spec shows "HUMAN APPROVAL REQUIRED". Show the fields: metric, service, environment, limit, window, staleness limit, minimum coverage.
-9. Click **Approve**, choose **Check every** (Minute for the demo), click **Confirm approval**. You see "Approved. This check is now monitored."
-10. Click **Evaluate now**. With normal traffic the verdict is **SUPPORTED**. Open **Verdict history** and **Evidence** to show the numbers and the reason code.
+0. Open http://127.0.0.1:8010. You see the landing page: use it to explain the idea in 30 seconds, then click **Sign in** (first ever time: **Get started** creates the owner account).
+1. **Home**: show the four tiles (Broken / Can't tell / Still true / Not checked yet) and "Needs your attention".
+2. Click **Decisions**. Step 1 shows the connected repository `Abelaa/pcmt` (to connect a new one, type `owner/name` and click **Connect**). Say: read-only.
+3. Step 2: click **ADR 1** to open it.
+4. Step 3, tab **Written in the decision**: show an exact quote, the "✓ Found word-for-word in the document" tick, and the "see line N on GitHub" link. Say: a quote that is not in the file is rejected.
+5. Tab **Hidden assumptions (AI-spotted)**: show that each is tied to a real passage. Say: a person must confirm them.
+6. On an assumption tagged **About live system behaviour**, click **Watch this assumption**, enter service `front-end`, environment `prod`, click **Add to my assumptions**, then **Next: set up how to check it →**.
+7. Step 1 on the assumption page: click **Let AI suggest a check** (or **Write it myself**). If AI says it can't be checked, that is the honest abstention: explain it, then use **Write it myself**.
+8. Step 2: read the plain sentence aloud, open **Show technical details**, choose **Every minute**, tick "I have read this check…", click **Approve**.
+9. Step 3: click **Check now**. With normal traffic the answer is **Still true**. Show **History** and **How it's checked**.
+10. Easiest for the live part: open **Assumptions → DEMO REHEARSAL** (already approved, checked every minute).
 
 ## 4. Trigger a real violation
 
@@ -58,14 +53,14 @@ What it does (from the spec): real k6 load on the Sock Shop front-end. 50 reques
 Then:
 1. Wait until the 200 req/s phase has been running for a few minutes.
 2. Click **Evaluate now** (or wait for the monitor, which runs on the schedule you chose).
-3. The verdict becomes **CONTRADICTED**. Show: the reason (for example `VIOLATION_PERSISTED`), the red alert in **Unacknowledged alerts** (use **Acknowledge** to clear it), the **Recommendations** (a fixed rule: "review the decision", not "the decision is wrong"), and the **Download evidence report** button.
+3. The answer becomes **Broken** (CONTRADICTED). Show: the reason (for example `VIOLATION_PERSISTED`), the red number on **Alerts** in the menu (use **Mark as seen**), **What should you do?** (recommendations (a fixed rule: "review the decision", not "the decision is wrong"), and the **Evidence report** button.
 4. Mention the outage scenario `tp-s6-stale` (not needed live). It stops Prometheus from seeing the service while the service keeps running. DriftWatch then answers **UNCERTAIN** with reason `STALE` instead of guessing.
 
 Ground truth is independent: k6's own record of what it sent, saved under `testbed/runs/<id>/`.
 
 ## 5. Privacy card and early warning
 
-- In the Runtime assumptions panel open **What DriftWatch sends to AI**. It lists what is sent (ADR text; the assumption text and operator context; metric and label names from the Prometheus catalogue) and what is never sent (runtime metric values, application source code, credentials and API keys). It also shows the AI providers in fallback order, or "PRIVATE MODE - local AI only".
+- Open **Settings → AI and privacy**. It lists what is sent (ADR text; the assumption text and operator context; metric and label names from the Prometheus catalogue) and what is never sent (runtime metric values, application source code, credentials and API keys). It also shows the AI providers in fallback order, or "PRIVATE MODE - local AI only".
 - Early warning: DriftWatch can show a "trending" tag with a rough "days to the bound" when the daily peak is moving towards the limit. This needs several days of history, so you cannot trigger it in 10 minutes. Explain it, do not force it.
 
 ## 6. If something goes wrong
@@ -75,8 +70,8 @@ Ground truth is independent: k6's own record of what it sent, saved under `testb
 | Docker not running | Start Docker Desktop, wait for "running", repeat the two `docker compose ... up -d` commands. |
 | Prometheus targets DOWN or missing | `docker compose -f testbed/sockshop/compose.yaml up -d`, wait 1 minute, refresh :9090/targets. If still down: `docker compose -f testbed/sockshop/compose.yaml restart`. |
 | App page does not load | `docker compose ps`; then `docker compose up -d`. Check http://127.0.0.1:8010/health/ready. |
-| "The local API key was not accepted." | Hard-refresh the page; the key must match `DRIFTWATCH_API_KEY` in `.env`. |
-| AI quota or error | The fallback chain (Groq, then local Ollama) should take over. If not, turn on private mode, or skip AI drafting: use **Edit as new version** and paste a spec by hand. |
+| Forgot the password | Another teammate signs in and adds you again under Settings → Team. |
+| AI quota or error | The fallback chain (Groq, then local Ollama) should take over. If not, turn on private mode, or skip AI drafting: use **Write it myself** on the assumption page. |
 | GitHub rate limit | Add `DRIFTWATCH_GITHUB_TOKEN` (read-only) or reuse an already-synced repository. |
 | Port busy (8010, 9090, 8079) | Find it with `netstat -ano | findstr :8010`, stop that program or container, start again. |
 | Verdict stays SUPPORTED | The load has not reached 200 req/s long enough. Wait, then click **Evaluate now** again. |

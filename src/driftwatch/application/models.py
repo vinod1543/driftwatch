@@ -290,6 +290,33 @@ class RuntimeVerdict(Base):
     detail: Mapped[dict] = mapped_column(JSON)
 
 
+class RuntimeRecovery(Base):
+    """Historical reassessment, independent of scheduled monitoring and alerts."""
+
+    __tablename__ = "runtime_recoveries"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    verdict_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("runtime_verdicts.id", ondelete="CASCADE"), index=True
+    )
+    requested_by: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    result: Mapped[dict] = mapped_column(JSON)
+
+
+class RuntimeDecisionReview(Base):
+    """An append-only human decision linked to the exact evidence reviewed."""
+
+    __tablename__ = "runtime_decision_reviews"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    verdict_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("runtime_verdicts.id", ondelete="CASCADE"), index=True
+    )
+    reviewed_by: Mapped[str] = mapped_column(String(100))
+    outcome: Mapped[str] = mapped_column(String(24))
+    rationale: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class GitHubRepository(Base):
     """A GitHub repository connected read-only for ADR discovery."""
 
@@ -318,3 +345,26 @@ class GitHubAdrDocument(Base):
     blob_sha: Mapped[str] = mapped_column(String(64))
     change: Mapped[str] = mapped_column(String(20))  # NEW|CHANGED|UNCHANGED|DELETED
     synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class UserAccount(Base):
+    """A person who can sign in to the web app (passwords stored only as scrypt hashes)."""
+
+    __tablename__ = "user_accounts"
+    __table_args__ = (UniqueConstraint("workspace_id", "email", name="uq_user_email"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(String(100), index=True)
+    email: Mapped[str] = mapped_column(String(254))
+    name: Mapped[str] = mapped_column(String(100))
+    password_hash: Mapped[str] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class UserSession(Base):
+    """A signed-in browser session; only the SHA-256 of the cookie token is stored."""
+
+    __tablename__ = "user_sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("user_accounts.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

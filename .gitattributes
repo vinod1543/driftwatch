@@ -1,0 +1,2 @@
+# The frozen replay verifies the protocol's exact SHA-256 before importing.
+docs/research/frozen-review-20261220/protocol.json text eol=lf

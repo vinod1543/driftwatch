@@ -1,0 +1,23 @@
+{
+  "groups": [
+    {
+      "name": "decision",
+      "interval": "15s",
+      "rules": [
+        {
+          "alert": "OverBudget",
+          "expr": "budget_fraction > 1",
+          "for": "120s"
+        },
+        {
+          "alert": "Incomplete",
+          "expr": "count_over_time(budget_fraction[601s]) < 33"
+        },
+        {
+          "alert": "Stale",
+          "expr": "time() - max_over_time(scraped_at[601s]) > 60"
+        }
+      ]
+    }
+  ]
+}

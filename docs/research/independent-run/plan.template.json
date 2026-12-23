@@ -1,0 +1,63 @@
+{
+  "mode": "rehearsal",
+  "intake": "collector",
+  "study": "",
+  "population": "",
+  "sampling": "",
+  "protocol_reference": "",
+  "provenance": "",
+  "budget_rationale": "",
+  "effect_floor": "",
+  "safety_rule": "",
+  "stopping_rule": "",
+  "operator": "",
+  "reviewer_a": "",
+  "reviewer_b": "",
+  "adjudicator": "",
+  "seed": null,
+  "block_count": null,
+  "settle_seconds": 1.5,
+  "budgets": [
+    {
+      "max_calls": 2,
+      "max_bytes": 4096
+    },
+    {
+      "max_calls": 6,
+      "max_bytes": 16384
+    }
+  ],
+  "cases": [
+    {
+      "id": "",
+      "block": "",
+      "deployment": "",
+      "source_decision": "",
+      "start": null,
+      "live_source": "",
+      "witness_source": "",
+      "ledger_source": "",
+      "archive_snapshot": "",
+      "spec": {
+        "spec_id": "",
+        "assumption_id": "",
+        "assumption_text": "",
+        "metric": "",
+        "aggregation": "RATE_SUM",
+        "comparator": "<=",
+        "threshold": null,
+        "unit": "",
+        "scope": {
+          "service": "",
+          "env": ""
+        },
+        "rate_window_seconds": 60,
+        "lookback_seconds": 600,
+        "step_seconds": 15,
+        "persistence_seconds": 120,
+        "min_coverage": 0.8,
+        "max_staleness_seconds": 60
+      }
+    }
+  ]
+}

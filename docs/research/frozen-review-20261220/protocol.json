@@ -1,0 +1,97 @@
+{
+  "scope": "Internal software validation only. No runtime changes, policy tuning or publication data.",
+  "v2_zip_sha256": "4ea9956e129c9d023d410d182159eb28767af4dcec3b112ff918486c4470b193",
+  "kit_sha256": "f16a022376308b409c1f9ba8ebc0eb50e29b991e038875917a5e634e3c1630df",
+  "seed": 2026122017,
+  "length": [
+    13,
+    17,
+    21
+  ],
+  "width": [
+    3,
+    4,
+    5,
+    6
+  ],
+  "coverage": [
+    0.8,
+    0.9
+  ],
+  "clock": [
+    "aligned",
+    "jitter"
+  ],
+  "truth": [
+    "SUPPORTED",
+    "CONTRADICTED"
+  ],
+  "live_gaps": 5,
+  "construction": "Five-second steps. Violation has exactly width+1 high readings with a middle reading masked. Support has one run of width-1. Other positions low. Hide five total. Jitter varies from zero to one second. Aligned uses integer readings. Jitter uses decimal readings.",
+  "archive": [
+    "complete",
+    "two missing pairs"
+  ],
+  "wire": [
+    "compact",
+    "spaced"
+  ],
+  "budgets": [
+    [
+      6,
+      400
+    ],
+    [
+      2,
+      4096
+    ],
+    [
+      6,
+      16384
+    ],
+    [
+      2,
+      300
+    ],
+    [
+      2,
+      400
+    ],
+    [
+      2,
+      512
+    ],
+    [
+      2,
+      640
+    ],
+    [
+      2,
+      1024
+    ],
+    [
+      6,
+      512
+    ],
+    [
+      6,
+      640
+    ],
+    [
+      6,
+      1024
+    ],
+    [
+      6,
+      4096
+    ]
+  ],
+  "methods": [
+    "adaptive_v2",
+    "adaptive",
+    "span",
+    "selective_batch"
+  ],
+  "primary": "6 calls and 400 bytes per complete compact window. Paired correct resolutions versus grouped selective and span. Report wrong labels, abstention, both class totals and total bytes for every method.",
+  "checks": "Also calculate the least attainable bytes for one and three pairs by exhaustive search, validate actual evidence, compare compact trial outputs against HTTP, count reversals as allowances increase and preserve counterexamples. All comparisons descriptive. Report every constructed window and any test failures."
+}

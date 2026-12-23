@@ -11,6 +11,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any, Mapping
 
+from .gap_analysis import explain
+
 RECOMMEND_VERSION = "recommend-v1"
 
 
@@ -52,10 +54,12 @@ def recommend(verdict: Mapping[str, Any], spec: Mapping[str, Any], *, adr_title:
 
     if reason == "VIOLATION_PERSISTED":
         runs = verdict.get("violation_runs") or []
-        start = runs[0][0] if runs else None
+        start = max(runs, key=lambda pair: pair[1] - pair[0])[0] if runs else None
+        lower = spec.get("comparator") in (">", ">=")
+        extreme = verdict.get("observed_min" if lower else "observed_max")
         add("high", "REVIEW_DECISION",
-            f"Assumption broken: observed up to {_num(verdict.get('observed_max'))} {unit} (bound {bound}) "
-            f"for {_num(verdict.get('longest_violation_seconds'))} s",
+            f"Limit crossed for {_num(verdict.get('longest_violation_seconds'))} s "
+            f"({'minimum' if lower else 'maximum'} {_num(extreme)} {unit}, bound {bound})",
             f"Review the decision in {adr}: its assumption did not hold for {scope} from {_clock(start)}. "
             "Decide whether to revisit the decision or record an ADR amendment with this evidence.",
             longest_violation_seconds=verdict.get("longest_violation_seconds"), violation_runs=runs)
@@ -96,6 +100,16 @@ def recommend(verdict: Mapping[str, Any], spec: Mapping[str, Any], *, adr_title:
         add("medium", "FIX_TELEMETRY", "Too few measurements to conclude",
             f"Only {_num((verdict.get('coverage') or 0) * 100)}% of the window has measurements "
             f"(needs {_num(float(spec.get('min_coverage', 0)) * 100)}%). Check scrape reliability.")
+    elif reason == "POSSIBLE_HIDDEN_BREACH":
+        plan = verdict.get("grid")
+        guidance = " ".join(explain(plan)[2:]) if plan else ""
+        add("medium", "FIX_TELEMETRY", "Missing samples could hide a sustained breach",
+            "Check the archived measurements for this window. Offsets start at the beginning "
+            "of the window. " + guidance + " Verify raw scrape timing before reassessing.")
+    elif reason == "GAP_DURING_BREACH":
+        add("medium", "FIX_TELEMETRY", "The breach duration is uncertain",
+            "Measurements crossed the limit but raw scrapes did not establish continuous "
+            "coverage for the required duration. Check scrape gaps and the evaluation interval.")
     elif reason == "SCOPE_NOT_OBSERVED":
         add("high", "FIX_CHECK", "The monitored service/environment has never been observed",
             f"No series matches {scope}. Either the labels in the check are wrong or the service is not "

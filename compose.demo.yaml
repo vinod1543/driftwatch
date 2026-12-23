@@ -1,0 +1,8 @@
+# Local demo only. Restore regular sign-in with docker compose up -d --no-deps api
+services:
+  api:
+    restart: "no"
+    environment:
+      DRIFTWATCH_LOCAL_DEMO: "1"
+    volumes:
+      - ./src/driftwatch/application/accounts.py:/usr/local/lib/python3.13/site-packages/driftwatch/application/accounts.py:ro

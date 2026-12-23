@@ -178,7 +178,9 @@ class EvaluatorTests(unittest.TestCase):
             return 80.0
 
         verdict = self.check(series(value))
-        self.assertEqual(verdict.status, AggregateStatus.SUPPORTED)
+        self.assertEqual(verdict.reason, ReasonCode.GAP_DURING_BREACH)
+        legacy = evaluate(spec(), FakeSource(series(value)), T, legacy_v1=True)
+        self.assertEqual(legacy.status, AggregateStatus.SUPPORTED)
 
     def test_stale_data_abstains(self):
         verdict = self.check(series(lambda ts: 80.0 if ts <= T - 200 else None))
@@ -236,10 +238,18 @@ class TemplateBaselineTests(unittest.TestCase):
             assumption_id="a1",
             assumption_text="We expect fewer than 100 requests per second.",
             catalog=CATALOG,
-            scope={"service": "orders", "env": "prod", "unknown": "x"},
+            scope={"service": "orders", "env": "prod"},
         )
         self.assertEqual(result.metric, "http_requests_total")
         self.assertEqual(result.scope, {"service": "orders", "env": "prod"})
+
+    def test_never_broaden_a_requested_scope(self):
+        for text in ("Under 100 requests per second", "At most 1% of requests fail"):
+            result = translate_template(
+                assumption_id="a", assumption_text=text,
+                catalog=[dict(CATALOG[0], labels=["status_code", "service"])],
+                scope={"service": "orders", "env": "prod"})
+            self.assertIsNone(result)
 
 
 class TemplatePolicyTests(unittest.TestCase):
@@ -397,6 +407,51 @@ class RecommendTests(unittest.TestCase):
 
 
 class ReviewRegressionTests(unittest.TestCase):
+    def test_repeated_scrapes_cannot_establish_persistence(self):
+        class Outage(FakeSource):
+            def query_range(self, query, start, end, step):
+                if query.startswith("max(timestamp("):
+                    return [(t, min(t, T - 570)) for t, _ in self.samples]
+                return self.samples
+
+        source = Outage(series(lambda ts: 130))
+        v = evaluate(spec(rate_window_seconds=300), source, T)
+        self.assertEqual(v.reason, ReasonCode.STALE)
+        self.assertEqual(v.longest_violation_seconds, 30)
+        self.assertEqual(v.discarded_points, 38)
+        self.assertEqual(evaluate(spec(), source, T, legacy_v1=True).reason, ReasonCode.VIOLATION_PERSISTED)
+
+    def test_two_points_one_minute_apart_do_not_make_two_minutes(self):
+        s = spec(step_seconds=60)
+        source = FakeSource([(T-60, 200), (T, 200)])
+        self.assertEqual(evaluate(s, source, T).reason, ReasonCode.INSUFFICIENT_COVERAGE)
+        source = FakeSource([(T-120, 200), (T-60, 200), (T, 200)])
+        self.assertEqual(evaluate(s, source, T).reason, ReasonCode.VIOLATION_PERSISTED)
+
+    def test_grounding_rejects_units_and_uses_policy(self):
+        from driftwatch.runtime.grounding import ground_limit
+
+        draft = spec(rate_window_seconds=300, step_seconds=60)
+        check, _ = ground_limit(draft, "At most 100 RPS", "")
+        self.assertEqual((check.rate_window_seconds, check.step_seconds), (60, 15))
+        for text in ["Under 100 users per hour", "Under 100 seconds", "At least 100 RPS",
+                     "Below 100 RPS for 10 minutes", "Under 100 RPS and under 20 RPS"]:
+            with self.assertRaises(ValueError):
+                ground_limit(draft, text, "")
+        latency = spec(metric="request_seconds", aggregation="HISTOGRAM_QUANTILE",
+                       unit="seconds", threshold=.25, quantile=.95)
+        self.assertEqual(ground_limit(latency, "p95 below 250 ms", "")[0].threshold, .25)
+        with self.assertRaises(ValueError):
+            ground_limit(latency, "p99 below 250 ms", "")
+
+    def test_latency_harness_does_not_shorten_persistence(self):
+        from driftwatch.experiment.methods import Case, Template
+
+        result = Template(FakeSource([]), []).assess(
+            None, {"spec": spec().to_dict()}, Case("test", "early", T - 40, T))
+        self.assertEqual(result.status, "UNCERTAIN")
+        self.assertIn("persistence", result.reason)
+
     def test_infinite_quantile_is_a_breach_not_missing_data(self):
         verdict = evaluate(spec(), FakeSource(series(lambda ts: float("inf"))), T)
         self.assertEqual(verdict.status, AggregateStatus.CONTRADICTED)
@@ -476,7 +531,10 @@ class ForecastTests(unittest.TestCase):
         self.assertEqual(slow["status"], "STABLE")
         noisy = forecast(spec(), self.Hourly(lambda d: [20, 90, 15, 85, 25, 95, 10, 80, 30, 92][d % 10]), T, days=10)
         self.assertEqual(noisy["status"], "STABLE")
-        self.assertEqual(forecast(spec(), self.Hourly(lambda d: 50.0), T, days=3)["status"], "INSUFFICIENT_HISTORY")
+        short = forecast(spec(), self.Hourly(lambda d: 50.0), T, days=3)
+        self.assertEqual(short["status"], "INSUFFICIENT_HISTORY")
+        self.assertEqual(short["daily"], [{"day": d, "value": 50.0} for d in range(3)])
+        self.assertNotIn("eta_days", short)
 
     def test_warning_reaches_recommendations(self):
         from driftwatch.runtime.recommend import recommend

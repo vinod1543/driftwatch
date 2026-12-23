@@ -1,0 +1,25 @@
+.fc-panel .card-head, .fc-chart figcaption, .fc-axis { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; }
+.fc-panel summary { color:var(--brand); font-weight:600; cursor:pointer; }
+.fc-panel details p { margin:8px 0; }
+.fc-panel details { font-size:14px; margin-top:10px; }
+.fc-panel .fc-warning { padding:14px 16px; margin-bottom:12px; background:var(--warn-bg); border-left:4px solid var(--warn); border-radius:8px; }
+.fc-warning strong { color:var(--warn); font-size:14px; }
+.fc-warning h3 { margin:6px 0; font-size:clamp(18px, 2vw, 22px); }
+.fc-warning p { margin:0; }
+.fc-demo { padding:14px 16px; background:var(--wait-bg); border-radius:8px; margin-bottom:16px; }
+.fc-demo strong { color:var(--wait); }
+.fc-demo p { font-size:14px; margin:4px 0 10px; }
+.fc-demo input { display:block; width:100%; margin:8px 0 0; padding:0; accent-color:var(--wait); cursor:pointer; }
+.fc-chart { margin:14px 0; font-size:13px; }
+.fc-chart figcaption { font-weight:600; color:var(--brand); }
+.fc-chart figcaption span::before { content:""; display:inline-block; width:18px; border-top:3px solid; vertical-align:middle; margin-right:6px; }
+.fc-chart figcaption span + span { color:var(--wait); }
+.fc-chart figcaption span + span::before { border-top-style:dashed; }
+.fc-chart figcaption b { color:var(--bad); }
+.fc-plot { margin:10px 0 0 56px; position:relative; height:174px; border-block:1px solid var(--line); background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat; }
+.fc-plot svg { width:100%; height:100%; display:block; }
+.fc-plot line { vector-effect:non-scaling-stroke; }
+.fc-plot small, .fc-plot i { position:absolute; transform:translate(-50%,-50%); }
+.fc-plot small { right:calc(100% + 6px); transform:translateY(-50%); font-size:12px; color:var(--muted); }
+.fc-plot i { width:9px; height:9px; background:var(--brand); border:1px solid white; border-radius:50%; }
+.fc-axis { justify-content:space-between; color:var(--muted); margin:5px 0 0 56px; font-size:12px; }

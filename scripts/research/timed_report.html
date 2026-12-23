@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DriftWatch · What do the missing readings cost?</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f6;color:#122f3c;font:16px/1.5 system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:32px 22px}header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:2px solid #13313d;padding-bottom:14px}header b{font-size:22px;letter-spacing:-1px}header span,small,label{font-size:13px;color:#43606b;font-weight:600}h1{font-size:clamp(30px,4.3vw,50px);letter-spacing:-.045em;line-height:1.1;margin:36px 0 12px}p{max-width:85ch;margin:8px 0 16px}form{display:flex;flex-wrap:wrap;gap:14px;margin:25px 0 16px}label{display:grid;gap:6px;flex:1;min-width:180px}select{color:inherit;background:white;border:1px solid #9fb6be;border-radius:6px;font:600 15px system-ui;padding:11px;width:100%}section{padding:24px;background:white;border-radius:12px;border:1px solid #d8e2e4;margin:18px 0}h2{font-size:23px;margin:0 0 8px;line-height:1.3;letter-spacing:-.02em}.grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:22px}.grid strong{display:block;font-size:30px;font-variant-numeric:tabular-nums}.accent{color:#006a61}#message{padding:15px 18px;background:#e1f3ee;border-radius:8px;margin:16px 0;max-width:none}#message.warning{background:#ffefdb;color:#773509}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}th,td{text-align:right;padding:12px 8px;border-bottom:1px solid #e4ebed;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:#45616b;font-size:13px}tr:first-child td{color:#00675e;font-weight:bold}.bar{display:inline-block;width:86px;height:9px;background:#e8eef0;border-radius:2px;margin-right:10px}.bar i{display:block;height:100%;background:#738e9c;border-radius:2px}tr:first-child i{background:#008576}#case{background:#143542;color:#f5faf9}#case small{color:#9fddd5}.strip{display:flex;gap:4px;margin:14px 0;max-width:600px}.strip b{flex:1;text-align:center;border-radius:4px;padding:9px 0;background:#355564}.strip .hit{background:#ffcc80;color:#183441}a{color:#006a61}footer{font-size:14px;color:#47616c;padding-bottom:25px}@media(max-width:660px){main{padding:18px 12px}section{padding:15px}.grid{grid-template-columns:1fr 1fr;gap:10px}.grid div:first-child{grid-column:1/-1}.grid strong{font-size:25px}.bar{width:40px}label{min-width:100%}th,td{padding:9px 5px}}@media print{body{background:white}section{break-inside:avoid}#case{color:#122f3c;background:white}#case small{color:#122f3c}}
+</style>
+<main>
+<header><b>DriftWatch</b><span>Engineering review &nbsp; / &nbsp; 23 December 2026</span></header>
+<p><small>Project team &nbsp; · &nbsp; Togu Vinod, Gampa Raghini, Naveen and Harsha</small></p>
+<h1>What do the missing readings cost?</h1>
+<p>When a live check cannot decide, DriftWatch can ask an archive for more evidence. Compare five ways to choose a range, each with at most two requests for values and timestamps.</p>
+<form>
+<label>Workload<select id="group"><option value="public">Public AWS CPU traces</option><option value="postgres">PostgreSQL queues</option><option value="generated">Generated windows</option><option value="development">Development cases</option></select></label>
+<label>Archive<select id="source"><option value="prometheus">Complete · Prometheus</option><option value="sparse-replay">Missing readings · replay</option></select></label>
+<label>Response limit per window<select id="cap"><option value="512">512 bytes</option><option value="1024">1 KiB</option><option value="4096">4 KiB</option><option value="16384" selected>16 KiB</option></select></label>
+</form>
+<section aria-live="polite"><div class="grid" id="stats"></div><p id="message"></p>
+<div class="scroll"><table><thead><tr><th>Method</th><th>Correct</th><th>Breaches found</th><th>Uncertain</th><th>Calls</th><th>Body bytes</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="detail"></p><small>Only originally uncertain windows with a definite full reference qualify. A correct decision also needs support from the readings actually retrieved. Bytes count response bodies read across all attempts, including failed reads. No headers or storage costs.</small></section>
+<section><small>PUBLIC CPU TRACES &nbsp; / &nbsp; COMPLETE ARCHIVE &nbsp; / &nbsp; 16 KiB</small>
+<h2>Where the shorter range helps</h2>
+<div class="scroll"><table><thead><tr><th>Missing pattern</th><th>Windows</th><th>Timing-aware bytes</th><th>First-to-last bytes</th><th>Reduction</th></tr></thead>
+<tbody id="patterns"></tbody></table></div>
+<p>Across the public cases, both policies reached the same decisions. A single continuous outage left no room to shorten the request. When gaps were spread out, some fell between readings already known to be compliant.</p>
+<p><b>Would checking coverage alone work?</b> In a separate replay, the shortest range meeting coverage and freshness resolved 365 of 561 windows, including 4 of 11 breaches. Checking duration as well resolved 561, including all 11 breaches. The timing-aware method asked for 808 more grid positions across these windows.</p>
+<small>These groups contain different windows. The percentages describe each group, without isolating a causal effect. The coverage comparison uses offline subsets of the same readings.</small>
+</section>
+<section id="case"><small>WORKED EXAMPLE &nbsp; / &nbsp; QA-091 &nbsp; / &nbsp; 640 BYTES</small>
+<h2>Why a 25-second breach needed one earlier reading</h2>
+<p>Adaptive v2 queried positions 13–19. After filling position 13, the high readings at 11–16 spanned only 24.808 seconds on the raw clock. The check stayed uncertain.</p>
+<div class="strip" aria-label="High readings from position ten to sixteen. Ten and thirteen were originally missing."><b class="hit">10</b><b>11</b><b>12</b><b class="hit">13</b><b>14</b><b>15</b><b>16</b></div>
+<p>The timing-aware lookup queried 10–17 and recovered both highlighted readings. The observed high run now lasted 29.377 seconds, enough to confirm the breach. It used 604 bytes. The first-to-last gap query hit the 640-byte limit.</p></section>
+<footer><b>Scope of the evidence</b><p id="scope"></p>These comparisons share a monitoring engine and measure lookup policies. The data do not establish a speed advantage or superiority over monitoring platforms. Tests use deliberately hidden observations. No independent field study was performed. <a href="https://github.com/numenta/NAB/tree/ea702d75cc2258d9d7dd35ca8e5e2539d71f3140/data/realAWSCloudwatch">Public trace source</a></footer>
+</main>
+<script>
+const data=__RESULTS__;
+const el=id=>document.getElementById(id), num=x=>Number(x).toLocaleString('en-US');
+const names={timed_range:'Timing-aware range',span:'First to last gap',full:'Full window',adaptive_v2:'Adaptive v2',selective_batch:'Grouped selective'};
+const scope={public:'Ten AWS CPU time series from NAB, replayed with artificial gaps. Each threshold comes from the first 672 readings of that series. The task is to check a 15-minute persistence rule. NAB anomaly labels are unused.',postgres:'One PostgreSQL instance, twelve queues and three masks per queue. Of 36 windows, 28 qualified. The rule allows at most six pending jobs and checks for 20 seconds of excess backlog.',generated:'Of 240 new constructed cases, 148 qualified. Inputs vary in length, coverage, threshold excursions, clock jitter and missing positions.',development:'These 96 known cases include the example below. They informed the design and cannot serve as independent validation.'};
+function render(){
+ const group=el('group').value;
+ el('source').options[1].disabled=group==='public';
+ if(group==='public')el('source').value='prometheus';
+ const filtered=data.filter(r=>r.group===group&&r.source===el('source').value&&r.cap===el('cap').value);
+ const lookup=Object.fromEntries(filtered.map(r=>[r.method,r])),t=lookup.timed_range,s=lookup.span;
+ const saving=100*(1-t.body_bytes/s.body_bytes),delta=t.correct-s.correct;
+ const stat=(a,b)=>'<div><small>'+a+'</small><strong>'+b+'</strong></div>';
+ el('stats').innerHTML=stat('Timing-aware · correct',t.correct+' / '+t.eligible)+stat('First to last · correct',s.correct+' / '+s.eligible)+stat('Response bytes',Math.abs(saving).toFixed(1)+'% '+(saving>=0?'less':'more'));
+ const message=el('message');
+ message.className=+s.timed_losses?'warning':'';
+ message.textContent=(+s.timed_losses||+s.timed_wins?'Timing-aware alone resolved '+s.timed_wins+' windows. First-to-last alone resolved '+s.timed_losses+'.':'Both methods resolved the same windows.')+' The timing-aware lookup read '+num(t.body_bytes)+' bytes versus '+num(s.body_bytes)+'.';
+ const max=Math.max(...filtered.map(r=>+r.body_bytes));
+ el('rows').innerHTML=Object.keys(names).map(k=>{const r=lookup[k];return '<tr><td>'+names[k]+'</td><td>'+r.correct+'</td><td>'+r.breaches+' / '+r.breach_total+'</td><td>'+r.uncertain+'</td><td>'+num(r.calls)+'</td><td><span class="bar"><i style="width:'+100*r.body_bytes/max+'%"></i></span>'+num(r.body_bytes)+'</td></tr>'}).join('');
+ el('detail').textContent=el('source').value==='sparse-replay'?'This deliberately incomplete replay removes every third hidden reading, starting with the first. Wider queries can recover more evidence for coverage.':'A short range can omit distant gaps when they cannot affect the duration check and coverage is sufficient. Compare the lower limits to see when a response no longer fits.';
+ el('scope').textContent=scope[group];
+}
+el('patterns').innerHTML=__MASKS__.map(([label,n,t,s])=>'<tr><td>'+label+'</td><td>'+n+'</td><td>'+num(t)+'</td><td>'+num(s)+'</td><td>'+(100*(1-t/s)).toFixed(1)+'%</td></tr>').join('');
+document.querySelector('form').addEventListener('change',render);render();
+</script></html>

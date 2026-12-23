@@ -1,0 +1,1039 @@
+[
+  {
+    "rep": 0,
+    "snapshots": [
+      {
+        "spec": {
+          "spec_id": "bypass-lab",
+          "assumption_id": "edge-origin-rate",
+          "assumption_text": "Origin receives at most one request per second.",
+          "metric": "edge_origin_requests_total",
+          "aggregation": "RATE_SUM",
+          "comparator": "<=",
+          "threshold": 1,
+          "unit": "requests/s",
+          "scope": {
+            "service": "edge",
+            "environment": "lab",
+            "arm": "bypass"
+          },
+          "rate_window_seconds": 10,
+          "lookback_seconds": 40,
+          "step_seconds": 5,
+          "persistence_seconds": 15,
+          "min_coverage": 0.8,
+          "max_staleness_seconds": 8,
+          "quantile": null,
+          "error_label": null,
+          "error_regex": null,
+          "global_scope": false,
+          "interpretation_notes": "",
+          "origin": "UNSPECIFIED",
+          "schema_version": "acs-v1"
+        },
+        "end": 1797267010,
+        "exists": true,
+        "values": [
+          [
+            1797266970.0,
+            2.0
+          ],
+          [
+            1797266975.0,
+            2.0
+          ],
+          [
+            1797266980.0,
+            2.0007502813555087
+          ],
+          [
+            1797266985.0,
+            2.0
+          ],
+          [
+            1797266990.0,
+            2.0
+          ],
+          [
+            1797266995.0,
+            2.0
+          ],
+          [
+            1797267000.0,
+            2.0
+          ],
+          [
+            1797267005.0,
+            2.000250031253907
+          ],
+          [
+            1797267010.0,
+            2.0007502813555087
+          ]
+        ],
+        "times": [
+          [
+            1797266970.0,
+            1797266969.36
+          ],
+          [
+            1797266975.0,
+            1797266973.36
+          ],
+          [
+            1797266980.0,
+            1797266979.357
+          ],
+          [
+            1797266985.0,
+            1797266983.356
+          ],
+          [
+            1797266990.0,
+            1797266989.356
+          ],
+          [
+            1797266995.0,
+            1797266993.356
+          ],
+          [
+            1797267000.0,
+            1797266999.356
+          ],
+          [
+            1797267005.0,
+            1797267003.356
+          ],
+          [
+            1797267010.0,
+            1797267009.354
+          ]
+        ]
+      },
+      {
+        "spec": {
+          "spec_id": "cached-lab",
+          "assumption_id": "edge-origin-rate",
+          "assumption_text": "Origin receives at most one request per second.",
+          "metric": "edge_origin_requests_total",
+          "aggregation": "RATE_SUM",
+          "comparator": "<=",
+          "threshold": 1,
+          "unit": "requests/s",
+          "scope": {
+            "service": "edge",
+            "environment": "lab",
+            "arm": "cached"
+          },
+          "rate_window_seconds": 10,
+          "lookback_seconds": 40,
+          "step_seconds": 5,
+          "persistence_seconds": 15,
+          "min_coverage": 0.8,
+          "max_staleness_seconds": 8,
+          "quantile": null,
+          "error_label": null,
+          "error_regex": null,
+          "global_scope": false,
+          "interpretation_notes": "",
+          "origin": "UNSPECIFIED",
+          "schema_version": "acs-v1"
+        },
+        "end": 1797267010,
+        "exists": true,
+        "values": [
+          [
+            1797266970.0,
+            0.0
+          ],
+          [
+            1797266975.0,
+            0.0
+          ],
+          [
+            1797266980.0,
+            0.0
+          ],
+          [
+            1797266985.0,
+            0.0
+          ],
+          [
+            1797266990.0,
+            0.0
+          ],
+          [
+            1797266995.0,
+            0.0
+          ],
+          [
+            1797267000.0,
+            0.0
+          ],
+          [
+            1797267005.0,
+            0.0
+          ],
+          [
+            1797267010.0,
+            0.0
+          ]
+        ],
+        "times": [
+          [
+            1797266970.0,
+            1797266969.36
+          ],
+          [
+            1797266975.0,
+            1797266973.36
+          ],
+          [
+            1797266980.0,
+            1797266979.357
+          ],
+          [
+            1797266985.0,
+            1797266983.356
+          ],
+          [
+            1797266990.0,
+            1797266989.356
+          ],
+          [
+            1797266995.0,
+            1797266993.356
+          ],
+          [
+            1797267000.0,
+            1797266999.356
+          ],
+          [
+            1797267005.0,
+            1797267003.356
+          ],
+          [
+            1797267010.0,
+            1797267009.354
+          ]
+        ]
+      },
+      {
+        "spec": {
+          "spec_id": "cached-absent",
+          "assumption_id": "edge-origin-rate",
+          "assumption_text": "Origin receives at most one request per second.",
+          "metric": "edge_origin_requests_total",
+          "aggregation": "RATE_SUM",
+          "comparator": "<=",
+          "threshold": 1,
+          "unit": "requests/s",
+          "scope": {
+            "service": "edge",
+            "environment": "absent",
+            "arm": "cached"
+          },
+          "rate_window_seconds": 10,
+          "lookback_seconds": 40,
+          "step_seconds": 5,
+          "persistence_seconds": 15,
+          "min_coverage": 0.8,
+          "max_staleness_seconds": 8,
+          "quantile": null,
+          "error_label": null,
+          "error_regex": null,
+          "global_scope": false,
+          "interpretation_notes": "",
+          "origin": "UNSPECIFIED",
+          "schema_version": "acs-v1"
+        },
+        "end": 1797267010,
+        "exists": false,
+        "values": [],
+        "times": []
+      },
+      {
+        "spec": {
+          "spec_id": "cached-lab",
+          "assumption_id": "edge-origin-rate",
+          "assumption_text": "Origin receives at most one request per second.",
+          "metric": "edge_origin_requests_total",
+          "aggregation": "RATE_SUM",
+          "comparator": "<=",
+          "threshold": 1,
+          "unit": "requests/s",
+          "scope": {
+            "service": "edge",
+            "environment": "lab",
+            "arm": "cached"
+          },
+          "rate_window_seconds": 10,
+          "lookback_seconds": 40,
+          "step_seconds": 5,
+          "persistence_seconds": 15,
+          "min_coverage": 0.8,
+          "max_staleness_seconds": 8,
+          "quantile": null,
+          "error_label": null,
+          "error_regex": null,
+          "global_scope": false,
+          "interpretation_notes": "",
+          "origin": "UNSPECIFIED",
+          "schema_version": "acs-v1"
+        },
+        "end": 1797267024,
+        "exists": true,
+        "values": [
+          [
+            1797266984.0,
+            0.0
+          ],
+          [
+            1797266989.0,
+            0.0
+          ],
+          [
+            1797266994.0,
+            0.0
+          ],
+          [
+            1797266999.0,
+            0.0
+          ],
+          [
+            1797267004.0,
+            0.0
+          ],
+          [
+            1797267009.0,
+            0.0
+          ],
+          [
+            1797267014.0,
+            0.0
+          ],
+          [
+            1797267019.0,
+            0.0
+          ]
+        ],
+        "times": [
+          [
+            1797266984.0,
+            1797266983.356
+          ],
+          [
+            1797266989.0,
+            1797266987.357
+          ],
+          [
+            1797266994.0,
+            1797266993.356
+          ],
+          [
+            1797266999.0,
+            1797266997.357
+          ],
+          [
+            1797267004.0,
+            1797267003.356
+          ],
+          [
+            1797267009.0,
+            1797267007.354
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "rep": 1,
+    "snapshots": [
+      {
+        "spec": {
+          "spec_id": "bypass-lab",
+          "assumption_id": "edge-origin-rate",
+          "assumption_text": "Origin receives at most one request per second.",
+          "metric": "edge_origin_requests_total",
+          "aggregation": "RATE_SUM",
+          "comparator": "<=",
+          "threshold": 1,
+          "unit": "requests/s",
+          "scope": {
+            "service": "edge",
+            "environment": "lab",
+            "arm": "bypass"
+          },
+          "rate_window_seconds": 10,
+          "lookback_seconds": 40,
+          "step_seconds": 5,
+          "persistence_seconds": 15,
+          "min_coverage": 0.8,
+          "max_staleness_seconds": 8,
+          "quantile": null,
+          "error_label": null,
+          "error_regex": null,
+          "global_scope": false,
+          "interpretation_notes": "",
+          "origin": "UNSPECIFIED",
+          "schema_version": "acs-v1"
+        },
+        "end": 1797267079,
+        "exists": true,
+        "values": [
+          [
+            1797267039.0,
+            2.000250031253907
+          ],
+          [
+            1797267044.0,
+            2.000250031253907
+          ],
+          [
+            1797267049.0,
+            2.0
+          ],
+          [
+            1797267054.0,
+            2.0
+          ],
+          [
+            1797267059.0,
+            2.000250031253907
+          ],
+          [
+            1797267064.0,
+            1.9997500312460943
+          ],
+          [
+            1797267069.0,
+            2.000500125031258
+          ],
+          [
+            1797267074.0,
+            2.000500125031258
+          ],
+          [
+            1797267079.0,
+            2.0
+          ]
+        ],
+        "times": [
+          [
+            1797267039.0,
+            1797267037.354
+          ],
+          [
+            1797267044.0,
+            1797267043.355
+          ],
+          [
+            1797267049.0,
+            1797267047.355
+          ],
+          [
+            1797267054.0,
+            1797267053.355
+          ],
+          [
+            1797267059.0,
+            1797267057.354
+          ],
+          [
+            1797267064.0,
+            1797267063.355
+          ],
+          [
+            1797267069.0,
+            1797267067.352
+          ],
+          [
+            1797267074.0,
+            1797267073.351
+          ],
+          [
+            1797267079.0,
+            1797267077.352
+          ]
+        ]
+      },
+      {
+        "spec": {
+          "spec_id": "cached-lab",
+          "assumption_id": "edge-origin-rate",
+          "assumption_text": "Origin receives at most one request per second.",
+          "metric": "edge_origin_requests_total",
+          "aggregation": "RATE_SUM",
+          "comparator": "<=",
+          "threshold": 1,
+          "unit": "requests/s",
+          "scope": {
+            "service": "edge",
+            "environment": "lab",
+            "arm": "cached"
+          },
+          "rate_window_seconds": 10,
+          "lookback_seconds": 40,
+          "step_seconds": 5,
+          "persistence_seconds": 15,
+          "min_coverage": 0.8,
+          "max_staleness_seconds": 8,
+          "quantile": null,
+          "error_label": null,
+          "error_regex": null,
+          "global_scope": false,
+          "interpretation_notes": "",
+          "origin": "UNSPECIFIED",
+          "schema_version": "acs-v1"
+        },
+        "end": 1797267079,
+        "exists": true,
+        "values": [
+          [
+            1797267039.0,
+            0.0
+          ],
+          [
+            1797267044.0,
+            0.0
+          ],
+          [
+            1797267049.0,
+            0.0
+          ],
+          [
+            1797267054.0,
+            0.0
+          ],
+          [
+            1797267059.0,
+            0.0
+          ],
+          [
+            1797267064.0,
+            0.0
+          ],
+          [
+            1797267069.0,
+            0.0
+          ],
+          [
+            1797267074.0,
+            0.0
+          ],
+          [
+            1797267079.0,
+            0.0
+          ]
+        ],
+        "times": [
+          [
+            1797267039.0,
+            1797267037.354
+          ],
+          [
+            1797267044.0,
+            1797267043.355
+          ],
+          [
+            1797267049.0,
+            1797267047.355
+          ],
+          [
+            1797267054.0,
+            1797267053.355
+          ],
+          [
+            1797267059.0,
+            1797267057.354
+          ],
+          [
+            1797267064.0,
+            1797267063.355
+          ],
+          [
+            1797267069.0,
+            1797267067.352
+          ],
+          [
+            1797267074.0,
+            1797267073.351
+          ],
+          [
+            1797267079.0,
+            1797267077.352
+          ]
+        ]
+      },
+      {
+        "spec": {
+          "spec_id": "cached-absent",
+          "assumption_id": "edge-origin-rate",
+          "assumption_text": "Origin receives at most one request per second.",
+          "metric": "edge_origin_requests_total",
+          "aggregation": "RATE_SUM",
+          "comparator": "<=",
+          "threshold": 1,
+          "unit": "requests/s",
+          "scope": {
+            "service": "edge",
+            "environment": "absent",
+            "arm": "cached"
+          },
+          "rate_window_seconds": 10,
+          "lookback_seconds": 40,
+          "step_seconds": 5,
+          "persistence_seconds": 15,
+          "min_coverage": 0.8,
+          "max_staleness_seconds": 8,
+          "quantile": null,
+          "error_label": null,
+          "error_regex": null,
+          "global_scope": false,
+          "interpretation_notes": "",
+          "origin": "UNSPECIFIED",
+          "schema_version": "acs-v1"
+        },
+        "end": 1797267079,
+        "exists": false,
+        "values": [],
+        "times": []
+      },
+      {
+        "spec": {
+          "spec_id": "cached-lab",
+          "assumption_id": "edge-origin-rate",
+          "assumption_text": "Origin receives at most one request per second.",
+          "metric": "edge_origin_requests_total",
+          "aggregation": "RATE_SUM",
+          "comparator": "<=",
+          "threshold": 1,
+          "unit": "requests/s",
+          "scope": {
+            "service": "edge",
+            "environment": "lab",
+            "arm": "cached"
+          },
+          "rate_window_seconds": 10,
+          "lookback_seconds": 40,
+          "step_seconds": 5,
+          "persistence_seconds": 15,
+          "min_coverage": 0.8,
+          "max_staleness_seconds": 8,
+          "quantile": null,
+          "error_label": null,
+          "error_regex": null,
+          "global_scope": false,
+          "interpretation_notes": "",
+          "origin": "UNSPECIFIED",
+          "schema_version": "acs-v1"
+        },
+        "end": 1797267094,
+        "exists": true,
+        "values": [
+          [
+            1797267054.0,
+            0.0
+          ],
+          [
+            1797267059.0,
+            0.0
+          ],
+          [
+            1797267064.0,
+            0.0
+          ],
+          [
+            1797267069.0,
+            0.0
+          ],
+          [
+            1797267074.0,
+            0.0
+          ],
+          [
+            1797267079.0,
+            0.0
+          ],
+          [
+            1797267084.0,
+            0.0
+          ],
+          [
+            1797267089.0,
+            0.0
+          ]
+        ],
+        "times": [
+          [
+            1797267054.0,
+            1797267053.355
+          ],
+          [
+            1797267059.0,
+            1797267057.354
+          ],
+          [
+            1797267064.0,
+            1797267063.355
+          ],
+          [
+            1797267069.0,
+            1797267067.352
+          ],
+          [
+            1797267074.0,
+            1797267073.351
+          ],
+          [
+            1797267079.0,
+            1797267077.352
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "rep": 2,
+    "snapshots": [
+      {
+        "spec": {
+          "spec_id": "bypass-lab",
+          "assumption_id": "edge-origin-rate",
+          "assumption_text": "Origin receives at most one request per second.",
+          "metric": "edge_origin_requests_total",
+          "aggregation": "RATE_SUM",
+          "comparator": "<=",
+          "threshold": 1,
+          "unit": "requests/s",
+          "scope": {
+            "service": "edge",
+            "environment": "lab",
+            "arm": "bypass"
+          },
+          "rate_window_seconds": 10,
+          "lookback_seconds": 40,
+          "step_seconds": 5,
+          "persistence_seconds": 15,
+          "min_coverage": 0.8,
+          "max_staleness_seconds": 8,
+          "quantile": null,
+          "error_label": null,
+          "error_regex": null,
+          "global_scope": false,
+          "interpretation_notes": "",
+          "origin": "UNSPECIFIED",
+          "schema_version": "acs-v1"
+        },
+        "end": 1797267149,
+        "exists": true,
+        "values": [
+          [
+            1797267109.0,
+            2.000500125031258
+          ],
+          [
+            1797267114.0,
+            2.0
+          ],
+          [
+            1797267119.0,
+            1.9995001249687578
+          ],
+          [
+            1797267124.0,
+            2.0
+          ],
+          [
+            1797267129.0,
+            1.99700449326011
+          ],
+          [
+            1797267134.0,
+            1.875
+          ],
+          [
+            1797267139.0,
+            1.9997500312460939
+          ],
+          [
+            1797267144.0,
+            2.000250031253907
+          ],
+          [
+            1797267149.0,
+            2.0
+          ]
+        ],
+        "times": [
+          [
+            1797267109.0,
+            1797267107.345
+          ],
+          [
+            1797267114.0,
+            1797267113.347
+          ],
+          [
+            1797267119.0,
+            1797267117.347
+          ],
+          [
+            1797267124.0,
+            1797267123.345
+          ],
+          [
+            1797267129.0,
+            1797267127.357
+          ],
+          [
+            1797267134.0,
+            1797267133.357
+          ],
+          [
+            1797267139.0,
+            1797267137.358
+          ],
+          [
+            1797267144.0,
+            1797267143.357
+          ],
+          [
+            1797267149.0,
+            1797267147.357
+          ]
+        ]
+      },
+      {
+        "spec": {
+          "spec_id": "cached-lab",
+          "assumption_id": "edge-origin-rate",
+          "assumption_text": "Origin receives at most one request per second.",
+          "metric": "edge_origin_requests_total",
+          "aggregation": "RATE_SUM",
+          "comparator": "<=",
+          "threshold": 1,
+          "unit": "requests/s",
+          "scope": {
+            "service": "edge",
+            "environment": "lab",
+            "arm": "cached"
+          },
+          "rate_window_seconds": 10,
+          "lookback_seconds": 40,
+          "step_seconds": 5,
+          "persistence_seconds": 15,
+          "min_coverage": 0.8,
+          "max_staleness_seconds": 8,
+          "quantile": null,
+          "error_label": null,
+          "error_regex": null,
+          "global_scope": false,
+          "interpretation_notes": "",
+          "origin": "UNSPECIFIED",
+          "schema_version": "acs-v1"
+        },
+        "end": 1797267149,
+        "exists": true,
+        "values": [
+          [
+            1797267109.0,
+            0.0
+          ],
+          [
+            1797267114.0,
+            0.0
+          ],
+          [
+            1797267119.0,
+            0.0
+          ],
+          [
+            1797267124.0,
+            0.0
+          ],
+          [
+            1797267129.0,
+            0.0
+          ],
+          [
+            1797267134.0,
+            0.0
+          ],
+          [
+            1797267139.0,
+            0.0
+          ],
+          [
+            1797267144.0,
+            0.0
+          ],
+          [
+            1797267149.0,
+            0.0
+          ]
+        ],
+        "times": [
+          [
+            1797267109.0,
+            1797267107.345
+          ],
+          [
+            1797267114.0,
+            1797267113.347
+          ],
+          [
+            1797267119.0,
+            1797267117.347
+          ],
+          [
+            1797267124.0,
+            1797267123.345
+          ],
+          [
+            1797267129.0,
+            1797267127.357
+          ],
+          [
+            1797267134.0,
+            1797267133.357
+          ],
+          [
+            1797267139.0,
+            1797267137.358
+          ],
+          [
+            1797267144.0,
+            1797267143.357
+          ],
+          [
+            1797267149.0,
+            1797267147.357
+          ]
+        ]
+      },
+      {
+        "spec": {
+          "spec_id": "cached-absent",
+          "assumption_id": "edge-origin-rate",
+          "assumption_text": "Origin receives at most one request per second.",
+          "metric": "edge_origin_requests_total",
+          "aggregation": "RATE_SUM",
+          "comparator": "<=",
+          "threshold": 1,
+          "unit": "requests/s",
+          "scope": {
+            "service": "edge",
+            "environment": "absent",
+            "arm": "cached"
+          },
+          "rate_window_seconds": 10,
+          "lookback_seconds": 40,
+          "step_seconds": 5,
+          "persistence_seconds": 15,
+          "min_coverage": 0.8,
+          "max_staleness_seconds": 8,
+          "quantile": null,
+          "error_label": null,
+          "error_regex": null,
+          "global_scope": false,
+          "interpretation_notes": "",
+          "origin": "UNSPECIFIED",
+          "schema_version": "acs-v1"
+        },
+        "end": 1797267149,
+        "exists": false,
+        "values": [],
+        "times": []
+      },
+      {
+        "spec": {
+          "spec_id": "cached-lab",
+          "assumption_id": "edge-origin-rate",
+          "assumption_text": "Origin receives at most one request per second.",
+          "metric": "edge_origin_requests_total",
+          "aggregation": "RATE_SUM",
+          "comparator": "<=",
+          "threshold": 1,
+          "unit": "requests/s",
+          "scope": {
+            "service": "edge",
+            "environment": "lab",
+            "arm": "cached"
+          },
+          "rate_window_seconds": 10,
+          "lookback_seconds": 40,
+          "step_seconds": 5,
+          "persistence_seconds": 15,
+          "min_coverage": 0.8,
+          "max_staleness_seconds": 8,
+          "quantile": null,
+          "error_label": null,
+          "error_regex": null,
+          "global_scope": false,
+          "interpretation_notes": "",
+          "origin": "UNSPECIFIED",
+          "schema_version": "acs-v1"
+        },
+        "end": 1797267164,
+        "exists": true,
+        "values": [
+          [
+            1797267124.0,
+            0.0
+          ],
+          [
+            1797267129.0,
+            0.0
+          ],
+          [
+            1797267134.0,
+            0.0
+          ],
+          [
+            1797267139.0,
+            0.0
+          ],
+          [
+            1797267144.0,
+            0.0
+          ],
+          [
+            1797267149.0,
+            0.0
+          ],
+          [
+            1797267154.0,
+            0.0
+          ]
+        ],
+        "times": [
+          [
+            1797267124.0,
+            1797267123.345
+          ],
+          [
+            1797267129.0,
+            1797267127.357
+          ],
+          [
+            1797267134.0,
+            1797267133.357
+          ],
+          [
+            1797267139.0,
+            1797267137.358
+          ],
+          [
+            1797267144.0,
+            1797267143.357
+          ],
+          [
+            1797267149.0,
+            1797267147.357
+          ]
+        ]
+      }
+    ]
+  }
+]

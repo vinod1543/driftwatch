@@ -1,0 +1,8 @@
+{
+  "image": "prom/prometheus:v3.5.0",
+  "suite_sha256": "96d0f2557b51e9f6a3f2a4fa7077957c9aeeecf6577dda9e42a973309e500a76",
+  "rules_sha256": "baf37f8a592921b69c7c9438588ed119d937ae57df89a5fc93076f4ca2806284",
+  "cases": 67,
+  "timeline_checks": 2747,
+  "end_checks": 134
+}

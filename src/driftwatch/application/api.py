@@ -1,11 +1,12 @@
 """Authenticated, loopback-first API for the first assessment vertical slice."""
 
 import hmac
+import os
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
@@ -15,6 +16,15 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from .accounts import (
+    COOKIE,
+    SESSION_DAYS,
+    AccountError,
+    Accounts,
+    LoginInput,
+    PasswordInput,
+    SetupInput,
+)
 from .config import Settings
 from .contracts import AssessmentInput
 from .demo import demo_input
@@ -28,6 +38,8 @@ from .reviews import public as public_review
 from .runtime_checks import (
     ApproveInput,
     AssumptionInput,
+    DecisionReviewInput,
+    RecoveryInput,
     RuntimeCheckError,
     RuntimeChecks,
     RuntimeNotFound,
@@ -118,6 +130,7 @@ def create_app(settings: Settings | None = None, runtime_factory=None, github_fa
     reviews = Reviews(store)
     reviewed_assessments = ReviewedAssessments(store)
     runtime = (runtime_factory or RuntimeChecks)(store)
+    accounts = Accounts(store)
     github = (github_factory or GitHubSources)(store)
 
     @asynccontextmanager
@@ -139,15 +152,81 @@ def create_app(settings: Settings | None = None, runtime_factory=None, github_fa
     )
     bearer = HTTPBearer(auto_error=False)
 
-    def authorize(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]):
-        if credentials is None or not hmac.compare_digest(
+    def authorize(
+        request: Request,
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+    ):
+        """Scripts send the local API key; people send their sign-in cookie."""
+        if credentials is not None and hmac.compare_digest(
             credentials.credentials.encode(), settings.api_key.encode()
         ):
+            return {"id": "api-key", "name": "API key", "email": ""}
+        user = accounts.user_for(request.cookies.get(COOKIE))
+        if user is None:
             raise HTTPException(
                 401,
-                "A valid local API key is required",
+                "Please sign in.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
+        return user
+
+    def session_cookie(response: JSONResponse, token: str) -> JSONResponse:
+        response.set_cookie(
+            COOKIE,
+            token,
+            max_age=SESSION_DAYS * 86400,
+            httponly=True,
+            samesite="strict",
+            secure=os.environ.get("DRIFTWATCH_COOKIE_SECURE", "").lower() == "true",
+            path="/",
+        )
+        return response
+
+    @app.exception_handler(AccountError)
+    async def account_error(_request, exc):
+        return JSONResponse({"detail": str(exc)}, status_code=exc.status)
+
+    # ---------- Sign-in (web app accounts) ----------
+    @app.get("/api/v1/auth/status")
+    def auth_status(request: Request):
+        return {
+            "setup_required": accounts.user_count() == 0,
+            "user": accounts.user_for(request.cookies.get(COOKIE)),
+        }
+
+    @app.post("/api/v1/auth/setup", status_code=201)
+    def auth_setup(body: SetupInput):
+        user, token = accounts.setup(body)
+        return session_cookie(JSONResponse({"user": user}, status_code=201), token)
+
+    @app.post("/api/v1/auth/login")
+    def auth_login(body: LoginInput):
+        user, token = accounts.login(body)
+        return session_cookie(JSONResponse({"user": user}), token)
+
+    @app.post("/api/v1/auth/logout")
+    def auth_logout(request: Request):
+        accounts.logout(request.cookies.get(COOKIE))
+        response = JSONResponse({"signed_out": True})
+        response.delete_cookie(COOKIE, path="/")
+        return response
+
+    @app.get("/api/v1/auth/users")
+    def auth_users(_user: Annotated[dict, Depends(authorize)]):
+        return {"items": accounts.list_users()}
+
+    @app.post("/api/v1/auth/users", status_code=201)
+    def auth_add_user(body: SetupInput, _user: Annotated[dict, Depends(authorize)]):
+        return accounts.add_user(body)
+
+    @app.post("/api/v1/auth/password")
+    def auth_password(
+        body: PasswordInput, request: Request, user: Annotated[dict, Depends(authorize)]
+    ):
+        if user["id"] == "api-key":
+            raise HTTPException(400, "Sign in as a person to change a password.")
+        accounts.change_password(user["id"], body, request.cookies.get(COOKIE))
+        return {"changed": True}
 
     @app.middleware("http")
     async def response_headers(request, call_next):
@@ -373,6 +452,10 @@ def create_app(settings: Settings | None = None, runtime_factory=None, github_fa
     def runtime_get(assumption_id: str):
         return runtime.get_assumption(assumption_id)
 
+    @app.get("/api/v1/runtime/assumptions/{assumption_id}/measurements", dependencies=[Depends(authorize)])
+    def runtime_measurements(assumption_id: str):
+        return {"items": runtime.measurement_options(assumption_id)}
+
     @app.get("/api/v1/runtime/assumptions/{assumption_id}/report", dependencies=[Depends(authorize)])
     def runtime_report(assumption_id: str):
         from fastapi.responses import PlainTextResponse
@@ -382,6 +465,14 @@ def create_app(settings: Settings | None = None, runtime_factory=None, github_fa
     @app.get("/api/v1/runtime/assumptions/{assumption_id}/verdicts", dependencies=[Depends(authorize)])
     def runtime_history(assumption_id: str, limit: int = 200):
         return {"items": runtime.history(assumption_id, limit)}
+
+    @app.post("/api/v1/runtime/verdicts/{verdict_id}/recoveries", status_code=201)
+    def runtime_recovery(verdict_id: str, body: RecoveryInput, user: Annotated[dict, Depends(authorize)]):
+        return runtime.reassess(verdict_id, body, user["name"])
+
+    @app.post("/api/v1/runtime/verdicts/{verdict_id}/reviews", status_code=201)
+    def runtime_review(verdict_id: str, body: DecisionReviewInput, user: Annotated[dict, Depends(authorize)]):
+        return runtime.review(verdict_id, body, user["name"])
 
     @app.post(
         "/api/v1/runtime/assumptions/{assumption_id}/draft", status_code=201,
@@ -397,8 +488,10 @@ def create_app(settings: Settings | None = None, runtime_factory=None, github_fa
     def runtime_save_spec(assumption_id: str, body: SpecInput):
         return runtime.save_spec(assumption_id, body)
 
-    @app.post("/api/v1/runtime/specs/{spec_id}/approve", dependencies=[Depends(authorize)])
-    def runtime_approve(spec_id: str, body: ApproveInput):
+    @app.post("/api/v1/runtime/specs/{spec_id}/approve")
+    def runtime_approve(spec_id: str, body: ApproveInput, user: Annotated[dict, Depends(authorize)]):
+        if user["id"] != "api-key":
+            body = body.model_copy(update={"approved_by": user["name"]})
         return runtime.approve(spec_id, body)
 
     @app.post("/api/v1/runtime/specs/{spec_id}/schedule", dependencies=[Depends(authorize)])

@@ -1,0 +1,303 @@
+{
+  "paired": {
+    "repeated": {
+      "result": {
+        "status": "SUPPORTED",
+        "reason": "REDUCTION_CONFIRMED",
+        "target": 0.5,
+        "blocks": 10,
+        "mean_reduction": 0.95,
+        "interval95": [
+          0.95,
+          0.95
+        ],
+        "seed": 20261214,
+        "constant_effect": true,
+        "block_reductions": [
+          0.95,
+          0.95,
+          0.95,
+          0.95,
+          0.95,
+          0.95,
+          0.95,
+          0.95,
+          0.95,
+          0.95
+        ]
+      },
+      "incomplete_control": {
+        "status": "UNCERTAIN",
+        "reason": "UNPAIRED_BLOCKS",
+        "expected_blocks": 10
+      },
+      "origin_calls": {
+        "bypass": 200,
+        "cached": 10
+      },
+      "median_client_ms": {
+        "bypass": 61.373,
+        "cached": 15.34
+      },
+      "first_arm": {
+        "bypass": 5,
+        "cached": 5
+      }
+    },
+    "unique": {
+      "result": {
+        "status": "CONTRADICTED",
+        "reason": "BELOW_REQUIRED_REDUCTION",
+        "target": 0.5,
+        "blocks": 10,
+        "mean_reduction": 0.0,
+        "interval95": [
+          0.0,
+          0.0
+        ],
+        "seed": 20261214,
+        "constant_effect": true,
+        "block_reductions": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "incomplete_control": {
+        "status": "UNCERTAIN",
+        "reason": "UNPAIRED_BLOCKS",
+        "expected_blocks": 10
+      },
+      "origin_calls": {
+        "bypass": 200,
+        "cached": 200
+      },
+      "median_client_ms": {
+        "bypass": 61.506,
+        "cached": 60.981
+      },
+      "first_arm": {
+        "cached": 5,
+        "bypass": 5
+      }
+    }
+  },
+  "verified_requests": 1460,
+  "telemetry": [
+    {
+      "repetition": 0,
+      "case": "bypass",
+      "reference": "CONTRADICTED",
+      "v1": {
+        "status": "CONTRADICTED",
+        "reason": "VIOLATION_PERSISTED",
+        "coverage": 1.0,
+        "seconds": 45.0
+      },
+      "v2": {
+        "status": "CONTRADICTED",
+        "reason": "VIOLATION_PERSISTED",
+        "coverage": 0.888889,
+        "seconds": 35.0
+      }
+    },
+    {
+      "repetition": 0,
+      "case": "cached",
+      "reference": "SUPPORTED",
+      "v1": {
+        "status": "SUPPORTED",
+        "reason": "WITHIN_BOUND",
+        "coverage": 1.0,
+        "seconds": 0.0
+      },
+      "v2": {
+        "status": "SUPPORTED",
+        "reason": "WITHIN_BOUND",
+        "coverage": 0.888889,
+        "seconds": 0.0
+      }
+    },
+    {
+      "repetition": 0,
+      "case": "missing",
+      "reference": "UNCERTAIN",
+      "v1": {
+        "status": "UNCERTAIN",
+        "reason": "SCOPE_NOT_OBSERVED",
+        "coverage": 0.0,
+        "seconds": 0.0
+      },
+      "v2": {
+        "status": "UNCERTAIN",
+        "reason": "SCOPE_NOT_OBSERVED",
+        "coverage": 0.0,
+        "seconds": 0.0
+      }
+    },
+    {
+      "repetition": 0,
+      "case": "interruption",
+      "reference": "UNCERTAIN",
+      "v1": {
+        "status": "UNCERTAIN",
+        "reason": "STALE",
+        "coverage": 0.888889,
+        "seconds": 0.0
+      },
+      "v2": {
+        "status": "UNCERTAIN",
+        "reason": "STALE",
+        "coverage": 0.555556,
+        "seconds": 0.0
+      }
+    },
+    {
+      "repetition": 1,
+      "case": "bypass",
+      "reference": "CONTRADICTED",
+      "v1": {
+        "status": "CONTRADICTED",
+        "reason": "VIOLATION_PERSISTED",
+        "coverage": 1.0,
+        "seconds": 45.0
+      },
+      "v2": {
+        "status": "CONTRADICTED",
+        "reason": "VIOLATION_PERSISTED",
+        "coverage": 0.888889,
+        "seconds": 33.996999979019165
+      }
+    },
+    {
+      "repetition": 1,
+      "case": "cached",
+      "reference": "SUPPORTED",
+      "v1": {
+        "status": "SUPPORTED",
+        "reason": "WITHIN_BOUND",
+        "coverage": 1.0,
+        "seconds": 0.0
+      },
+      "v2": {
+        "status": "SUPPORTED",
+        "reason": "WITHIN_BOUND",
+        "coverage": 0.888889,
+        "seconds": 0.0
+      }
+    },
+    {
+      "repetition": 1,
+      "case": "missing",
+      "reference": "UNCERTAIN",
+      "v1": {
+        "status": "UNCERTAIN",
+        "reason": "SCOPE_NOT_OBSERVED",
+        "coverage": 0.0,
+        "seconds": 0.0
+      },
+      "v2": {
+        "status": "UNCERTAIN",
+        "reason": "SCOPE_NOT_OBSERVED",
+        "coverage": 0.0,
+        "seconds": 0.0
+      }
+    },
+    {
+      "repetition": 1,
+      "case": "interruption",
+      "reference": "UNCERTAIN",
+      "v1": {
+        "status": "UNCERTAIN",
+        "reason": "STALE",
+        "coverage": 0.888889,
+        "seconds": 0.0
+      },
+      "v2": {
+        "status": "UNCERTAIN",
+        "reason": "STALE",
+        "coverage": 0.555556,
+        "seconds": 0.0
+      }
+    },
+    {
+      "repetition": 2,
+      "case": "bypass",
+      "reference": "CONTRADICTED",
+      "v1": {
+        "status": "CONTRADICTED",
+        "reason": "VIOLATION_PERSISTED",
+        "coverage": 1.0,
+        "seconds": 45.0
+      },
+      "v2": {
+        "status": "CONTRADICTED",
+        "reason": "VIOLATION_PERSISTED",
+        "coverage": 0.888889,
+        "seconds": 34.010000228881836
+      }
+    },
+    {
+      "repetition": 2,
+      "case": "cached",
+      "reference": "SUPPORTED",
+      "v1": {
+        "status": "SUPPORTED",
+        "reason": "WITHIN_BOUND",
+        "coverage": 1.0,
+        "seconds": 0.0
+      },
+      "v2": {
+        "status": "SUPPORTED",
+        "reason": "WITHIN_BOUND",
+        "coverage": 0.888889,
+        "seconds": 0.0
+      }
+    },
+    {
+      "repetition": 2,
+      "case": "missing",
+      "reference": "UNCERTAIN",
+      "v1": {
+        "status": "UNCERTAIN",
+        "reason": "SCOPE_NOT_OBSERVED",
+        "coverage": 0.0,
+        "seconds": 0.0
+      },
+      "v2": {
+        "status": "UNCERTAIN",
+        "reason": "SCOPE_NOT_OBSERVED",
+        "coverage": 0.0,
+        "seconds": 0.0
+      }
+    },
+    {
+      "repetition": 2,
+      "case": "interruption",
+      "reference": "UNCERTAIN",
+      "v1": {
+        "status": "UNCERTAIN",
+        "reason": "STALE",
+        "coverage": 0.777778,
+        "seconds": 0.0
+      },
+      "v2": {
+        "status": "UNCERTAIN",
+        "reason": "STALE",
+        "coverage": 0.555556,
+        "seconds": 0.0
+      }
+    }
+  ],
+  "correct": {
+    "v1": 12,
+    "v2": 12
+  }
+}

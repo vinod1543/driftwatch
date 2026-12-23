@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DriftWatch · Archive budget explorer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#16303b;font:16px/1.55 system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:36px 20px 64px}h1,h2,p{margin:0 0 12px}h1{font-size:clamp(29px,4vw,45px);letter-spacing:-.045em;line-height:1.12}h2{font-size:21px;letter-spacing:-.02em}
+small,footer{color:#51636b;font-size:14px}.label{font-size:12px;font-weight:700;letter-spacing:.14em;color:#016858}
+section{background:#fff;border:1px solid #d7dfdf;padding:22px;border-radius:14px;margin:22px 0}
+.controls{display:grid;grid-template-columns:1fr 2fr;gap:22px}label{display:block;font-weight:600}
+input,select{display:block;width:100%;accent-color:#007d67;margin-top:10px}select{font:inherit;background:white;color:inherit;padding:6px;border:1px solid #b4c4c6;border-radius:6px}
+button{color:#15554e;background:#eef6f3;border:1px solid #d1e4de;padding:6px 11px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px;margin:10px 6px 0 0}
+.bar{display:grid;grid-template-columns:175px 1fr 48px;align-items:center;gap:14px;margin:13px 0;font-size:15px}
+.track{background:#eff2f3;border-radius:3px;overflow:hidden}.fill{height:14px;background:#6e8497}.bar:first-child .fill{background:#007d67}.bar:nth-child(2) .fill{background:#b96326}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}td,th{padding:9px 5px;border-bottom:1px solid #e1e8e7}td:first-child{font-weight:600}td.hold{color:#637379}
+#finding{font-weight:650;color:#075c50}.scroll{overflow:auto}footer{margin-top:18px}output{font-variant-numeric:tabular-nums}
+@media(max-width:560px){main{padding:24px 13px}section{padding:15px}.controls{grid-template-columns:1fr;gap:12px}.bar{grid-template-columns:112px 1fr 32px;font-size:13px;gap:9px}table{font-size:12px}}
+</style></head><body><main>
+<p class="label">DRIFTWATCH &nbsp; / &nbsp; ENGINEERING CHECK &nbsp; / &nbsp; 20 DEC 2026</p>
+<h1>Which archive reads fit the budget?</h1>
+<p>Eight NGINX windows from four paired rounds on one deployment. Change either limit to see how many windows each strategy can resolve correctly.</p>
+<section><div class="controls"><label>Requests per window<select id="calls"><option>2</option><option>4</option><option selected>6</option></select></label>
+<label>Body bytes per window · <output id="amount"></output><input type="range" id="bytes" min="1" max="1100" value="400"></label></div>
+<div><button data-c="6" data-b="400">400 bytes</button><button data-c="4" data-b="476">476 bytes</button><button data-c="2" data-b="644">644 bytes</button><button data-c="6" data-b="1100">Room for every response</button></div></section>
+<section><h2>Correct resolutions out of eight</h2><div id="bars"></div><p id="finding" aria-live="polite"></p>
+<small>Every unresolved case was an abstention. Each pair of requests retrieves a rate and a raw timestamp. Counts exclude headers, request bodies and work inside the archive.</small></section>
+<h2>Cases behind the totals</h2><p>Each row shows the grouped and single-range answers under your limits. The figures beneath a verdict give the requests and response bytes needed for a definite answer.</p>
+<div class="scroll"><table><thead><tr><th>Window</th><th>Grouped</th><th>One range</th></tr></thead><tbody id="cases"></tbody></table></div>
+<footer>Based on fixed recorded response sequences. Changing the controls replays their costs locally. The four-request setting is derived from recorded prefixes. Exact byte boundaries were checked against the archive. Different encodings and systems can change these cutoffs. Repeated readings from one run do not establish statistical significance. Internal use only.</footer>
+</main><script>
+const data=/*INPUT*/null;
+const names={selective_batch:"Grouped selective",span:"One range",full:"Full window",selective:"Single point",nearest:"Nearest breach",chronological:"Earliest gap"};
+const $=id=>document.getElementById(id);
+function show(){
+ const c=+$("calls").value,b=+$("bytes").value;
+ $("amount").textContent=b.toLocaleString();
+ const counts=data.curve.filter(r=>r.calls===c&&r.size<=b).at(-1).counts;
+ $("bars").replaceChildren();
+ for(const [m,label] of Object.entries(names)){
+ const bar=document.createElement("div");bar.className="bar";
+ bar.innerHTML='<span>'+label+'</span><div class="track"><div class="fill" style="width:'+counts[m]*12.5+'%"></div></div><b>'+counts[m]+'/8</b>';
+ $("bars").append(bar)}
+ const d=counts.selective_batch-counts.span;
+ $("finding").textContent=d===0?"Both leading strategies resolve "+counts.span+" windows.":(d>0?"Grouping":"One range")+" resolves "+Math.abs(d)+" more "+(Math.abs(d)===1?"window.":"windows.");
+ $("cases").replaceChildren();
+ for(const [key,row] of Object.entries(data.cases)){
+ const tr=$("cases").insertRow();tr.insertCell().textContent=key.replaceAll("-"," ");
+ for(const m of ["selective_batch","span"]){
+ const [n,size,label]=row[m],td=tr.insertCell(),fits=n<=c&&size<=b&&label!=="UNCERTAIN";
+ td.textContent=fits?(label==="SUPPORTED"?"Supported":"Breach confirmed"):"Uncertain";
+ if(!fits)td.className="hold";td.append(document.createElement("br"));const note=document.createElement("small");note.textContent=n+" calls · "+size+" B";td.append(note)
+ }}}
+$("calls").onchange=show;$("bytes").oninput=show;
+for(const btn of document.querySelectorAll("button"))btn.onclick=()=>{$("calls").value=btn.dataset.c;$("bytes").value=btn.dataset.b;show()};show();
+</script></body></html>

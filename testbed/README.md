@@ -1,5 +1,9 @@
 # DriftWatch runtime testbed
 
+For the [isolated historical recovery check](../docs/research/2026-12-20-archive-check.md), run `./testbed/recovery/run.ps1` from the project root. The optional `-Fresh` switch selects separate follow-up scenarios. This stack does not withdraw targets from the original deployment.
+
+The [NGINX recovery check](../docs/research/2026-12-20-edge-validation.md) runs with `./testbed/recovery/run-edge.ps1`. It uses isolated containers and saves the budget explorer and raw engineering logs under `artifacts/`.
+
 This directory holds the controlled environment for the execution-grounded evaluation. The rationale is in `docs/planning/RESEARCH_STRATEGY_REVIEW_2026-11-17.md`.
 
 - **Application:** Weaveworks Sock Shop, a widely used microservices research benchmark. Prod is the full application. Staging is a second catalogue deployment, used for wrong-scope scenarios.

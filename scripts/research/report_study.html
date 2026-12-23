@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Service review · Developer study</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#162e36;background:#f1f5f6;font:16px/1.5 system-ui,sans-serif}header{background:#102e38;color:#fff}
+header div,main{max-width:1240px;margin:auto;padding:16px 24px}header div,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+b,button{font-weight:650}header strong{font-size:18px;letter-spacing:-.03em}header strong span{color:#9ae0cc}
+button,.download,select{font:inherit;padding:10px 16px;border-radius:8px;border:1px solid #b4c6cd;background:white;color:inherit}
+button,.download{font-weight:650;cursor:pointer;background:#066957;color:white;text-decoration:none;border-color:transparent}
+#stop{font-size:14px;border:1px solid #90b2bd;background:none;padding:7px 12px}
+button:disabled{opacity:.46;cursor:default}button:focus-visible,a:focus-visible,summary:focus-visible,select:focus{outline:3px solid #e2ac43;outline-offset:3px}
+article,section,aside{background:white;border:1px solid #d7e3e6;border-radius:14px;padding:24px}
+article{max-width:740px;margin:4vh auto}section,aside{min-width:0}h1,h2,h3{line-height:1.23;letter-spacing:-.025em;margin:.5rem 0 .8rem}h1{font-size:clamp(23px,3vw,32px)}h2{font-size:20px}p{margin:.7em 0}h3{font-size:16px}
+small,.muted,figcaption{color:#48616a;font-size:14px}small{font-weight:650}main{padding-bottom:54px}
+.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(330px,1fr);gap:18px;align-items:start}
+figure{margin:0}svg{width:100%;height:auto;display:block}svg text{font:14px system-ui;fill:#49606a}
+.note{margin:14px 0;background:#eef5fa;border-left:4px solid #27739d;padding:12px 15px;border-radius:4px}
+.note p{margin:3px 0;font-size:15px}.check{display:flex;align-items:flex-start;gap:9px;margin:20px 0}
+.check input{width:18px;height:18px;flex:none}label{display:block;font-weight:600;margin:0 0 16px}select{display:block;width:100%;font-size:15px;font-weight:400;margin-top:6px;padding:10px 8px}
+summary{cursor:pointer;color:#006253;font-weight:600}details{margin-top:18px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;text-align:right}td,th{padding:6px 10px;border-bottom:1px solid #e5edef}th{background:#edf3f5;position:sticky;top:0}
+.scroll{max-height:340px;overflow:auto;margin-top:10px}.row{flex-wrap:wrap;margin-bottom:16px}progress{accent-color:#077560;width:190px}
+.line{color:#a34e05}.practice{color:#ffdfa2;font-size:14px}li{margin:.45em 0}.download{display:inline-block}hr{border:0;border-top:1px solid #dce8eb;margin:20px 0}
+@media(max-width:850px){.grid{grid-template-columns:1fr}header div,main{padding:12px}article,section,aside{padding:16px}header strong{font-size:16px}svg text{font-size:17px}td,th{padding:6px 3px;font-size:12px}progress{width:105px}}
+</style></head>
+<body>
+<header><div><strong>Service review <span> / Developer study</span></strong><b class="practice" id="mode"></b><button id="stop">Stop and discard</button></div></header>
+<main id="view" tabindex="-1">
+<article><small>Voluntary study · About 25–35 minutes</small><h1>Does the evidence support the design?</h1>
+<p>You’ll review 12 short cases using two styles of monitoring report. We use recordings from test deployments and simulated examples. We’re evaluating the reports. There’s no individual grade.</p>
+<p>Use a laptop or desktop. You can pause between cases. Closing or reloading this file clears the session. No login or internet connection is needed.</p>
+<p>We record a study number, task order, choices, confidence and elapsed time. We use these to calculate accuracy. Only combined results are intended for publication. You can decline or stop without penalty. Some tasks may feel tiring or frustrating. There is no guaranteed benefit.</p>
+<p>Read the information sheet provided by the facilitator first. Ask about the study contacts, storage, deletion and withdrawal deadlines. At the end you decide whether to download and return the coded file privately. Nothing is uploaded.</p>
+<label class="check"><input type="checkbox" id="consent">I am 18 or older, have read the completed information sheet, had the chance to ask questions and voluntarily agree to participate.</label>
+<button id="start" disabled>Read instructions</button></article>
+</main>
+<script>
+const practice=false;
+const data=__STUDY_DATA__;
+const view=document.getElementById("view"), el=id=>document.getElementById(id);
+const answers=[];
+let downloadUrl=null;
+if(practice){
+  el("mode").textContent="Practice only";
+  document.querySelector(".check").textContent="Facilitator preview. No responses can be exported.";
+  el("start").disabled=false;
+}else el("consent").onchange=e=>el("start").disabled=!e.target.checked;
+function show(markup){
+  view.innerHTML=markup;
+  window.scrollTo(0,0);
+  view.focus({preventScroll:true});
+}
+el("stop").onclick=()=>{
+  if(!confirm("Discard these responses and close the session? Delete any downloaded copies separately."))return;
+  answers.length=0;
+  if(downloadUrl)URL.revokeObjectURL(downloadUrl);
+  show("<article><h1>Session ended</h1><p>Your in-page responses have been cleared. Delete any downloaded copies. If you already shared your file, contact the facilitator to withdraw.</p></article>");
+  el("stop").hidden=true;
+};
+const policy="A breach needs two continuous minutes above the limit. A later recovery does not erase it. Otherwise require at least 33 of 41 usable readings and a newest raw measurement no more than 60 seconds old.";
+el("start").onclick=()=>{
+  show('<article><small>How to read the reports</small><h1>Check the whole window</h1><p>'+policy+'</p>'+
+  '<p>Readings are 15 seconds apart. Nine consecutive readings span two minutes. Three span only 30 seconds. A reading needs a recent, distinct raw measurement in the window. Gaps interrupt continuity. Gray marks show unusable readings.</p>'+
+  '<p><b>Alert history</b> shows limit alerts plus checks for missing derived values, missing raw measurements and stale data. A derived rate can outlive its raw measurement. “Clear” means a check did not fire.</p>'+
+  '<p><b>Decision review</b> gives a verdict with a reason. Both report types can be wrong. Use the measurements and the policy to make your own judgement.</p>'+
+  '<p>Two cases compare a cache with a bypass. Those use a separate percentage reduction rule shown on the screen.</p>'+
+  '<p>Work independently. Please avoid AI assistants, outside help, and sharing tasks with others. Timing starts only when you open a case.</p><button id="next">Continue</button></article>');
+  el("next").onclick=ready;
+};
+const armName=c=>c.arm==="alerts"?"Alert history":"Decision review";
+function ready(){
+  const i=answers.length;
+  if(i===12)return finish();
+  const c=data.cases[i];
+  show('<article><small>Case '+(i+1)+' of 12 · '+armName(c)+'</small><h1>'+(i===6?"Switching report styles":i===0?"Ready to begin?":"Ready for the next case?")+'</h1><p>Timing is paused. Take a break if you need one. Once submitted, answers are final.</p><button id="open">Open case</button></article>');
+  el("open").onclick=()=>openCase(i,c);
+}
+function graph(c){
+  const peak=Math.max(c.bound,...c.points.map(p=>p[1]||0))*1.12;
+  const x=i=>60+13.7*i,y=v=>214-184*v/peak;
+  let body="";
+  for(let i=0;i<=4;i++){
+    let v=peak*i/4;
+    body+='<line x1="60" x2="608" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#dae5e9"/><text text-anchor="end" x="51" y="'+(y(v)+5)+'">'+Number(v.toFixed(2))+'</text>';
+  }
+  for(let i=0;i<=40;i+=8)body+='<text text-anchor="middle" x="'+x(i)+'" y="246">'+(i===40?"Now":(i-40)/4+" min")+'</text>';
+  let path="";
+  c.points.forEach((p,i)=>{
+    if(!p[3]){
+      body+='<rect x="'+(x(i)-5)+'" y="26" width="10" height="188" fill="#d6dfe3"/>';
+      return;
+    }
+    path+=(i&&c.points[i-1][3]?"L":"M")+x(i)+" "+y(p[1])+" ";
+    body+='<circle cx="'+x(i)+'" cy="'+y(p[1])+'" r="3" fill="#006c65"/>';
+  });
+  return '<figure><svg viewBox="0 0 640 260" role="img" aria-label="Usable readings over ten minutes. Exact values follow in the table.">'+body+
+    '<path d="'+path+'" stroke="#006c65" stroke-width="2.3" fill="none"/><line x1="60" x2="608" y1="'+y(c.bound)+'" y2="'+y(c.bound)+'" stroke="#b6560a" stroke-dasharray="7 4" stroke-width="2"/></svg>'+
+    '<figcaption>Teal dots show usable readings. <span class="line">Dashed line at '+c.bound+' '+c.unit+'</span>. Gray bars mark gaps.</figcaption></figure>';
+}
+function table(headers,rows){
+  return '<div class="scroll"><table><thead><tr>'+headers.map(s=>'<th>'+s+'</th>').join("")+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+(v??"—")+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+}
+function evidence(c){
+  if(c.blocks)return '<p>Each row compares the same 20 requests in each mode, including the first miss. All responses succeeded and returned matching bodies.</p>'+
+    table(["Block","Bypass calls","Cached calls"],c.blocks)+
+    '<p class="muted">Reduction = (bypass calls − cached calls) ÷ bypass calls × 100%. All ten blocks must be complete.</p>';
+  const last=Math.max(...c.points.filter(p=>p[2]!=null).map(p=>p[2]));
+  return '<div class="row"><b>'+c.label+' ('+c.unit+')</b><small>Last 10 minutes</small></div>'+graph(c)+
+    '<p><b>'+c.usable+' / 41</b> usable readings · Newest raw measurement <b>'+(-last).toFixed(1)+' s</b> ago</p>'+
+    '<details><summary>Inspect all readings</summary><p class="muted">Times are in seconds relative to now. A dash means no measurement. Rates and percentiles use 60-second windows.</p>'+
+    table(["Time","Value ("+c.unit+")","Raw time","Usable"],c.points.map(p=>[p[0],p[1],p[2],p[3]?"Yes":"No"]))+'</details>';
+}
+function select(id,title,options){
+  return '<label>'+title+'<select required id="'+id+'"><option value="">Choose an option</option>'+options.map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")+'</select></label>';
+}
+function openCase(i,c){
+  const second=c.blocks?select("evidence","By how much did origin calls drop?",["0","5","50","95"].map(v=>[v,v+"%"])):
+    select("evidence","Which pattern best describes the evidence?",[["within","No excess, sufficient data"],["brief","Brief excess, sufficient data"],["sustained","At least two minutes above limit"],["gap","Too little usable or recent data"]]);
+  show('<div class="row"><b>Case '+(i+1)+' of 12 · '+c.scope+'</b><progress aria-label="Cases completed" value="'+i+'" max="12"></progress></div>'+
+    '<div class="grid"><section><small>'+c.source+' · '+(c.source==="Simulated"?"Controlled scenario":"Lab recording")+'</small><h2>'+c.claim+'</h2>'+
+    '<div class="note"><small>'+armName(c)+'</small><h3>'+c.report[0]+'</h3><p>'+c.report[1]+'</p></div>'+evidence(c)+'</section>'+
+    '<aside><h2>Your assessment</h2><p class="muted">'+(c.blocks?"Use the paired blocks and a 50% reduction target. The two-minute rule does not apply.":policy)+'</p><hr><form id="answer">'+
+    select("verdict","Does the evidence support the claim?",[["SUPPORTED","Supported"],["CONTRADICTED","Contradicted"],["UNCERTAIN","Uncertain"]])+second+
+    select("confidence","How confident are you?",[[1,"1 · Very low"],[2,"2 · Low"],[3,"3 · Moderate"],[4,"4 · High"],[5,"5 · Very high"]])+
+    '<button>Submit case</button></form></aside></div>');
+  const start=performance.now();
+  el("answer").onsubmit=e=>{
+    e.preventDefault();
+    if(i!==answers.length)return;
+    answers.push({index:i,verdict:el("verdict").value,evidence:el("evidence").value,confidence:Number(el("confidence").value),seconds:Math.max(.001,Math.round(performance.now()-start)/1000)});
+    ready();
+  };
+}
+function finish(){
+  if(practice){show("<article><h1>Practice complete</h1>No results were exported.</article>");return;}
+  const result={version:data.version,slot:data.slot,packet:data.packet,consent:true,answers};
+  downloadUrl=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:"application/json"}));
+  show('<article><small>Study number '+data.slot+'</small><h1>Thank you for reviewing all 12 cases</h1><p>To contribute, download your coded responses and return the JSON file privately using the agreed method. Keep your study number for withdrawal. Nothing is uploaded automatically.</p><a id="download" class="download">Download responses</a><p>To decline, choose Stop and discard. Remove any downloaded copies separately.</p></article>');
+  el("download").download="review-"+data.slot+".json";
+  el("download").href=downloadUrl;
+}
+</script></body></html>

@@ -108,7 +108,7 @@ def main() -> int:
                 rows.append({"method": name, "assumption_id": item.assumption_id, "run_id": case.run_id,
                              "scenario_id": case.scenario_id, "onset_offset_s": onset,
                              "latency_s": latency, "censored": latency is None})
-    out = args.results / "detection_latency.csv"
+    out = args.results / "detection_latency_full_persistence.csv"
     with out.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]) if rows else ["method"])
         writer.writeheader()

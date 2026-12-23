@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 1s
+  scrape_timeout: 900ms
+scrape_configs:
+  - job_name: witness
+    static_configs:
+      - targets: ["catalogue:80"]
+        labels: {env: lab, service: catalogue}

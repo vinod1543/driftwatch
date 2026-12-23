@@ -2,15 +2,21 @@
 
 DriftWatch checks whether the runtime assumptions behind architectural decisions still hold. Architecture Decision Records (ADRs) often rest on statements such as "the service stays under 100 requests per second" or "errors stay below 1%". DriftWatch turns such an assumption into an executable check, runs it against live Prometheus metrics, and returns one of three verdicts: **SUPPORTED**, **CONTRADICTED** or **UNCERTAIN**. Every verdict carries a reason code (for example `VIOLATION_PERSISTED`, `STALE`, `NO_DATA`, `SCOPE_NOT_OBSERVED`), so "I cannot tell" is an honest answer rather than a guess. AI only drafts: a human approves every check before it runs.
 
-This is a final-year project that also feeds a research paper. The research part is described in section 5. No benchmark results exist yet.
+This final-year project includes a frozen study and an exploratory replay. See the
+[improvement log](DRIFTWATCH_IMPROVEMENTS.md) for controls, denominators, limitations and reproduction commands.
+The study and the current product use different evaluation policies.
+
+The optional [historical evidence workflow](docs/research/selective-recovery.md) lets reviewers check specific missing readings against a separate archive and compare lookup strategies under the same limits. It preserves the original verdict and alerts.
+
+The [timing-aware lookup study](docs/research/timed-range/README.md) compares five ways to request historical evidence. Open the [offline comparison](docs/research/timed-range/DriftWatch-comparison.html) in a browser to explore the measured costs, missed breaches and incomplete-archive failures. Under Historical evidence, choose Timing-aware range or First to last gap to use a single pair of queries. Individual readings remains the default.
 
 ## How it works
 
 1. **Discover.** Read-only GitHub access lists ADR files in a repository, always at a pinned commit, so each passage can be cited by an immutable link and line number.
 2. **Extract.** An LLM proposes assumptions from the ADR text. Each one must carry a verbatim quote, and the quote is checked against the document; unverifiable quotes are flagged and not trusted. Inferred assumptions are anchored to verified passages.
-3. **Approve.** A human reviews the draft and approves an Assumption Check Specification (ACS): metric, service, environment, comparator and limit, time window, freshness and persistence rules. The model never writes raw PromQL; queries are built deterministically from the validated ACS.
+3. **Approve.** Use Guided setup to select a measurement and explain the limit, or review an AI or manual draft. A person approves the final Assumption Check Specification (ACS). DriftWatch constructs PromQL from validated fields.
 4. **Evaluate.** The monitor evaluates approved specs against Prometheus every 60 seconds (default). A deterministic evaluator abstains when data is stale, missing, under-covered or about the wrong scope.
-5. **Act.** Verdicts raise alerts that can be acknowledged. Recommendations are produced by fixed rules from the verdict and its recorded evidence. A contradicted assumption means "review the decision", never "the decision is wrong".
+5. **Act.** Review the evidence, record a decision and rationale, and export the review history. Changes to a verdict within a check version can raise alerts. A contradiction is a reason to review the decision.
 
 ```
 GitHub ADRs --> AI extraction --> human-approved ACS --> monitor --> verdict + alert
@@ -36,7 +42,7 @@ GitHub ADRs --> AI extraction --> human-approved ACS --> monitor --> verdict + a
    docker compose up -d --build
    ```
    This starts Postgres (pgvector), a migration job, the API, worker, scheduler, dispatcher and monitor.
-4. Open http://127.0.0.1:8010.
+4. Open http://127.0.0.1:8010 and create the first account or sign in. Compose applies migrations through 0009 for historical reassessments. If launching outside Compose, run `python -m driftwatch.application.cli migrate` before starting the API.
 5. For a local demo with live metrics, start the Sock Shop testbed (needs about 1.6 GB RAM; Prometheus then listens on 127.0.0.1:9090):
    ```powershell
    docker compose -f testbed/sockshop/compose.yaml up -d
@@ -56,14 +62,14 @@ Built:
 
 Deliberately out of scope:
 - GitHub App and webhooks (discovery is by manual sync with a read-only token).
-- Multi-user authentication (a single API key and one workspace).
+- Multiple isolated workspaces or per-user roles. The local workspace supports team accounts and a separate API key for scripts.
 - External notifications (alerts appear in the app only).
 
 ## Research artifact
 
 - Protocol, written before results: [docs/research/EVALUATION_PROTOCOL.md](docs/research/EVALUATION_PROTOCOL.md)
 - Testbed and ground truth: [testbed/README.md](testbed/README.md)
-- Paper draft (all quantitative results are placeholders): [docs/paper/DRAFT.md](docs/paper/DRAFT.md)
+- Paper draft for the original study: [docs/paper/DRAFT.md](docs/paper/DRAFT.md)
 
 Pipeline, in order (from the repository root; LLM steps need the `DRIFTWATCH_LLM_*` settings):
 
@@ -78,7 +84,7 @@ python scripts/research/run_benchmark.py --items <items.jsonl> --out <dir> [--co
 python scripts/research/score_benchmark.py <dir>        # per-method table and summary.json
 ```
 
-`--context-field` selects which item field is used as context; `--first-repetition` restricts to the first repetition (the protocol's call-budget rule); `--replay` serves LLM calls only from recordings. `official_batch.py` already builds ledgers after each run. The research scripts load API keys from `.env` themselves (python-dotenv); never `source` the `.env` file in a shell. Check each script's `--help` for the exact options. The benchmark needs the testbed's Prometheus running. **Results are not yet available.**
+`--context-field` selects the context field. `--first-repetition` restricts evaluation to the first repetition. `--replay` serves LLM calls from recordings. The benchmark also needs the matching Prometheus history. Keep new output separate from [the original results](results/). To audit the existing recorded inputs offline, run `python scripts/research/audit_grounding.py`.
 
 ## Repository layout
 

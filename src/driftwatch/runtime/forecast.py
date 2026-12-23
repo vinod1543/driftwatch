@@ -10,6 +10,7 @@ bound within ``horizon_days``. No language model is involved.
 
 from __future__ import annotations
 
+import math
 from collections import defaultdict
 from typing import Any
 
@@ -53,12 +54,13 @@ def forecast(
     per_day: dict[int, list[float]] = defaultdict(list)
     for ts, value in samples:
         day = int((float(ts) - (at - days * 86400)) // 86400)
-        if value == value and day < days:  # not NaN; complete days only (a partial day understates its peak)
+        if math.isfinite(value) and day < days:  # complete days only
             per_day[day].append(float(value))
-    if len(per_day) < min_days:
-        return {**base, "status": "INSUFFICIENT_HISTORY", "days_with_data": len(per_day)}
     xs = sorted(per_day)
     ys = [max(per_day[d]) if upper else min(per_day[d]) for d in xs]
+    base["daily"] = [{"day": d, "value": v} for d, v in zip(xs, ys, strict=True)]
+    if len(per_day) < min_days:
+        return {**base, "status": "INSUFFICIENT_HISTORY", "days_with_data": len(per_day)}
     slope, intercept, r2 = _fit([float(x) for x in xs], ys)
     latest_fit = intercept + slope * xs[-1]
     threshold = float(spec.threshold)
@@ -75,5 +77,4 @@ def forecast(
         "latest_fitted": latest_fit,
         "threshold": threshold,
         "eta_days": round(eta, 1) if eta is not None else None,
-        "daily": [{"day": d, "value": v} for d, v in zip(xs, ys, strict=True)],
     }

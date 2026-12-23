@@ -15,7 +15,7 @@ import re
 import time
 import uuid
 from datetime import datetime
-from typing import Any, Callable
+from typing import Any, Callable, Literal
 from urllib.parse import unquote
 
 from pydantic import BaseModel, Field
@@ -24,17 +24,25 @@ from sqlalchemy.orm import Session
 
 from ..experiment.policy import policy_text
 from ..runtime.acs import AssumptionCheckSpec, SpecError
-from ..runtime.evaluator import MetricsSource, QueryError, evaluate
+from ..runtime.archive import Archive
+from ..runtime.evaluator import MetricsSource, QueryError
 from ..runtime.forecast import forecast
+from ..runtime.gap_analysis import explain
+from ..runtime.grounding import ground_limit, scope_problem
 from ..runtime.llm import ChatClient, product_client_from_env
 from ..runtime.prometheus import PrometheusSource
+from ..runtime.promql import scope_match
 from ..runtime.recommend import recommend
-from ..runtime.translator import translate, validate_against_catalog
+from ..runtime.recovery import freeze, recover
+from ..runtime.timed_range import timed_recover
+from ..runtime.translator import translate_v4, validate_against_catalog
 from .models import (
     GitHubAdrDocument,
     GitHubRepository,
     RuntimeAssumption,
     RuntimeCheckSpec,
+    RuntimeDecisionReview,
+    RuntimeRecovery,
     RuntimeVerdict,
     aware,
     iso,
@@ -66,6 +74,17 @@ class AssumptionInput(BaseModel):
 class SpecInput(BaseModel):
     spec: dict[str, Any]
     note: str = Field(default="", max_length=2000)
+
+
+class RecoveryInput(BaseModel, extra="forbid"):
+    strategy: Literal["selective", "timed_range", "span"] = "selective"
+    max_calls: int = Field(default=6, ge=2, le=20, strict=True)
+    max_bytes: int = Field(default=16384, ge=1, le=1048576, strict=True)
+
+
+class DecisionReviewInput(BaseModel):
+    outcome: Literal["INVESTIGATE", "RETAIN", "REVISE", "SUPERSEDE"]
+    rationale: str = Field(min_length=1, max_length=2000, pattern=r"\S")
 
 
 SCHEDULES = {"minute": 60, "hourly": 3600, "daily": 86400, "weekly": 604800}
@@ -121,10 +140,10 @@ class RuntimeChecks:
             raise RuntimeNotFound("check spec not found")
         return row
 
-    def _latest_verdict(self, session: Session, assumption_id: str) -> RuntimeVerdict | None:
+    def _latest_verdict(self, session: Session, spec_id: str) -> RuntimeVerdict | None:
         return session.scalar(
             select(RuntimeVerdict)
-            .where(RuntimeVerdict.assumption_id == assumption_id, RuntimeVerdict.workspace_id == self.workspace)
+            .where(RuntimeVerdict.spec_id == spec_id, RuntimeVerdict.workspace_id == self.workspace)
             .order_by(RuntimeVerdict.evaluated_at.desc())
             .limit(1)
         )
@@ -152,7 +171,90 @@ class RuntimeChecks:
             row = self._assumption(session, assumption_id)
             out = self._summary(session, row)
             out["specs"] = [spec_public(s) for s in self._specs(session, assumption_id)]
+            out["archive_enabled"] = bool(os.getenv("DRIFTWATCH_ARCHIVE_URL"))
+            recoveries = session.execute(
+                select(RuntimeRecovery, RuntimeVerdict)
+                .join(RuntimeVerdict, RuntimeRecovery.verdict_id == RuntimeVerdict.id)
+                .where(RuntimeVerdict.workspace_id == self.workspace, RuntimeVerdict.assumption_id == assumption_id)
+                .order_by(RuntimeRecovery.created_at.desc()).limit(50)
+            )
+            out["recoveries"] = [
+                dict(id=r.id, requested_by=r.requested_by, created_at=iso(r.created_at),
+                     verdict_id=v.id, spec_id=v.spec_id, evaluated_at=iso(v.evaluated_at),
+                     recovered_count=len(r.result["recovered"]),
+                     strategy=r.result.get("strategy", "selective"),
+                     max_bytes=r.result["max_bytes"],
+                     ranges=[[q["offset_seconds"], round(q["end"]-v.detail["window_start"], 3)]
+                             for q in r.result["requests"]],
+                     offsets=[q["offset_seconds"] for q in r.result["requests"]],
+                     accepted_offsets=[round(t-v.detail["window_start"], 3)
+                                       for t, _, _ in r.result["recovered"]],
+                     **{k: r.result[k] for k in ("status", "reason", "calls", "body_bytes", "stop")})
+                for r, v in recoveries
+            ]
+            reviews = session.execute(
+                select(RuntimeDecisionReview, RuntimeVerdict)
+                .join(RuntimeVerdict, RuntimeDecisionReview.verdict_id == RuntimeVerdict.id)
+                .where(RuntimeVerdict.workspace_id == self.workspace, RuntimeVerdict.assumption_id == assumption_id)
+                .order_by(RuntimeDecisionReview.created_at.desc())
+            )
+            out["reviews"] = [
+                dict(id=r.id, outcome=r.outcome, rationale=r.rationale, reviewed_by=r.reviewed_by,
+                     created_at=iso(r.created_at), verdict_id=v.id, spec_id=v.spec_id,
+                     status=v.status, reason=v.reason, evaluated_at=iso(v.evaluated_at))
+                for r, v in reviews
+            ]
             return out
+
+    def reassess(self, verdict_id: str, body: RecoveryInput, user: str) -> dict:
+        with Session(self.engine) as session:
+            verdict = session.scalar(select(RuntimeVerdict).where(
+                RuntimeVerdict.id == verdict_id, RuntimeVerdict.workspace_id == self.workspace
+            ))
+            if verdict is None:
+                raise RuntimeNotFound("verdict not found")
+            row = self._spec(session, verdict.spec_id)
+            detail = verdict.detail
+            if (not row.approved_at or row.assumption_id != verdict.assumption_id
+                    or verdict.status != "UNCERTAIN" or not detail.get("_snapshot")
+                    or round(aware(verdict.evaluated_at).timestamp(), 3) != detail["evaluated_at"]):
+                raise RuntimeCheckError("This verdict has no eligible frozen evidence")
+            spec = AssumptionCheckSpec.from_dict(row.spec)
+            assumption = self._assumption(session, verdict.assumption_id)
+            issue = scope_problem(spec, assumption.service, assumption.environment)
+            if issue:
+                raise RuntimeCheckError(issue)
+        url = os.getenv("DRIFTWATCH_ARCHIVE_URL")
+        if not url:
+            raise RuntimeCheckError("No historical archive configured")
+        try:
+            source = detail.get("source", "")
+            live = (source.removeprefix("prometheus:") if source.startswith("prometheus:")
+                    else os.getenv("DRIFTWATCH_PROMETHEUS_URL", "http://127.0.0.1:9090"))
+            archive = Archive(url, max_calls=body.max_calls, max_bytes=body.max_bytes, live=live)
+            result = (timed_recover(spec, detail, archive) if body.strategy == "timed_range"
+                      else recover(spec, detail, archive, strategy=body.strategy))
+        except ValueError as exc:
+            raise RuntimeCheckError(str(exc)) from exc
+        with Session(self.engine) as session, session.begin():
+            record = RuntimeRecovery(id=str(uuid.uuid4()), verdict_id=verdict_id, result=result,
+                                     requested_by=user, created_at=self.clock())
+            session.add(record)
+            return dict(id=record.id, verdict_id=verdict_id, result=result)
+
+    def review(self, verdict_id: str, body: DecisionReviewInput, reviewer: str) -> dict:
+        with Session(self.engine) as session, session.begin():
+            evidence = session.scalar(select(RuntimeVerdict).where(
+                RuntimeVerdict.id == verdict_id, RuntimeVerdict.workspace_id == self.workspace
+            ))
+            if evidence is None:
+                raise RuntimeNotFound("verdict not found")
+            review = RuntimeDecisionReview(
+                id=str(uuid.uuid4()), verdict_id=evidence.id, reviewed_by=reviewer, created_at=self.clock(),
+                outcome=body.outcome, rationale=body.rationale.strip(),
+            )
+            session.add(review)
+            return {"id": review.id, "verdict_id": evidence.id}
 
     def history(self, assumption_id: str, limit: int = 200) -> list[dict]:
         with Session(self.engine) as session:
@@ -170,6 +272,7 @@ class RuntimeChecks:
 
         a = self.get_assumption(assumption_id)
         history = self.history(assumption_id, limit=50)
+        versions = {s["id"]: s["version"] for s in a["specs"]}
         lines = [f"# DriftWatch evidence report: {a['source_title']}", "",
                  f"- **Assumption:** {a['text']}",
                  f"- **Source:** {a['source_url'] or 'n/a'}",
@@ -179,6 +282,7 @@ class RuntimeChecks:
         if approved:
             spec = approved["spec"] or {}
             lines += ["## Approved check", "",
+                      f"- Limit source and rationale — {approved['note'] or 'Legacy check, no source recorded'}",
                       f"- Version {approved['version']} ({approved['origin']}), approved by "
                       f"{approved['approved_by']} at {approved['approved_at']}; checked every {approved.get('schedule')}",
                       f"- Must hold: `{spec.get('metric')}` ({spec.get('aggregation')}) "
@@ -192,17 +296,45 @@ class RuntimeChecks:
         lines += ["## Current status", "",
                   f"**{latest['status']}** ({latest['reason']}) at {latest['evaluated_at']}" if latest
                   else "_Never evaluated._", ""]
+        if latest:
+            detail = latest.get("detail") or {}
+            lines += [f"- Evaluator — {detail.get('evaluator_version', 'unknown')}",
+                      f"- Longest observed breach — {detail.get('longest_violation_seconds', 0)} s",
+                      f"- Usable points — {detail.get('sample_count', 0)} of {detail.get('expected_samples', 0)}",
+                      f"- Discarded derived points — {detail.get('discarded_points', 0)}",
+                      f"- Query — `{detail.get('query', '')}`", ""]
+            if detail.get("grid"):
+                lines += ["### Sensitivity to missing samples", ""]
+                lines.extend("- " + line for line in explain(detail["grid"]))
+                lines.append("")
         if a.get("recommendations"):
             lines += ["## Recommendations", ""]
             lines += [f"- **[{r['priority']}] {r['title']}**: {r['action']}" for r in a["recommendations"]]
             lines.append("")
+        if a["recoveries"]:
+            lines += ["## Historical reassessments (latest 50)", "",
+                      "Original monitoring verdicts and alerts remain unchanged.", ""]
+            for r in a["recoveries"]:
+                lines += [f"- {r['created_at']} by {r['requested_by']} on version {versions[r['spec_id']]} "
+                          f"at {r['evaluated_at']} · evidence `{r['verdict_id']}` · **{r['status']}** "
+                          f"({r['reason']}) · {r['stop']} · {r['recovered_count']} points · "
+                          f"{r['strategy']} · {r['calls']} requests · {r['body_bytes']} response bytes "
+                          f"(limit {r['max_bytes']})",
+                          f"  Seconds from window start, queried {r['ranges']}, accepted {r['accepted_offsets']}.", ""]
+        if a["reviews"]:
+            lines += ["## Architecture reviews", ""]
+            for review in a["reviews"]:
+                lines += [f"- {review['created_at']} · {review['reviewed_by']} · **{review['outcome']}** "
+                          f"on version {versions[review['spec_id']]} · {review['status']} "
+                          f"({review['reason']}) at {review['evaluated_at']} · evidence `{review['verdict_id']}`",
+                          f"  {review['rationale']}", ""]
         if history:
-            lines += ["## Verdict history (latest 50)", "", "| Time | Status | Reason | Observed max | Coverage |",
-                      "|---|---|---|---|---|"]
+            lines += ["## Verdict history (latest 50)", "", "| Time | Version | Status | Reason | Observed max | Coverage |",
+                      "|---|---|---|---|---|---|"]
             for v in history:
                 d = v.get("detail") or {}
                 cov = d.get("coverage")
-                lines.append(f"| {v['evaluated_at']} | {v['status']} | {v['reason']} | {d.get('observed_max')} | "
+                lines.append(f"| {v['evaluated_at']} | {versions[v['spec_id']]} | {v['status']} | {v['reason']} | {d.get('observed_max')} | "
                              f"{'' if cov is None else f'{cov:.0%}'} |")
             lines.append("")
         lines += ["---", "Verdicts are computed by deterministic code from measured metrics; the AI only drafted "
@@ -234,7 +366,7 @@ class RuntimeChecks:
     def _summary(self, session: Session, row: RuntimeAssumption) -> dict:
         specs = self._specs(session, row.id)
         approved = next((s for s in reversed(specs) if s.status == "APPROVED"), None)
-        latest = self._latest_verdict(session, row.id)
+        latest = self._latest_verdict(session, approved.id) if approved else None
         return {
             "id": row.id,
             "text": row.text,
@@ -300,6 +432,8 @@ class RuntimeChecks:
             return self._summary(session, row)
 
     def _add_spec(self, session, assumption_id, *, status, origin, spec, note) -> RuntimeCheckSpec:
+        session.execute(select(RuntimeAssumption.id).where(
+            RuntimeAssumption.id == assumption_id).with_for_update())
         version = (
             session.scalar(
                 select(func.max(RuntimeCheckSpec.version)).where(RuntimeCheckSpec.assumption_id == assumption_id)
@@ -321,6 +455,32 @@ class RuntimeChecks:
         session.flush()
         return row
 
+    def measurement_options(self, assumption_id: str) -> list[dict]:
+        """Offer only metrics observed for this exact service and environment."""
+        with Session(self.engine) as session:
+            a = self._assumption(session, assumption_id)
+        try:
+            source = self.metrics()
+            catalog = source.metric_catalog(exclude_prefixes=CATALOG_NOISE)
+            end = self.clock().timestamp()
+            options = []
+            for entry in catalog:
+                labels = set(entry.get("labels", []))
+                kind = entry["type"]
+                if kind not in ("counter", "histogram", "gauge") or "service" not in labels:
+                    continue
+                for env in ("env", "environment"):
+                    if env not in labels:
+                        continue
+                    metric = entry["name"] + ("_bucket" if kind == "histogram" else "")
+                    match = f'{metric}{{service="{a.service}",{env}="{a.environment}"}}'
+                    if source.series_exists(match, end - 3600, end):
+                        options.append({**entry, "scope": {"service": a.service, env: a.environment}})
+                        break
+            return options
+        except (QueryError, ValueError) as exc:
+            raise RuntimeCheckError(f"Could not load service measurements: {exc}") from exc
+
     def draft_with_llm(self, assumption_id: str) -> dict:
         """Ask the LLM for a draft ACS. Never auto-approves."""
 
@@ -331,18 +491,27 @@ class RuntimeChecks:
             catalog = self.metrics().metric_catalog(exclude_prefixes=CATALOG_NOISE)  # type: ignore[attr-defined]
         except (QueryError, ValueError) as exc:
             raise RuntimeCheckError(f"metrics backend unavailable: {exc}") from exc
-        result = translate(
+        result = translate_v4(
             self.llm(), assumption_id=assumption_id, assumption_text=text, catalog=catalog, context=context
         )
         status = {"SPEC": "DRAFT", "NOT_CHECKABLE": "NOT_CHECKABLE"}.get(result.status.value, "INVALID")
         note = result.reason or "; ".join(result.errors)
+        grounded = None
+        if result.spec is not None:
+            try:
+                issue = scope_problem(result.spec, assumption.service, assumption.environment)
+                if issue:
+                    raise ValueError(issue)
+                grounded, note = ground_limit(result.spec, text, assumption.context)
+            except ValueError as exc:
+                status, note = "NEEDS_INPUT", str(exc)
         with Session(self.engine) as session, session.begin():
             row = self._add_spec(
                 session,
                 assumption_id,
                 status=status,
                 origin=f"LLM:{result.completions[-1].model}" if result.completions else "LLM",
-                spec=result.spec.to_dict() if result.spec else None,
+                spec=grounded.to_dict() if grounded else None,
                 note=note,
             )
             return spec_public(row)
@@ -355,7 +524,7 @@ class RuntimeChecks:
         fields.setdefault("spec_id", f"{assumption_id}:human:{uuid.uuid4().hex[:8]}")
         with Session(self.engine) as session:
             assumption = self._assumption(session, assumption_id)
-            fields.setdefault("assumption_text", assumption.text)
+            fields["assumption_text"] = assumption.text
         try:
             spec = AssumptionCheckSpec.from_dict(fields)
         except SpecError as exc:
@@ -366,11 +535,15 @@ class RuntimeChecks:
         except (QueryError, ValueError) as exc:
             raise RuntimeCheckError(f"cannot validate against metrics catalogue: {exc}") from exc
         errors = validate_against_catalog(spec, catalog)
+        issue = scope_problem(spec, assumption.service, assumption.environment)
+        if issue:
+            errors.append(issue)
         if errors:
             raise RuntimeCheckError("; ".join(errors))
         with Session(self.engine) as session, session.begin():
             row = self._add_spec(
-                session, assumption_id, status="DRAFT", origin=origin, spec=spec.to_dict(), note=body.note
+                session, assumption_id, status="DRAFT", origin=origin, spec=spec.to_dict(),
+                note=f"Operator supplied {spec.comparator.value} {spec.threshold} {spec.unit}. {body.note}".strip()
             )
             return spec_public(row)
 
@@ -379,7 +552,36 @@ class RuntimeChecks:
             row = self._spec(session, spec_id)
             if row.status != "DRAFT" or not row.spec:
                 raise RuntimeCheckError(f"only DRAFT specs can be approved (status {row.status})")
+            assumption = self._assumption(session, row.assumption_id)
+            spec = AssumptionCheckSpec.from_dict(row.spec)
+            issue = scope_problem(spec, assumption.service, assumption.environment)
+            if issue:
+                raise RuntimeCheckError(issue)
+            if row.origin.startswith("LLM"):
+                try:
+                    verified, note = ground_limit(spec, assumption.text, assumption.context)
+                except ValueError as exc:
+                    raise RuntimeCheckError(str(exc)) from exc
+                if verified != spec or note != row.note:
+                    raise RuntimeCheckError("Redraft this older AI suggestion or specify the limit manually.")
+            try:
+                source = self.metrics()
+                errors = validate_against_catalog(spec, source.metric_catalog(exclude_prefixes=CATALOG_NOISE))
+                if errors:
+                    raise RuntimeCheckError("; ".join(errors))
+                now = self.clock().timestamp()
+                if not source.series_exists(scope_match(spec), now - 3600, now):
+                    raise RuntimeCheckError("No matching series in the last hour. Check instrumentation and scope.")
+            except QueryError as exc:
+                raise RuntimeCheckError(f"Cannot verify this measurement: {exc}") from exc
+            session.execute(select(RuntimeAssumption.id).where(
+                RuntimeAssumption.id == row.assumption_id).with_for_update())
+            session.refresh(row)
+            if row.status != "DRAFT":
+                raise RuntimeCheckError("This check has already been reviewed. Reload the current version.")
             for other in self._specs(session, row.assumption_id):
+                if other.version > row.version and other.status in ("DRAFT", "APPROVED", "RETIRED"):
+                    raise RuntimeCheckError("A newer check exists. Reload and review the latest version.")
                 if other.status == "APPROVED":
                     other.status = "RETIRED"
             row.status, row.approved_at, row.approved_by = "APPROVED", self.clock(), body.approved_by
@@ -402,16 +604,21 @@ class RuntimeChecks:
                 raise RuntimeCheckError("only APPROVED specs are monitored")
             spec = AssumptionCheckSpec.from_dict(row.spec)
             assumption_id = row.assumption_id
+            a = self._assumption(session, assumption_id)
+            issue = scope_problem(spec, a.service, a.environment)
+            if issue:
+                raise RuntimeCheckError(issue)
         try:
             source = self.metrics()
         except ValueError as exc:  # e.g. a malformed DRIFTWATCH_PROMETHEUS_URL
             raise RuntimeCheckError(f"metrics backend misconfigured: {exc}") from exc
-        verdict = evaluate(spec, source, at.timestamp())
-        detail = verdict.to_dict()
-        if verdict.status.value == "SUPPORTED":  # early warning only while the assumption holds
+        detail = freeze(spec, source, round(at.timestamp(), 3))
+        if detail["status"] == "SUPPORTED":  # early warning only while the assumption holds
             detail["forecast"] = forecast(spec, source, at.timestamp())
         with Session(self.engine) as session, session.begin():
-            previous = self._latest_verdict(session, assumption_id)
+            if self._spec(session, spec_id).status != "APPROVED":
+                raise RuntimeCheckError("Check replaced during evaluation. Please use the active version.")
+            previous = self._latest_verdict(session, spec_id)
             prev_status = previous.status if previous else None
             record = RuntimeVerdict(
                 id=str(uuid.uuid4()),
@@ -419,10 +626,10 @@ class RuntimeChecks:
                 spec_id=spec_id,
                 assumption_id=assumption_id,
                 evaluated_at=at,
-                status=verdict.status.value,
-                reason=verdict.reason.value,
+                status=detail["status"],
+                reason=detail["reason"],
                 previous_status=prev_status,
-                changed=prev_status is not None and prev_status != verdict.status.value,
+                changed=prev_status is not None and prev_status != detail["status"],
                 acknowledged=False,
                 detail=detail,
             )
@@ -497,7 +704,8 @@ def verdict_public(row: RuntimeVerdict) -> dict:
         "previous_status": row.previous_status,
         "changed": row.changed,
         "acknowledged": row.acknowledged,
-        "detail": row.detail,
+        "recoverable": bool(row.detail.get("_snapshot")),
+        "detail": {k: v for k, v in row.detail.items() if k != "_snapshot"},
     }
 
 

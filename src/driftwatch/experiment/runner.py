@@ -198,12 +198,13 @@ def run_benchmark(
             log(f"{path.name}: {fixed} after an interrupted write")
     interpretations: dict[tuple[str, str], dict] = {}
     if interp_path.exists():
-        for line in interp_path.open(encoding="utf-8"):
-            try:
-                record = json.loads(line)
-                interpretations[(record["method"], record["assumption_id"])] = record["state"]
-            except (ValueError, KeyError):  # torn last line: that interpretation is redone
-                continue
+        with interp_path.open(encoding="utf-8") as saved:
+            for line in saved:
+                try:
+                    record = json.loads(line)
+                    interpretations[(record["method"], record["assumption_id"])] = record["state"]
+                except (ValueError, KeyError):  # torn last line: that interpretation is redone
+                    continue
     done = _done(results_path, ("method", "assumption_id", "run_id"))
     skipped: set[str] = set()
     case_cache: dict[tuple[str, str], object] = {}

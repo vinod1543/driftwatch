@@ -11,6 +11,7 @@ import tempfile
 import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from unittest.mock import patch
 from uuid import uuid4
 
 try:
@@ -88,6 +89,62 @@ class RuntimeAppTests(unittest.TestCase):
         self.client.__exit__(None, None, None)
         self.temp.cleanup()
 
+    def test_historical_recovery_is_separate_from_monitoring(self):
+        from test_recovery import archive_server
+
+        c, h = self.client, self.h
+        root = "/api/v1/runtime"
+        aid = c.post(f"{root}/assumptions", headers=h, json={
+            "text": "Traffic will stay below 100 requests per second.", "source_title": "ADR-7",
+            "service": "front-end", "environment": "prod"}).json()["id"]
+        path = f"{root}/assumptions/{aid}"
+        sid = c.post(path + "/draft", headers=h).json()["id"]
+        check = f"{root}/specs/{sid}"
+        c.post(check + "/approve", headers=h, json={"approved_by": "student"})
+        start = int(NOW.timestamp()) - 600
+
+        def partial(self, query, begin, end, step):
+            return [(t, t if "timestamp(" in query else 200 if t < start + 120 else 50)
+                    for t in range(int(begin), int(end) + 1, step) if t != start + 120]
+
+        with patch.object(Metrics, "query_range", partial):
+            first = c.post(check + "/evaluate", headers=h).json()
+        self.assertEqual(first["reason"], "POSSIBLE_HIDDEN_BREACH")
+        self.assertTrue(first["recoverable"])
+        self.assertNotIn("_snapshot", first["detail"])
+        url = f"{root}/verdicts/{first['id']}/recoveries"
+        with patch.dict(os.environ, {"DRIFTWATCH_ARCHIVE_URL": ""}):
+            self.assertEqual(c.post(url, headers=h, json={}).status_code, 422)
+        with archive_server(lambda t, raw: t if raw else 200) as (archive, calls), patch.dict(
+                os.environ, {"DRIFTWATCH_ARCHIVE_URL": archive}):
+            self.assertIn(c.post(url, json={}).status_code, (401, 403))
+            for bad in ({"url": archive}, {"max_calls": 21}, {"max_bytes": 0}, {"strategy": "bogus"}):
+                self.assertEqual(c.post(url, headers=h, json=bad).status_code, 422)
+            self.assertEqual(calls, [])
+            result = c.post(url, headers=h, json={"max_calls": 2})
+            self.assertEqual(result.status_code, 201, result.text)
+            self.assertEqual(result.json()["result"]["status"], "CONTRADICTED")
+            self.assertEqual(len(calls), 2)
+            self.assertEqual(calls[0][1:3], (start + 120, start + 120))
+            for strategy in ("timed_range", "span"):
+                result = c.post(url, headers=h, json={"strategy": strategy, "max_bytes": 1024})
+                self.assertEqual(result.status_code, 201, result.text)
+                self.assertEqual(result.json()["result"]["status"], "CONTRADICTED")
+                self.assertEqual(result.json()["result"]["strategy"], strategy)
+            self.assertEqual(len(calls), 6)
+        detail = c.get(path, headers=h).json()
+        self.assertEqual({r["strategy"] for r in detail["recoveries"]}, {"selective", "timed_range", "span"})
+        self.assertTrue(all(r["ranges"] == [[120, 120]] for r in detail["recoveries"]))
+        self.assertEqual(detail["latest_verdict"], first)
+        self.assertEqual(detail["recoveries"][0]["verdict_id"], first["id"])
+        self.assertEqual(detail["recoveries"][0]["accepted_offsets"], [120])
+        self.assertEqual(c.get(path + "/verdicts", headers=h).json()["items"], [first])
+        self.assertEqual(c.get(root + "/alerts", headers=h).json()["items"], [])
+        report = c.get(path + "/report", headers=h).text
+        self.assertIn("Historical reassessments", report)
+        self.assertIn("**CONTRADICTED**", report)
+        self.assertIn("**UNCERTAIN**", report)
+
     def test_full_monitoring_flow_with_alert(self):
         created = self.client.post("/api/v1/runtime/assumptions", headers=self.h, json={
             "text": "Traffic will stay below 100 requests per second.", "source_title": "ADR-7",
@@ -108,6 +165,8 @@ class RuntimeAppTests(unittest.TestCase):
 
         first = self.client.post(f"/api/v1/runtime/specs/{spec_id}/evaluate", headers=self.h).json()
         self.assertEqual((first["status"], first["changed"]), ("SUPPORTED", False))
+        self.assertEqual(first["detail"]["grid"]["breach"], "EXCLUDED")
+        self.assertEqual(first["detail"]["evaluator_version"], "acs-eval-v3")
         Metrics.rate = 250.0
         self.clock[0] = NOW + timedelta(minutes=10)
         second = self.client.post(f"/api/v1/runtime/specs/{spec_id}/evaluate", headers=self.h).json()
@@ -187,6 +246,78 @@ class RuntimeAppTests(unittest.TestCase):
     def test_auth_and_missing(self):
         self.assertEqual(self.client.get("/api/v1/runtime/assumptions").status_code, 401)
         self.assertEqual(self.client.get("/api/v1/runtime/assumptions/nope", headers=self.h).status_code, 404)
+
+    def new_assumption(self, text="No expected high demand"):
+        return self.client.post("/api/v1/runtime/assumptions", headers=self.h, json={
+            "text": text, "source_title": "ADR-4", "service": "front-end",
+            "environment": "prod"}).json()["id"]
+
+    def test_invented_limit_cannot_reach_approval(self):
+        for text in ("No expected high demand", "At most 50 requests per second", "5000 users per hour"):
+            aid = self.new_assumption(text)
+            draft = self.client.post(f"/api/v1/runtime/assumptions/{aid}/draft", headers=self.h).json()
+            self.assertEqual(draft["status"], "NEEDS_INPUT")
+            self.assertIsNone(draft["spec"])
+            res = self.client.post(f"/api/v1/runtime/specs/{draft['id']}/approve", headers=self.h,
+                                   json={"approved_by": "reviewer"})
+            self.assertEqual(res.status_code, 422)
+
+    def test_wrong_scope_and_instrumentation(self):
+        from unittest.mock import patch
+
+        url = f"/api/v1/runtime/assumptions/{self.new_assumption()}"
+        self.assertEqual(self.client.get(url + "/measurements", headers=self.h).json()["items"][0]["scope"],
+                         DRAFT["spec"]["scope"])
+        for labels in ({"service": "orders", "env": "prod"}, {"service": "front-end"},
+                       {"service": "front-end", "env": "staging"}, {}):
+            body = dict(DRAFT["spec"], scope=labels, global_scope=not labels)
+            res = self.client.post(url + "/specs", headers=self.h, json={"spec": body})
+            self.assertEqual(res.status_code, 422)
+        draft = self.client.post(url + "/specs", headers=self.h, json={"spec": DRAFT["spec"]}).json()
+        with patch.object(Metrics, "series_exists", return_value=False):
+            self.assertFalse(self.client.get(url + "/measurements", headers=self.h).json()["items"])
+            res = self.client.post(f"/api/v1/runtime/specs/{draft['id']}/approve", headers=self.h,
+                                   json={"approved_by": "reviewer"})
+            self.assertEqual(res.status_code, 422)
+
+    def test_version_isolation_and_source(self):
+        url = f"/api/v1/runtime/assumptions/{self.new_assumption('Under 100 requests per second')}"
+        draft = self.client.post(url + "/draft", headers=self.h).json()
+        self.assertEqual(draft["spec"]["comparator"], "<")
+        self.assertIn("Under 100 requests per second", draft["note"])
+        for i in range(2):
+            if i:
+                draft = self.client.post(url + "/specs", headers=self.h, json={
+                    "spec": dict(DRAFT["spec"], threshold=10), "note": "Capacity test"}).json()
+            path = f"/api/v1/runtime/specs/{draft['id']}"
+            res = self.client.post(path + "/approve", headers=self.h, json={"approved_by": "reviewer"})
+            self.assertEqual(res.status_code, 200, res.text)
+            self.assertIsNone(self.client.get(url, headers=self.h).json()["latest_verdict"])
+            verdict = self.client.post(path + "/evaluate", headers=self.h).json()
+            self.assertIsNone(verdict["previous_status"])
+            self.assertEqual(verdict["status"], ("SUPPORTED", "CONTRADICTED")[i])
+            self.assertFalse(verdict["changed"])
+        self.assertEqual(len(self.client.get(url + "/verdicts", headers=self.h).json()["items"]), 2)
+        self.assertIn("Capacity test", self.client.get(url + "/report", headers=self.h).text)
+
+    def test_review_is_append_only_and_references_specific_measurement(self):
+        url = f"/api/v1/runtime/assumptions/{self.new_assumption()}"
+        draft = self.client.post(url + "/specs", headers=self.h, json={"spec": DRAFT["spec"]}).json()
+        spec = f"/api/v1/runtime/specs/{draft['id']}"
+        self.client.post(spec + "/approve", headers=self.h, json={"approved_by": "reviewer"})
+        v = self.client.post(spec + "/evaluate", headers=self.h).json()
+        path = f"/api/v1/runtime/verdicts/{v['id']}/reviews"
+        data = {"outcome": "INVESTIGATE", "rationale": "Check the capacity model.", "reviewed_by": "Spoof"}
+        self.assertEqual(self.client.post(path, json=data).status_code, 401)
+        self.assertEqual(self.client.post(path, headers=self.h, json=dict(data, rationale=" ")).status_code, 422)
+        for decision in ("INVESTIGATE", "RETAIN"):
+            res = self.client.post(path, headers=self.h, json=dict(data, outcome=decision))
+            self.assertEqual(res.status_code, 201, res.text)
+        item = self.client.get(url, headers=self.h).json()
+        self.assertEqual(len(item["reviews"]), 2)
+        self.assertEqual(item["reviews"][0]["reviewed_by"], "API key")
+        self.assertEqual(item["latest_verdict"]["id"], v["id"])
+        self.assertIn("Check the capacity model", self.client.get(url + "/report", headers=self.h).text)
 
 
 if __name__ == "__main__":

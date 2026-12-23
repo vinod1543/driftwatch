@@ -1,0 +1,141 @@
+{
+  "driftwatch-v4/v1/fixed": {
+    "cases": 1266,
+    "correct": 1021,
+    "decisive": 629,
+    "errors_by_scenario": {
+      "er-s6-stale": 5
+    },
+    "matrix": {
+      "CONTRADICTED->CONTRADICTED": 294,
+      "CONTRADICTED->UNCERTAIN": 108,
+      "SUPPORTED->SUPPORTED": 330,
+      "SUPPORTED->UNCERTAIN": 132,
+      "UNCERTAIN->SUPPORTED": 5,
+      "UNCERTAIN->UNCERTAIN": 397
+    },
+    "recordings": 57,
+    "wrong_decisive": 5
+  },
+  "driftwatch-v4/v1/original": {
+    "cases": 1266,
+    "correct": 952,
+    "decisive": 698,
+    "errors_by_scenario": {
+      "er-s4-outage-viol": 15,
+      "er-s6-stale": 5,
+      "lt-s4-outage-viol": 54
+    },
+    "matrix": {
+      "CONTRADICTED->CONTRADICTED": 294,
+      "CONTRADICTED->UNCERTAIN": 108,
+      "SUPPORTED->SUPPORTED": 330,
+      "SUPPORTED->UNCERTAIN": 132,
+      "UNCERTAIN->CONTRADICTED": 69,
+      "UNCERTAIN->SUPPORTED": 5,
+      "UNCERTAIN->UNCERTAIN": 328
+    },
+    "recordings": 57,
+    "wrong_decisive": 74
+  },
+  "driftwatch-v4/v2/fixed": {
+    "cases": 1266,
+    "correct": 1018,
+    "decisive": 624,
+    "errors_by_scenario": {
+      "tp-s7-early-viol": 8
+    },
+    "matrix": {
+      "CONTRADICTED->CONTRADICTED": 286,
+      "CONTRADICTED->SUPPORTED": 8,
+      "CONTRADICTED->UNCERTAIN": 108,
+      "SUPPORTED->SUPPORTED": 330,
+      "SUPPORTED->UNCERTAIN": 132,
+      "UNCERTAIN->UNCERTAIN": 402
+    },
+    "recordings": 57,
+    "wrong_decisive": 8
+  },
+  "driftwatch-v4/v2/original": {
+    "cases": 1266,
+    "correct": 1018,
+    "decisive": 624,
+    "errors_by_scenario": {
+      "tp-s2-sustained": 8
+    },
+    "matrix": {
+      "CONTRADICTED->CONTRADICTED": 286,
+      "CONTRADICTED->SUPPORTED": 8,
+      "CONTRADICTED->UNCERTAIN": 108,
+      "SUPPORTED->SUPPORTED": 330,
+      "SUPPORTED->UNCERTAIN": 132,
+      "UNCERTAIN->UNCERTAIN": 402
+    },
+    "recordings": 57,
+    "wrong_decisive": 8
+  },
+  "template/v1/fixed": {
+    "cases": 1266,
+    "correct": 1260,
+    "decisive": 870,
+    "errors_by_scenario": {
+      "er-s6-stale": 6
+    },
+    "matrix": {
+      "CONTRADICTED->CONTRADICTED": 402,
+      "SUPPORTED->SUPPORTED": 462,
+      "UNCERTAIN->SUPPORTED": 6,
+      "UNCERTAIN->UNCERTAIN": 396
+    },
+    "recordings": 57,
+    "wrong_decisive": 6
+  },
+  "template/v1/original": {
+    "cases": 1266,
+    "correct": 1260,
+    "decisive": 870,
+    "errors_by_scenario": {
+      "er-s6-stale": 6
+    },
+    "matrix": {
+      "CONTRADICTED->CONTRADICTED": 402,
+      "SUPPORTED->SUPPORTED": 462,
+      "UNCERTAIN->SUPPORTED": 6,
+      "UNCERTAIN->UNCERTAIN": 396
+    },
+    "recordings": 57,
+    "wrong_decisive": 6
+  },
+  "template/v2/fixed": {
+    "cases": 1266,
+    "correct": 1254,
+    "decisive": 864,
+    "errors_by_scenario": {
+      "tp-s7-early-viol": 12
+    },
+    "matrix": {
+      "CONTRADICTED->CONTRADICTED": 390,
+      "CONTRADICTED->SUPPORTED": 12,
+      "SUPPORTED->SUPPORTED": 462,
+      "UNCERTAIN->UNCERTAIN": 402
+    },
+    "recordings": 57,
+    "wrong_decisive": 12
+  },
+  "template/v2/original": {
+    "cases": 1266,
+    "correct": 1254,
+    "decisive": 864,
+    "errors_by_scenario": {
+      "tp-s7-early-viol": 12
+    },
+    "matrix": {
+      "CONTRADICTED->CONTRADICTED": 390,
+      "CONTRADICTED->SUPPORTED": 12,
+      "SUPPORTED->SUPPORTED": 462,
+      "UNCERTAIN->UNCERTAIN": 402
+    },
+    "recordings": 57,
+    "wrong_decisive": 12
+  }
+}

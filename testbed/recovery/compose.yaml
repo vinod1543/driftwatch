@@ -1,0 +1,29 @@
+# Disposable, standalone engineering validation. No shared networks or volumes.
+services:
+  catalogue-db:
+    image: weaveworksdemos/catalogue-db:0.3.0
+    mem_limit: 300m
+    environment:
+      MYSQL_ROOT_PASSWORD: testbed-only
+      MYSQL_ALLOW_EMPTY_PASSWORD: "true"
+      MYSQL_DATABASE: socksdb
+  catalogue:
+    image: weaveworksdemos/catalogue:0.3.5
+    mem_limit: 100m
+    ports: ["127.0.0.1::80"]
+    depends_on: [catalogue-db]
+  archive:
+    image: prom/prometheus:v3.5.0
+    mem_limit: 300m
+    ports: ["127.0.0.1::9090"]
+    volumes: ["./archive.yml:/etc/prometheus/prometheus.yml:ro"]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-remote-write-receiver
+  primary:
+    image: prom/prometheus:v3.5.0
+    mem_limit: 300m
+    ports: ["127.0.0.1::9090"]
+    volumes: ["./primary.yml:/etc/prometheus/prometheus.yml:ro"]
+    depends_on: [archive]

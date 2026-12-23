@@ -9,6 +9,7 @@ x-application: &application
     DRIFTWATCH_LOCAL_REPOSITORIES: '{"driftwatch":"/sources/driftwatch"}'
     # Runtime monitoring: Prometheus via the Docker host gateway (testbed binds 127.0.0.1:9090).
     DRIFTWATCH_PROMETHEUS_URL: ${DRIFTWATCH_COMPOSE_PROMETHEUS_URL:-http://host.docker.internal:9090}
+    DRIFTWATCH_ARCHIVE_URL: ${DRIFTWATCH_ARCHIVE_URL:-}
     DRIFTWATCH_LLM_PROVIDER: ${DRIFTWATCH_LLM_PROVIDER:-}
     DRIFTWATCH_LLM_MODEL: ${DRIFTWATCH_LLM_MODEL:-}
     DRIFTWATCH_LLM_API_KEY: ${DRIFTWATCH_LLM_API_KEY:-}

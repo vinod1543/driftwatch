@@ -156,6 +156,8 @@ def translate_template(
     metric_type = str(entry.get("type", "")).lower()
     name = str(entry["name"])
     labels = set(entry.get("labels", []))
+    if not set(scope) <= labels:
+        return None
     usable_scope = {k: v for k, v in scope.items() if k in labels}
     fields: dict[str, Any] = dict(
         spec_id=f"{assumption_id}:template",
@@ -190,6 +192,8 @@ def _error_spec(assumption_id, assumption_text, catalog, scope, bound, policy):
         labels = set(entry.get("labels", []))
         status = next((label for label in _STATUS_LABELS if label in labels), None)
         if str(entry.get("type", "")).lower() == "counter" and status and not str(entry["name"]).endswith("_sum"):
+            if not set(scope) <= labels:
+                continue
             usable_scope = {k: v for k, v in scope.items() if k in labels}
             try:
                 return AssumptionCheckSpec(
